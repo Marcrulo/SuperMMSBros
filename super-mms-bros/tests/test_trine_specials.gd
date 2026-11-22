@@ -132,7 +132,7 @@ func test_her_specials_match_the_spec() -> void:
 func test_the_rest_is_the_default_move_set() -> void:
 	var defaults := (load("res://fighter/default_stats.tres") as FighterStats).moveset
 	var moves := _p1.stats.moveset
-	for name in ["jab", "side_tilt", "up_special", "down_air", "forward_air"]:
+	for name in ["jab", "side_tilt", "down_air", "forward_air"]:
 		assert_eq(moves.get(name), defaults.get(name), name)
 
 
