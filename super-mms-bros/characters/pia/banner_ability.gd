@@ -1,8 +1,9 @@
 class_name BannerAbility
 extends FighterAbility
 ## Pia's Leverkusen banner (docs/specs/characters/pia.md#up-special--leverkusen-banner): on the
-## ground and not during the cooldown, her up special holds up a banner (`banner`, the move's own
-## frames, no hitbox, she stays put). While it's up (after `raise_frames`, until the move's startup
+## ground or in the air, not during the cooldown, her up special holds up a banner (`banner`, the
+## move's own frames, no hitbox; on the ground she stays put, in the air she falls and drifts as in
+## any air special, with no lift). While it's up (after `raise_frames`, until the move's startup
 ## ends) every other fighter within `radius` px is stunned until it goes down. When it ends (or is
 ## stopped), whoever it still holds is let go and she can't raise it again for `cooldown_frames`.
 
@@ -55,8 +56,8 @@ func before_tick(_input: FighterInput) -> void:
 func pick_special(input: FighterInput, choice: StringName) -> StringName:
 	if Fighter.special_direction(input) != slot:
 		return choice
-	if fighter.state != Fighter.State.AIR and banner_cooldown == 0:
-		return &"banner"  # On the ground only, not during the cooldown.
+	if banner_cooldown == 0:
+		return &"banner"  # On the ground or in the air, not during the cooldown.
 	return Fighter.NO_MOVE
 
 

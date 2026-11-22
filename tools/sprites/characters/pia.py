@@ -229,6 +229,106 @@ def banner_strip(c, left=False):
     return strip
 
 
+# --- Pia puffed up like a balloon (docs/specs/characters/pia.md#look) ------------------------------
+
+# Her short legs sticking out under the balloon, splayed (wider when fully round); her arms where
+# they are in her `fall` drawing (from the same shoulders, at the same angles), so only her body
+# changes: the front arm over the balloon, the back one behind it.
+PUFF_ARMS = dict(fa=1.8, fe=0.5, ba=-1.8, be=-0.5)
+PUFF_LEGS = dict(ft=0.6, fk=0.3, bt=-0.6, bk=0.3)
+PUFF_WIDE = dict(ft=0.8, fk=0.2, bt=-0.8, bk=0.2)
+# Inflating, fully round, deflating: the balloon's radius (px).
+PUFF = [pose(puff=10, face="shut", **PUFF_ARMS, **PUFF_LEGS),
+        pose(puff=13, face="shut", **PUFF_ARMS, **PUFF_WIDE),
+        pose(puff=10, **PUFF_ARMS, **PUFF_LEGS)]
+PUFF_BODY_R = 7.5      # her usual body's half width: the balloon's radius over this = how much it grew
+PUFF_ARM_RISE = 0.5     # the arms follow the balloon all the way out, but only this much of the way up
+PUFF_NECK = 4          # the neck this far below the balloon's top
+# Her cheeks blown out (head grid rows, columns): the front one bulges past her face, the back one
+# out from under her hair; blushing.
+PUFF_CHEEKS = [(10, 28, "SS"), (11, 28, "SSS"), (12, 28, "SSS"), (13, 28, "SS"),
+               (11, 27, "UU"), (12, 27, "UU"),
+               (11, 10, "sS"), (12, 10, "sS")]
+
+
+def balloon(cx, cy, r, p):
+    """The balloon body: her shirt's purple, shaded at the bottom and back, lit at the top front."""
+    out = {}
+    for (x, y) in disc(cx, cy, r):
+        dx, dy = (x + 0.5 - cx) / r, (y + 0.5 - cy) / r
+        lit = dx * 0.6 - dy * 0.8          # toward the top front
+        out[(x, y)] = p["h"] if lit < -0.45 else p["K"] if lit > 0.55 else p["H"]
+    return out
+
+
+def puff_arm(root, upper, elbow, p, dim):
+    """An arm as draw_frame draws it: from `root`, upper arm at `upper`, bent by `elbow`."""
+    e = add(root, down(upper), ARM[0])
+    hand = add(e, down(upper + elbow), ARM[1])
+    colors = (p["h"], looks.scale(p["h"], 0.8), p["H"]) if dim else (p["H"], p["h"], p["K"])
+    part = limb([root, e, hand], ARM_W, colors)
+    part.update(fist(hand, p, dim=dim))
+    return part
+
+
+def draw_puff(ps, c, p, heads):
+    """A `puff` pose: her legs, the balloon over her body (its bottom at her hips), her arms in her
+    fall drawing's angles, her head on top with puffed cheeks. Each limb moves with the spot of her
+    body it comes out of (shoulder, hip), pushed out from her body's middle as much as the balloon
+    is bigger than her body."""
+    r = ps["puff"]
+    hip = round(GROUND - 2 * LEG)
+    top = hip - TORSO_LEN    # her shoulders, as in draw_frame
+    cx, cy = CENTER_X + 0.5, hip + 1 - r
+    body_mid = (CENTER_X + 0.5, (top + hip) / 2)
+    grow = r / PUFF_BODY_R
+
+    def moved(at, spot, rise=1.0):
+        """`at` moved as far as `spot` (a point on her usual body) moves out to the balloon (only
+        `rise` of the way up or down)."""
+        sx = cx + (spot[0] - body_mid[0]) * grow
+        sy = cy + (spot[1] - body_mid[1]) * grow
+        return (at[0] + sx - spot[0], at[1] + (sy - spot[1]) * rise)
+
+    f = Frame()
+    dim = lambda color: looks.scale(color, 0.8)
+    for x, thigh, knee, colors, back in (
+            (CENTER_X - 3, ps["bt"], ps["bk"], (dim(p["D"]), dim(p["d"]), p["D"]), True),
+            (CENTER_X + 3.5, ps["ft"], ps["fk"], (p["D"], p["d"], looks.scale(p["D"], 1.15)), False)):
+        root = moved((x, hip + 1), (x, hip + 1))
+        knee_at = add(root, down(thigh), LEG)
+        foot = add(knee_at, down(thigh - knee), LEG)
+        leg = limb([root, knee_at, foot], LEG_W, colors)
+        leg.update(shoe(foot, p, dim=back))
+        f.part(leg)
+    shoulder_y = top + 3
+    f.part(puff_arm(moved((CENTER_X + 5, top + 2), (CENTER_X - PUFF_BODY_R, shoulder_y), PUFF_ARM_RISE),
+                    ps["ba"], ps["be"], p, True))
+    f.part(balloon(cx, cy, r, p))
+    f.part(puff_arm(moved((CENTER_X - 1, top + 3), (CENTER_X + PUFF_BODY_R, shoulder_y), PUFF_ARM_RISE),
+                    ps["fa"], ps["fe"], p, False))
+    behind, front = heads[ps.get("face", "normal")]
+    cells = dict(front)
+    looks.paint(cells, PUFF_CHEEKS)
+    pal = dict(p, U=c.get("blush", p["s"]))
+    neck = (round(CENTER_X) + 2, round(cy - r) + PUFF_NECK)
+    if behind:
+        f.part(head_pixels(c, pal, behind, neck))
+    f.part(head_pixels(c, pal, cells, neck))
+    return f.image(c.get("canvas", (FRAME, FRAME)))
+
+
+def puff_strip(c):
+    p = looks.palette(c)
+    heads = {face: looks.build_head(c, face) for face in ("normal", "shut", "hurt")}
+    frames = [draw_puff(ps, c, p, heads) for ps in PUFF]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        strip.paste(frame, (i * w, 0))
+    return strip
+
+
 def draw_flat(ps, c, p, heads):
     """A `flat` pose (her belly flop): the body turned to lie on its belly, the head put back on
     upright."""
@@ -250,7 +350,8 @@ PROPS["banner"] = dict(hand=lambda pose, fist, neck, sipping:
 
 
 def applies(c):
-    return c.get("belly_flop") or c.get("cake") or c.get("flag") or c.get("banner")
+    return c.get("belly_flop") or c.get("cake") or c.get("flag") or c.get("banner") \
+        or c.get("balloon")
 
 
 def animations(c):
@@ -270,3 +371,5 @@ def extra_files(c, out, strips):
     if c.get("banner"):
         banner_strip(c).save(out / "fighter_banner.png")
         banner_strip(c, left=True).save(out / "fighter_banner_left.png")
+    if c.get("balloon"):
+        puff_strip(c).save(out / "fighter_puff.png")

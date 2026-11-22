@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="PuffData" format=3]
+
+[ext_resource type="Script" path="res://characters/pia/puff_data.gd" id="1_puff"]
+
+[resource]
+script = ExtResource("1_puff")
+inflate_ticks = 4
+deflate_ticks = 6

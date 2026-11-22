@@ -3,11 +3,39 @@
 Pia's own moves and drawings. The shared rules are in [moves](../moves.md)
 and the [art guide](../art-guide.md).
 
-## Pia — cake, belly flop, flag, banner
+## Pia — balloon jumps, cake, belly flop, flag, banner
 
-Pia's four own specials: **eating cake** (neutral special), the **belly flop** (down special),
+She floats like a balloon, with five air jumps (below). Pia's four own specials: **eating cake** (neutral special), the **belly flop** (down special),
 **throwing a German flag** (side special) and **holding up a Bayer Leverkusen banner** (up
 special). Her normal attacks are the default.
+
+### Movement — a balloon: floaty, with many jumps
+
+She moves like a balloon: she floats, drifts and has **5 air jumps**, puffing herself up for each
+one. Her own stats (`characters/pia/stats.tres`, a copy of the defaults) differ in:
+
+| Stat | Pia | Default | Effect |
+|---|---|---|---|
+| `max_air_jumps` | 5 | 1 | |
+| `gravity` | 450 | 600 | every jump hangs longer |
+| `max_fall_speed` | 170 | 250 | she floats down |
+| `fast_fall_speed` | 300 | 400 | |
+| `air_speed` | 110 | 90 | she drifts further |
+| `air_accel` | 450 | 400 | |
+| `jump_velocity` | 210 | 240 | ≈ 49 px ground jump (as high as the default's, slower) |
+| `double_jump_velocity` | 165 | 219 | ≈ 30 px per air jump, about 22 ticks of rise |
+
+Everything else follows the shared rules: jumps come back on landing and when hit; each air jump
+plays the usual double-jump sound; the CPU uses them through `jumps_left`. With no recovery up
+special (see the banner) her jumps are her recovery.
+
+**Puffing up** (presentation only; `PuffAbility`, on her move set's own `ability`, a `PuffData`:
+`inflate_ticks` 4, `deflate_ticks` 6): from the tick of each air jump she is drawn as a balloon —
+drawing 0 (inflating) for `inflate_ticks` ticks, then 1 (fully round) while she's still rising,
+then 2 (deflating) for `deflate_ticks` ticks once she starts falling; after that her usual `fall`
+drawings. Another air jump starts it again from drawing 0. It stops at once when she leaves the
+`AIR` state (an attack, an air dodge, a hit, landing, the ledge) and at every spawn. A ground jump
+doesn't puff her up.
 
 ### Neutral special — cake
 
@@ -30,8 +58,8 @@ She takes out a slice of cake and eats it, healing (phase `cake`; no charging).
 A ground pound done as a belly flop: she throws herself up, turns flat on her belly in the air
 and comes down on it, and the impact hits everyone near her on both sides.
 
-- **On the ground: a hop first** (`belly_hop`): she jumps straight up at 240 px/s
-  (`hop_speed`; about 46 px high) and can steer in the air as usual (no hitbox). When she stops
+- **On the ground: a hop first** (`belly_hop`): she jumps straight up at 208 px/s
+  (`hop_speed`; about 48 px high with her low gravity) and can steer in the air as usual (no hitbox). When she stops
   rising, the dive starts.
 - **In the air:** the dive starts at once (no hop).
 - **The dive** (`belly_dive`): flat on her belly, she drops straight down at 400 px/s
@@ -70,11 +98,13 @@ She holds up a fan scarf of her football club, Bayer Leverkusen, with both hands
 while she holds it (phase `banner`). It replaces the jump boost, so she has no recovery move: only
 her jumps get her back.
 
-- **On the ground only;** in the air the K press does nothing (and so it never uses up
-  `up_special_available`).
+- **On the ground and in the air.** It never uses up `up_special_available` and gives no lift
+  (no jump boost): in the air she keeps falling at her floaty speed and can drift sideways as in
+  any air special (`air_speed`, `air_accel`), so her jumps stay her recovery. Landing doesn't stop
+  it: she holds it on, sliding to a stop. When it ends in the air she's free to act (not helpless).
 - 98 / 0 / 10 (108) frames, no hitbox: she raises the banner (frames 1–8, `raise_frames`), holds
-  it up (frames 9–98) and lowers it (99–108). She can't move, turn or act meanwhile (on the ground
-  she slides to a stop).
+  it up (frames 9–98) and lowers it (99–108). She can't turn or act meanwhile (on the ground she
+  slides to a stop).
 - **The stun:** on every tick the banner is up (frames 9–98), every other fighter whose center is
   within 100 px of hers (`radius`) is stunned — dizzy, through `Fighter.stun()`, as after a shield
   break — until the banner goes down: someone stunned on frame *f* is free again on frame 99.
@@ -101,7 +131,22 @@ Files: `characters/pia/moves/` (`moveset.tres`, `neutral_special.tres`, `down_sp
 
 ### Pia's specials
 
-No weapon; her frames stay 64×64. See [moves](#pia--cake-belly-flop-flag).
+No weapon; her frames stay 64×64. See [moves](#pia--balloon-jumps-cake-belly-flop-flag-banner).
+
+**Puffed up**
+
+Her own strip `puff` (`fighter_puff.png`, 3 drawings of 64×64, mirrored by the game facing
+left), shown while she puffs up on an air jump (see [the balloon](#movement--a-balloon-floaty-with-many-jumps)):
+her body blown up into a round balloon in her shirt's purple (shaded at the bottom and back, lit
+at the top front), her head on top, cheeks puffed out and blushing, eyes shut; short legs (jeans,
+shoes) sticking out under it, splayed. Her arms keep her `fall` drawing's angles (the front arm
+reaching forward over the balloon, the back one behind it). Each limb moves with the balloon's
+surface: the spot it comes out of (front or back shoulder, hip) is pushed out from her body's
+middle by the balloon's radius over her body's half width (7.5 px), so the bigger the balloon,
+the further out her arms and the further apart her legs; the arms follow only half of the way up
+(the balloon grows upward from her hips), so her front fist stays clear of her chin. 0 inflating (radius 10); 1 fully
+round (radius 13), legs splayed wider; 2 deflating, as 0 with the eyes open. The balloon's bottom stays where her hips are, so she doesn't seem to jump down when
+she puffs up; her hurtbox stays the usual one.
 
 **Cake** (her `neutral_special` strip, 4 drawings, shown by the move's own timing, not the shared
 one): a slice of layer cake (7×6, side on: pink icing with a red strawberry on top, white cream,

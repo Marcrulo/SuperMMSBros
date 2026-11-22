@@ -116,11 +116,60 @@ func test_she_stays_put_for_108_frames() -> void:
 	assert_ne(_p1.state, Fighter.State.ATTACK, "done after 108 frames")
 
 
-func test_no_banner_in_the_air() -> void:
+func test_the_banner_in_the_air() -> void:
 	await _place(Vector2(240, 100), Vector2(380, 192), _banner())
 	_to_frame(1)
-	assert_ne(_p1.state, Fighter.State.ATTACK, "no banner and no jump boost")
-	assert_true(_p1.up_special_available)
+	assert_eq(_p1.state, Fighter.State.ATTACK)
+	assert_eq(_p1.move, &"banner")
+	assert_true(_p1.up_special_available, "doesn't use up the up special")
+	assert_gte(_p1.velocity.y, 0.0, "no jump boost")
+	var y := _p1.global_position.y
+	_to_frame(5)
+	assert_gt(_p1.global_position.y, y, "she keeps falling")
+
+
+func test_in_the_air_it_stuns_someone_near() -> void:
+	await _place(Vector2(240, 125), Vector2(290, 192), _banner())
+	_to_frame(9)
+	assert_eq(_p1.move, &"banner")
+	assert_true(_dizzy(_p2), "within 100 px of her center")
+
+
+func test_she_drifts_while_holding_it_in_the_air() -> void:
+	var drift := func() -> FighterInput:
+		var input := FighterInput.new()
+		input.move_x = 1.0
+		return input
+	var inputs := _banner()
+	inputs.append_array(_held(20, drift))
+	await _place(Vector2(240, 40), Vector2(400, 192), inputs)
+	_to_frame(20)
+	assert_eq(_p1.move, &"banner")
+	assert_gt(_p1.velocity.x, 0.0, "drifting")
+	assert_eq(_p1.facing, 1, "doesn't turn")
+
+
+func test_landing_doesnt_stop_it() -> void:
+	await _place(Vector2(240, 150), Vector2(400, 192), _banner())
+	for frame in range(2, 60):
+		_to_frame(frame)
+		if _p1.is_on_floor():
+			break
+	assert_true(_p1.is_on_floor(), "landed")
+	_to_frame(_match_steps + 2)
+	assert_eq(_p1.state, Fighter.State.ATTACK, "still holding it")
+	assert_eq(_p1.move, &"banner")
+	_to_frame(109)
+	assert_ne(_p1.state, Fighter.State.ATTACK, "done after 108 frames as usual")
+
+
+func test_ending_in_the_air_leaves_her_free() -> void:
+	# Off the stage's left side, high up: 108 frames of falling (≈ 270 px at her floaty speed)
+	# end above the blast zone's bottom (y 304).
+	await _place(Vector2(60, -100), Vector2(400, 192), _banner())
+	_to_frame(109)
+	assert_false(_p1.is_on_floor())
+	assert_eq(_p1.state, Fighter.State.AIR, "free to act, not helpless")
 
 
 # --- The stun -------------------------------------------------------------------------------------
