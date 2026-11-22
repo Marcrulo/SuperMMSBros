@@ -130,9 +130,70 @@ func test_the_highlight_doesnt_wrap() -> void:
 	_press("pause")
 	_press("ui_up")
 	assert_eq(_menu.selected, 0)
-	for i in 4:
+	for i in 6:
 		_press("ui_down")
-	assert_eq(_menu.selected, 2)
+	assert_eq(_menu.selected, PauseMenu.MUSIC_SLOT, "stops at the mute buttons")
+
+
+func test_keyboard_reaches_the_mute_buttons() -> void:
+	_press("pause")
+	_press("ui_down")
+	_press("ui_down")
+	_press("ui_down")
+	assert_eq(_menu.selected, PauseMenu.MUSIC_SLOT, "down from QUIT: the music button")
+	_press("ui_right")
+	assert_eq(_menu.selected, PauseMenu.SFX_SLOT)
+	_press("ui_left")
+	assert_eq(_menu.selected, PauseMenu.MUSIC_SLOT)
+	_press("ui_accept")
+	assert_true(Game.music_muted, "accept toggles it")
+	assert_true(_menu.is_open(), "the menu stays open")
+	_press("ui_right")
+	_press("ui_accept")
+	assert_true(Game.sfx_muted)
+	_press("ui_accept")
+	assert_false(Game.sfx_muted)
+	_press("ui_up")
+	assert_eq(_menu.selected, PauseMenu.Choice.QUIT, "up goes back to the choices")
+
+
+func _key(keycode: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.pressed = true
+	return event
+
+
+func test_r_restarts_and_q_quits() -> void:
+	_press("pause")
+	_menu._unhandled_input(_key(KEY_R))
+	assert_eq(Game.requested_scene, Game.MATCH_PATH)
+	assert_false(get_tree().paused)
+	_press("pause")
+	Game.requested_scene = ""
+	_menu._unhandled_input(_key(KEY_Q))
+	assert_eq(Game.requested_scene, Game.CHARACTER_SELECT_PATH)
+	assert_false(get_tree().paused)
+
+
+func test_r_and_q_do_nothing_while_closed() -> void:
+	_menu._unhandled_input(_key(KEY_R))
+	_menu._unhandled_input(_key(KEY_Q))
+	assert_eq(Game.requested_scene, "")
+
+
+func test_the_choices_work_with_the_mouse() -> void:
+	_press("pause")
+	var labels := _menu.get_choice_labels()
+	for label in labels:
+		assert_eq(label.mouse_filter, Control.MOUSE_FILTER_STOP)
+	labels[1].mouse_entered.emit()
+	assert_eq(_menu.selected, 1, "hovering highlights")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	labels[2].gui_input.emit(click)
+	assert_eq(Game.requested_scene, Game.CHARACTER_SELECT_PATH, "clicking QUIT quits")
 
 
 func test_opening_again_starts_on_continue() -> void:

@@ -37,15 +37,20 @@ var requested_scene: String = ""
 var last_sfx: String = ""
 ## Where save_settings()/load_settings() keep the mute choices (tests use their own file).
 var settings_path: String = SETTINGS_PATH
-## All music (the Music bus) or all sound effects (the SFX bus) muted.
+## True while a select screen is open: the mute choices don't apply there (they are for the match).
+var in_menu: bool = false:
+	set(value):
+		in_menu = value
+		_apply_mutes()
+## All music (the Music bus) or all sound effects (the SFX bus) muted, in the match.
 var music_muted: bool = false:
 	set(value):
 		music_muted = value
-		_mute_bus(&"Music", value)
+		_apply_mutes()
 var sfx_muted: bool = false:
 	set(value):
 		sfx_muted = value
-		_mute_bus(&"SFX", value)
+		_apply_mutes()
 
 ## Here, not in a screen, so the menu music carries on across screens and a sound effect finishes
 ## after its screen is gone.
@@ -153,6 +158,12 @@ func load_settings() -> void:
 	config.load(settings_path)
 	music_muted = config.get_value("audio", "music_muted", false)
 	sfx_muted = config.get_value("audio", "sfx_muted", false)
+
+
+## The buses follow the mute choices, except on the select screens, where nothing is ever muted.
+func _apply_mutes() -> void:
+	_mute_bus(&"Music", music_muted and not in_menu)
+	_mute_bus(&"SFX", sfx_muted and not in_menu)
 
 
 func _mute_bus(bus: StringName, muted: bool) -> void:

@@ -16,6 +16,20 @@ var _picture := TextureRect.new()
 var _border := Panel.new()
 
 
+## Makes up/down wrap around in each column of `tiles` (laid out `columns` per row): up from a
+## column's first tile goes to its last, down from its last to its first. Nothing with one row.
+static func wrap_columns(tiles: Array[SelectTile], columns: int) -> void:
+	if tiles.size() <= columns:
+		return
+	for column in columns:
+		var first := tiles[column]
+		var last := first
+		for i in range(column, tiles.size(), columns):
+			last = tiles[i]
+		first.focus_neighbor_top = first.get_path_to(last)
+		last.focus_neighbor_bottom = last.get_path_to(first)
+
+
 ## Makes left/right wrap around in each row of `tiles` (laid out `columns` per row): left from a
 ## row's first tile goes to its last, right from its last to its first. The focus neighbor
 ## properties override the direction Godot would pick from the tiles' positions.
@@ -56,6 +70,8 @@ func setup(tile_size: Vector2, picture: Texture2D,
 	for layer: Control in [square, _picture, _border]:
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(layer)
+	# The highlight follows the mouse (clicking a tile presses it, as Enter does).
+	mouse_entered.connect(grab_focus)
 	focus_entered.connect(func() -> void: _border.visible = true)
 	focus_exited.connect(func() -> void: _border.visible = false)
 

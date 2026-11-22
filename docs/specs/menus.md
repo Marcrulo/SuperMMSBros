@@ -33,7 +33,13 @@ Esc / B to go back). At startup `Game` also adds the game keys to them, so the s
 | `ui_cancel` | `shield` (L) |
 
 Moving left from the leftmost tile of a row wraps to the rightmost tile of the same row, and right
-from the rightmost wraps to the leftmost (on both screens). Up and down don't wrap.
+from the rightmost wraps to the leftmost (on both screens). On the character select, up from the top
+row wraps to the bottom row of the same column and down from the bottom row to the top (the stage
+select is one row, so it has no up/down).
+
+**The mouse always works:** hovering a tile highlights it (as moving to it does), clicking it
+chooses it (as Enter does). The pause menu's choices and buttons work with the mouse too (see
+[match & stage](match-and-stage.md#pause)).
 
 ## Characters and the roster
 
@@ -138,3 +144,6 @@ Screen layout (480×270, background `#1a1c2c`):
 | locked | choosing a locked slot | `assets/sfx/menu_locked.wav` | synthesized: a low detuned buzz, about 0.2 s |
 
 - A sound whose file is missing is simply silent.
+- **Never muted here:** the music and sound-effect mute choices (pause menu) apply only in the
+  match. While a select screen is open (`Game.in_menu`), both buses play whatever the choices are; they
+  take effect again when the match starts.

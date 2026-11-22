@@ -68,8 +68,13 @@ later (one training game = one reset).
   the HUD): the game dimmed behind a dark see-through overlay, **PAUSED**, three choices,
   **CONTINUE**, **RESTART** and **QUIT** (CONTINUE highlighted when it opens), and along the bottom of the
   panel two small mouse icon buttons, **music** and **sound effects**.
-- Up / down (`ui_up` / `ui_down`: W/S, arrows) move the highlight, no wrapping; `ui_accept` (J,
-  Space, Enter) chooses. The highlighted choice is drawn in white on a red bar (#b13e53), the
+- Up / down (`ui_up` / `ui_down`: W/S, arrows) move the highlight, no wrapping: down from QUIT goes
+  on to the **music** button, then left / right switch between it and the **sound effects** button
+  and up goes back to QUIT; a highlighted button gets a red border. `ui_accept` (J,
+  Space, Enter) chooses (on a mute button: toggles it, silently).
+- **Mouse:** hovering a choice highlights it and clicking it chooses it; the mute buttons are clicked.
+- **Shortcuts:** `R` restarts and `Q` quits at once while the menu is open (not shown on screen).
+- The highlighted choice is drawn in white on a red bar (#b13e53), the
   others in grey. Moving plays `menu_move`, choosing `menu_confirm`.
 - **CONTINUE**, `pause` again or `ui_cancel` (Esc, L) unpauses and hides the menu.
 - **RESTART** unpauses and starts the same match over: same characters, stage and command-line
@@ -81,7 +86,8 @@ later (one training game = one reset).
   a white speaker with a music note (`icon_music`) / with a comic "bang" burst, white spikes round
   a yellow middle (`icon_sfx`); muted, the same icon dimmed with a red cross over it
   (`icon_*_off`) on a darker button. Hovering shows a tooltip ("Music", "Sound effects"). Clicking
-  them makes no sound. The menu stays open. They take no keyboard focus, so the keys keep driving the choices. The choice
+  them makes no sound. The menu stays open. They take no Godot focus; the menu keeps its own highlight (above). The mute choices apply only in
+  the match, never on the select screens ([menus](menus.md#sound)). The choice
   is saved in `user://settings.cfg` and loaded when the game starts.
 - The Match is pausable (it stops ticking, and its music pauses). The pause menu uses
   `PROCESS_MODE_ALWAYS`, so it hears `pause` both when the game runs and while it's paused; the

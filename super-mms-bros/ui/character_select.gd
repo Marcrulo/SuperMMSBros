@@ -32,6 +32,11 @@ var _sounds_on := false
 @onready var _tag := $Tag as Label
 
 
+## The next screen sets it again (the match leaves it off, so the mute choices apply there).
+func _exit_tree() -> void:
+	Game.in_menu = false
+
+
 ## A character's head as the player cards show it, cut from its idle drawing.
 static func portrait(character_id: String = CharacterData.DEFAULT_ID) -> AtlasTexture:
 	var head := AtlasTexture.new()
@@ -55,6 +60,7 @@ func _ready() -> void:
 	if Game.should_skip_menus(OS.get_cmdline_user_args()):
 		Game.go_to(Game.MATCH_PATH)
 		return
+	Game.in_menu = true
 	Game.play_menu_music()
 	InkFont.apply_title($Title as Label, TITLE_TOP)
 	var roster := Game.roster()
@@ -69,6 +75,7 @@ func _ready() -> void:
 		_grid.add_child(tile)
 		_tiles.append(tile)
 	SelectTile.wrap_rows(_tiles, _grid.columns)
+	SelectTile.wrap_columns(_tiles, _grid.columns)
 	_tiles[start].grab_focus()
 	_sounds_on = true
 

@@ -156,6 +156,46 @@ func test_left_and_right_wrap_within_each_row() -> void:
 	assert_eq(_neighbor(tiles[2], SIDE_RIGHT), tiles[3])
 
 
+func test_up_and_down_wrap_within_each_column() -> void:
+	var screen: CharacterSelect = await _character_select()
+	var tiles := screen.get_tiles()
+	assert_eq(_neighbor(tiles[0], SIDE_TOP), tiles[10], "up from the top goes to the bottom")
+	assert_eq(_neighbor(tiles[10], SIDE_BOTTOM), tiles[0], "down from the bottom goes to the top")
+	assert_eq(_neighbor(tiles[3], SIDE_TOP), tiles[13])
+	assert_eq(_neighbor(tiles[14], SIDE_BOTTOM), tiles[4])
+	assert_eq(_neighbor(tiles[7], SIDE_TOP), tiles[2], "the middle moves normally")
+	assert_eq(_neighbor(tiles[7], SIDE_BOTTOM), tiles[12])
+
+
+func test_hovering_a_tile_highlights_it() -> void:
+	var screen: CharacterSelect = await _character_select()
+	var tiles := screen.get_tiles()
+	tiles[7].mouse_entered.emit()
+	assert_true(tiles[7].has_focus())
+	assert_true(tiles[7].is_highlighted())
+
+
+func test_the_mute_choices_dont_apply_on_the_select_screens() -> void:
+	Game.music_muted = true
+	Game.sfx_muted = true
+	var screen: CharacterSelect = await _character_select()
+	assert_false(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "music plays")
+	assert_false(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "sounds play")
+	screen.free()
+	assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "back in effect")
+	assert_true(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")))
+	Game.music_muted = false
+	Game.sfx_muted = false
+
+
+func test_the_stage_select_isnt_muted_either() -> void:
+	Game.music_muted = true
+	var screen: StageSelect = await _stage_select()
+	assert_false(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")))
+	screen.free()
+	Game.music_muted = false
+
+
 func test_first_slot_is_highlighted_and_named() -> void:
 	var screen: CharacterSelect = await _character_select()
 	assert_true(screen.get_tiles()[0].has_focus())

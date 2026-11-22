@@ -17,6 +17,7 @@ var _sounds_on := false
 
 
 func _ready() -> void:
+	Game.in_menu = true
 	Game.play_menu_music()
 	InkFont.apply_title($Title as Label, TITLE_TOP)
 	var start := 0
@@ -34,6 +35,11 @@ func _ready() -> void:
 	SelectTile.wrap_rows(_tiles, _tiles.size())
 	_tiles[start].grab_focus()
 	_sounds_on = true
+
+
+## The next screen sets it again (the match leaves it off, so the mute choices apply there).
+func _exit_tree() -> void:
+	Game.in_menu = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
