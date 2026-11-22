@@ -5,7 +5,33 @@ and the [art guide](../art-guide.md).
 
 ## Nina — existentialism
 
-Nina's side special and down special are her own; everything else is the default move set.
+Nina's neutral special, side special and down special are her own; everything else is the
+default move set.
+
+**Neutral special — painting smash** (`neutral_special.tres` with `ability` → `PaintingData`):
+the charged overhead swing of [Henrik's guitar](henrik.md#henrik--guitar), with a framed painting
+she smashes over the opponent, breaking it.
+
+- **Same move as Henrik's:** the default charge (hold B up to 60 ticks, `charge_frames`), then
+  3 / 4 / 10 (17) frames, damage 8 + 14 × charge, base 200 + 200 × charge, growth 2.0, angle 45°,
+  FACING. The poses are his (raised behind her head while charging, brought over her head and down
+  in front). The hitbox covers where the painting is drawn in the strike drawing: center
+  (13, −30), 26×20 (the painting reaches 26 px ahead and 40 px up, shorter than the guitar).
+- **The painting is only there for this move:** it appears in her hands as the charge starts and
+  is gone when the move ends. It isn't on her back the rest of the time.
+- **It breaks on a hit:** the first time the swing's hit lands (not on a shield or a miss) the
+  painting breaks. From that tick the move shows the broken painting (`fighter_neutral_special_broken.png`,
+  the same 4 poses with the canvas torn through the middle and the frame's far side snapped off),
+  and a `PaintingShards` entity bursts out of the hit point: bits of gold frame and canvas fly
+  out (mostly forward and up), fall, and fade over 36 ticks. A whiff or a shielded hit leaves the
+  painting whole. The next neutral special has a new painting. Breaking changes nothing in the
+  fight (the hit is the same either way); it's only what's drawn.
+- **Charge glow** on the raised painting, `charge_glow` (−13, −31).
+- **Data:** `PaintingData` (no numbers of its own: the move's numbers are in
+  `neutral_special.tres`).
+
+Files: `characters/nina/moves/neutral_special.tres`, `painting.tres`;
+`characters/nina/painting_data.gd`, `painting_ability.gd`, `painting_shards.gd`.
 
 **Side special — letter volley** (`side_special.tres` with `ability` → `LetterData`; phase
 `letters`): she shoots the letters of **E-K-S-I-S-T-E-N-T-I-A-L-I-S-M-E** (16, `text`) out of her
@@ -84,6 +110,18 @@ Her own sounds ([character sounds](../sound.md#character-sounds)), in `character
 
 ## Look
 
+- **The painting** (her neutral special only): a landscape in a gold frame, 20 px wide and 16 px
+  tall (art px), held by the middle of its bottom bar in both hands, the picture upright when she
+  holds it straight up. A 2 px gold frame (shaded, lit on its upper edge), and inside: blue sky,
+  lighter at the horizon, a yellow sun top right, a small white cloud, two green hills (the far
+  one darker) at the bottom. **Broken:** a jagged hole torn through the middle of the canvas (you
+  see through it), a pale torn-canvas rim round the hole, and the frame's far bar snapped off with
+  a jagged end. Swung with Henrik's `neutral_special_charge` and `neutral_special` poses.
+- **The shards** (drawn by the game, over the fighters): 10 pieces, gold frame splinters (3×1 and
+  1×3 game px, gold with a dark outline) and canvas chips (2×2: sky blue, green, off-white). Each
+  starts at the hit point with its own fixed speed (no randomness), falls with gravity, and fades
+  over its last 12 ticks.
+- **Canvas:** her frames are 112×80 like Henrik's, so the raised painting fits.
 - **Pose:** her default side special strip (4 drawings): drawing 0 then 1 while winding up, 2
   (arms thrust out front) for the whole volley, 3 for the recovery.
 - **The letters** are drawn by the game, not a sprite: the letter in white with a dark outline,

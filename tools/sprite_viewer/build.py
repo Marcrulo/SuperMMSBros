@@ -46,6 +46,8 @@ EXTRAS = {
                                  "Mock-up of her player card (no text): the frenzy meter refills over 12 s (sped up here), then flashes when full: B can be charged only then."),
     "rope_preview_frenzy.png": ("ropes (frenzy)", [1] * 15, True,
                                 "Preview at game scale: her charged neutral special: for 2 seconds the ropes spin twice as fast, lit up; their hits deal no damage but knock back hard."),
+    "painting_preview.png": ("painting smash", [1] * 55, False,
+                             "Preview at game scale: her neutral special. A short charge, then the swing lands on its first active frame: the painting breaks (canvas torn, frame snapped) and the shards burst out. A miss or a shield leaves it whole."),
     "avatar_preview.png": ("Avatar State", [1] * 120, True,
                            "Real game frames: Magnus's Avatar State. 1 s frozen (the rise) while water, fire, air and earth appear one by one, eyes glowing, then the flight with the elements swirling round him."),
     "earth_preview.png": ("earth smash", [1] * 28, False,

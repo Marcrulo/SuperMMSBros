@@ -141,6 +141,9 @@ strips like any body part, by the 64 px generator from the poses, so it follows 
 - **Swung moves:** a weapon wielder swings it in the tilts and aerials ([weapon
   normals](moves.md#weapon-normals)); the weapon never points below level except in the down air's
   stab (but above the feet).
+- **Only in some moves:** a weapon with no spot on the back is drawn only in the poses that hold
+  it, and the character's other moves stay as they are (Nina's painting, in her neutral special
+  only).
 
 Each character's own weapon, props and drawings are described in its file in
 [characters/](characters/).
