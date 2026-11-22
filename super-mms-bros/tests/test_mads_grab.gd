@@ -87,7 +87,7 @@ func test_the_slam_matches_the_spec() -> void:
 func test_only_his_side_special_changes() -> void:
 	var defaults := (load("res://fighter/default_stats.tres") as FighterStats).moveset
 	var moves := _p1.stats.moveset
-	for name in ["jab", "neutral_special", "down_air"]:
+	for name in ["jab", "neutral_special"]:
 		assert_eq(moves.get(name), defaults.get(name), name)
 	assert_null(_p2.stats.moveset.side_special.ability, "Casper keeps the projectile")
 

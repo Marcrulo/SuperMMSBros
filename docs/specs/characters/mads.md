@@ -22,7 +22,10 @@ come out and has a long end lag if it misses. Everything not listed here is the 
 sign, a "lollipop" (see [art guide](#look)), on his back, and swings it in his side
 tilt like Henrik's guitar: 7 / 3 / 10 (20) frames, hitbox (31, −15), 22×14 (fitted to where the
 sign is drawn in the strike drawing: it reaches 42 px in front), damage 7, base 160, growth 1.3,
-angle 35°, FACING. His other normals are the default ones (the sign stays on his back).
+angle 35°, FACING. He swings it in his other tilts and aerials too ([weapon
+normals](../moves.md#weapon-normals): the default's timing and hit values, the hitbox out to where
+the sign is drawn; the up tilt, down tilt and all five aerials). Only his jab is the default (the
+sign stays on his back).
 
 **Down special — stop smash** (`down_special.tres`, `down_special_dive.tres`): Stig's cross smash
 (see [Stig](stig.md#down-special--cross-smash)) with his lollipop: the same frames, hitbox, hit, air drop
@@ -89,8 +92,8 @@ start of the rise and a weak one after.
   shaded) with a round sign on top, about 15 px across, yellow-green (214, 226, 74), lit top left
   and shaded bottom right, with a white rim; about 36 px from the foot of the pole to the far edge
   of the sign. He holds it 4 px up from the foot of the pole. On his back it slants like Stig's
-  cross (the sign up behind his head). Only his side tilt swings it (Henrik's side tilt poses, never
-  pointing below level). His frames are 112×80 like the other weapon carriers.
+  cross (the sign up behind his head). He swings it in his tilts and aerials (Henrik's poses, never
+  pointing below level, except in the down air's stab straight down). His frames are 112×80 like the other weapon carriers.
 - **Mads's stop smash** (his `down_special`, 5 drawings, Stig's cross smash poses with the
   lollipop): drawing 1 the lollipop held upright in both hands; 2 lifted, and it has turned into a
   **stop sign**: a red octagon (214, 40, 40), shaded bottom right (166, 26, 30), 21 px across with

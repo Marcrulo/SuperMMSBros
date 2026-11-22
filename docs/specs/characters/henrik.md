@@ -6,8 +6,10 @@ and the [art guide](../art-guide.md).
 ## Henrik — guitar
 
 Henrik carries an acoustic guitar on his back (see [art guide](#look)). Three moves swing it and
-his down special plays it; everything else is the default move set, with the guitar staying on his
-back.
+his down special plays it; he also swings it in his other tilts and aerials ([weapon
+normals](../moves.md#weapon-normals): the same timing and hit values as the default's, the hitbox
+out to where the guitar is drawn). Everything else is the default move set, with the guitar staying
+on his back.
 
 | Move | Frames | Hitbox center, size | Damage | Base, growth | Angle | Direction | Idea |
 |---|---|---|---|---|---|---|---|

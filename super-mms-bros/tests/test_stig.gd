@@ -55,7 +55,9 @@ func test_stig_swings_in_the_same_moves_as_henrik() -> void:
 	for name in ["down_special", "down_special_dive"]:
 		assert_ne(moves.get(name), _default_moves().get(name), name + ": the cross smash")
 	for name in ["down_tilt", "up_tilt", "neutral_air", "forward_air", "back_air", "up_air",
-			"down_air", "side_special", "up_special"]:
+			"down_air"]:
+		assert_ne(moves.get(name), _default_moves().get(name), name + " is swung with the cross")
+	for name in ["side_special", "up_special"]:
 		assert_eq(moves.get(name), _default_moves().get(name), name + " is the default")
 
 

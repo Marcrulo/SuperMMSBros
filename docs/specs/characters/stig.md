@@ -8,7 +8,9 @@ and the [art guide](../art-guide.md).
 Stig carries a big gold cross (see [art guide](#look)) and uses it as a sword. He
 swings it in the **same three moves as Henrik**, with the same poses, frames, damage, knockback and
 charge (see [Henrik](henrik.md#henrik--guitar)); everything else except the down special (below) is the default
-move set, the cross staying on his back. Only the hitboxes differ, fitted to the drawn cross (held by the foot of the long
+move set, the cross staying on his back. Besides those, he swings the cross in his other tilts and
+aerials like Henrik ([weapon normals](../moves.md#weapon-normals): the same hitboxes, boxes of
+their own `.tres` files). Only the hitboxes of the three moves above differ, fitted to the drawn cross (held by the foot of the long
 beam, never choked up):
 
 | Move | Hitbox center, size | Reach |

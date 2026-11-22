@@ -119,9 +119,10 @@ def lollipop(grip, angle, opening=0):
     return out
 
 
-# On his back like Stig's cross, the sign up behind his head; only the side tilt swings it
-# (Henrik's side tilt, held by the foot of the pole, never pointing below level).
-WEAPONS["lollipop"] = dict(draw=lollipop, animations={"side_tilt": GUITAR_ANIMATIONS["side_tilt"]},
+# On his back like Stig's cross, the sign up behind his head; he swings it in his tilts and aerials
+# (Henrik's, held by the foot of the pole, never pointing below level except in the down air's
+# stab). His jab and neutral special stay the default bare-fisted ones.
+WEAPONS["lollipop"] = dict(draw=lollipop, animations=SWUNG_NORMALS,
                            back=((7, 9), 140), choke=False, lowest=-90, foot=POLE_FOOT)
 
 
