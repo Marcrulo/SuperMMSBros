@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="FighterStats" format=3]
+
+[ext_resource type="Resource" path="res://fighter/moves/default/moveset.tres" id="2_moves"]
+[ext_resource type="Script" uid="uid://vkponc2ve5t6" path="res://fighter/fighter_stats.gd" id="1_hc333"]
+
+[resource]
+script = ExtResource("1_hc333")
+run_speed = 100.0
+sprint_double_tap_frames = 12
+dash_frames = 10
+dash_speed = 170.0
+dash_accel = 6000.0
+sprint_speed = 150.0
+ground_accel = 1200.0
+ground_friction = 1200.0
+air_speed = 110.0
+air_accel = 450.0
+air_friction = 150.0
+gravity = 450.0
+max_fall_speed = 170.0
+fast_fall_speed = 300.0
+fast_fall_delay = 4
+jump_velocity = 210.0
+double_jump_velocity = 165.0
+short_hop_cut = 0.5
+max_air_jumps = 5
+drop_through_frames = 10
+drop_double_tap_frames = 12
+hitstun_per_knockback = 0.06
+min_hitstun = 6
+hitstun_friction = 300.0
+side_special_turn_frames = 4
+moveset = ExtResource("2_moves")
+shield_max = 100.0
+shield_drain = 0.25
+shield_regen = 0.15
+shield_damage_scale = 1.5
+shield_drop_frames = 7
+shield_break_frames = 120
+shield_reset_health = 30.0
+block_pushback = 60.0
+helpless_air_speed = 54.0
+spot_dodge_frames = 20
+spot_dodge_intangible_start = 3
+spot_dodge_intangible_end = 15
+roll_frames = 24
+roll_intangible_start = 4
+roll_intangible_end = 16
+roll_speed = 100.0
+air_dodge_frames = 30
+air_dodge_intangible_start = 3
+air_dodge_intangible_end = 20
+air_dodge_speed = 180.0
+air_dodge_friction = 360.0
+ledge_grab_box = Rect2(-16, -32, 32, 20)
+ledge_hang_offset = Vector2(9, 22)
+ledge_max_hang = 300
+ledge_intangible_frames = 40
+ledge_climb_frames = 20
+ledge_climb_inset = 12.0
+ledge_regrab_frames = 30
+metadata/_custom_type_script = "uid://vkponc2ve5t6"

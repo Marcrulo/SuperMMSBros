@@ -198,6 +198,7 @@ func drawing(_animation: String, frame: int) -> int:
 
 
 ## A different strip to draw with now: [texture, x scale, drawings, frame], or [] for none.
+## Asked in every state, so return [] outside the phases or states it's for.
 func strip(_textures: Dictionary) -> Array:
 	return []
 

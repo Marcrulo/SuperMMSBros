@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://fighter/moves/default/up_air.tres" id="13_up_air"]
 [ext_resource type="Resource" path="res://fighter/moves/default/down_air.tres" id="14_down_air"]
 [ext_resource type="Resource" path="res://fighter/moves/default/down_special_dive.tres" id="15_down_special_dive"]
+[ext_resource type="Resource" path="res://characters/pia/moves/puff.tres" id="16_puff"]
 
 [resource]
 script = ExtResource("1_set")
@@ -32,3 +33,4 @@ back_air = ExtResource("12_back_air")
 up_air = ExtResource("13_up_air")
 down_air = ExtResource("14_down_air")
 down_special_dive = ExtResource("15_down_special_dive")
+ability = ExtResource("16_puff")

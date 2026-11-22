@@ -254,13 +254,14 @@ func _draw() -> void:
 	if attacking:
 		for ability in _fighter.abilities:
 			frame = ability.drawing(animation, frame)
-		for ability in _fighter.abilities:
-			var own := ability.strip(textures)
-			if not own.is_empty():
-				texture = own[0]
-				mirror = own[1]
-				drawings = own[2]
-				frame = own[3]
+	# An ability's own strip, in any state (a move's drawings, or a look outside moves).
+	for ability in _fighter.abilities:
+		var own := ability.strip(textures)
+		if not own.is_empty():
+			texture = own[0]
+			mirror = own[1]
+			drawings = own[2]
+			frame = own[3]
 	var width := frame_width(texture, drawings)
 	var height := frame_size(texture)
 	# Mirror when facing left; the strips are drawn facing right. Tripped: tipped over backward.

@@ -60,6 +60,8 @@ EXTRAS = {
                           "Mock-up of his player card (no text): water, fire, air, earth light up as each lands a hit; with all four they flash (Avatar State)."),
     "fighter_down_special_left.png": ("down special (facing left)", [5, 5, 6, 6, 6], False,
                                       "Drawn for facing left so the stop sign's lettering isn't mirrored."),
+    "fighter_puff.png": ("puffed up (air jump)", [4, 18, 6], False,
+                         "Shown on every air jump: inflating (4 ticks), round while she rises, deflating (6 ticks) once she falls."),
     "fighter_banner.png": ("Leverkusen banner (Up+B)", [8, 8, 8, 10], True,
                            "Pia's up special: raising it, held high (the cloth waves: the two middle drawings alternate every 8 ticks for 1.5 s), lowering it. Everyone within 100 px is dizzy while it's up."),
     "fighter_banner_left.png": ("banner (facing left)", [8, 8, 8, 10], True,

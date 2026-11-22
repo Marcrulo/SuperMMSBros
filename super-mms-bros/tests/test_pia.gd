@@ -91,7 +91,7 @@ func test_the_flop_matches_the_spec() -> void:
 	assert_eq([flop.damage, flop.base_knockback, flop.knockback_growth, flop.angle_deg],
 		[11.0, 200.0, 1.4, 70.0])
 	assert_eq(flop.direction, MoveData.Direction.AWAY)
-	assert_eq([(flop.ability as FlopData).hop_speed, flop.dive_speed], [240.0, 400.0])
+	assert_eq([(flop.ability as FlopData).hop_speed, flop.dive_speed], [208.0, 400.0])
 	assert_eq([(flop.ability as FlopData).dive_ticks_per_damage, (flop.ability as FlopData).max_dive_damage],
 		[5, 10.0])
 
@@ -136,7 +136,7 @@ func test_on_the_ground_she_hops_first() -> void:
 	_steps(2)
 	assert_eq(_p1.state, Fighter.State.ATTACK)
 	assert_eq(_p1.move, &"belly_hop")
-	assert_almost_eq(_p1.velocity.y, -240.0 + 600.0 / 60.0, 0.01, "launched up, then gravity")
+	assert_almost_eq(_p1.velocity.y, -208.0 + 450.0 / 60.0, 0.01, "launched up, then gravity")
 	assert_false(_p1.is_hitbox_active(), "no hitbox on the way up")
 	_steps(10)
 	assert_lt(_p1.global_position.y, 192.0 - 20.0, "in the air")
@@ -154,7 +154,7 @@ func test_the_hop_turns_into_the_dive_when_she_stops_rising() -> void:
 		_match.step()
 		steps += 1
 	assert_eq(_p1.move, &"belly_dive")
-	assert_between(steps, 20, 30, "about 24 ticks up")
+	assert_between(steps, 20, 30, "about 28 ticks up (her low gravity)")
 	assert_between(top, 192.0 - 56.0, 192.0 - 40.0, "about 46 px high")
 	_steps(1)
 	assert_eq(_p1.velocity.y, 400.0, "drops at the dive speed")
