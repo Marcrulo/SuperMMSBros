@@ -22,7 +22,8 @@ import fighter64_looks as looks  # noqa: E402
 # --- Plug-in tables (filled by the character modules when they're imported) -------------------
 
 # Weapons by the name a look's `weapon` gives: dict(draw=fn(grip, angle, opening) -> pixels,
-# animations={name: [pose]}, back=((x, y), angle) on the back, and optional choke, lowest, foot).
+# animations={name: [pose]}, back=((x, y), angle) on the back (None: only drawn where a pose holds it),
+# and optional choke, lowest, foot).
 WEAPONS = {}
 # Props a pose can carry, by pose key (in the order they're drawn): dict with any of
 #   to_mouth=fn(value) -> bool   the front fist goes up to the mouth (a sip, a bite);
@@ -401,7 +402,7 @@ def draw_frame(pose, c, p, heads):
     # Weapon on the back, or held behind the body: behind everything.
     weapon = WEAPONS.get(c.get("weapon"))
     hold = pose.get("hold")
-    if weapon and not hold:
+    if weapon and not hold and weapon.get("back"):
         (bx, by), back_angle = weapon["back"]
         f.part(weapon["draw"]((top_x + bx, top + by), back_angle, 0))
 
