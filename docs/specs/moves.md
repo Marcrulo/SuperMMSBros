@@ -129,6 +129,31 @@ doesn't change point at the default `.tres` files.
 
 Each character's own moves are in its file in [characters/](characters/) (one file per character).
 
+### Weapon normals
+
+The weapon wielders (Henrik's guitar, Stig's cross, Mads's lollipop; Gitte's scissors work the same,
+see [Gitte](characters/gitte.md)) swing the weapon in their tilts and aerials, so those reach as far
+as the weapon is drawn. Timing, damage, knockback, angle and direction are the default's; only the
+hitbox grows (the default's box always stays inside the new one). Henrik and Stig also swing it in
+the jab; Mads's and Gitte's jab stays the bare-fisted default. Henrik, Stig and Mads share these
+boxes (the three weapons are about the same length), each in its own `.tres` in
+`characters/<name>/moves/` so they can be tuned apart:
+
+| Move | Hitbox center | Hitbox size | Swing |
+|---|---|---|---|
+| up tilt | (2, −41) | 24×32 | overhead swipe, ending straight up |
+| down tilt | (21, −6) | 34×12 | crouched, a low sweep along the ground |
+| neutral air | (8, −14) | 56×30 | wound up behind, then a spin round the body |
+| forward air | (22, −14) | 32×14 | chopped down, always in front |
+| back air | (−22, −12) | 32×14 | wound up in front, swung backward |
+| up air | (2, −41) | 24×32 | overhead swipe, for juggling |
+| down air | (2, 0) | 24×18 | a stab straight down in front of the chest, legs tucked |
+
+(The side tilts are each character's own, see their files.) The drawings are shared poses
+(`SWUNG_NORMALS` in `tools/sprites/weapons.py`), 5 per move, the strike 3rd. The cross and the
+lollipop never point below level, except in the down air, where they point straight down but
+stay above his feet.
+
 ## Damage % and knockback
 
 When a hit lands on a fighter that isn't shielding:

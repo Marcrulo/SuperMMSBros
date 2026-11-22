@@ -490,7 +490,8 @@ def draw_frame(pose, c, p, heads):
         grip = (pts[2][0] + math.sin(a) * choke, pts[2][1] - math.cos(a) * choke)
         # A weapon that mustn't point lower than this (forward and down) is raised to it.
         angle = hold[0]
-        if "lowest" in weapon and weapon["lowest"] < angle < 90 and not pose.get("into_floor"):
+        if "lowest" in weapon and weapon["lowest"] < angle < 90 and not pose.get("into_floor") \
+                and not pose.get("aim_down"):
             angle = weapon["lowest"]
         held = weapon["draw"](grip, angle, hold[3])
     if held and not hold[1]:

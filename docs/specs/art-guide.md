@@ -138,6 +138,10 @@ strips like any body part, by the 64 px generator from the poses, so it follows 
   each side, 16 px above). The game draws any frame size at ¾, feet at the origin. A character's
   frames all share one size; the frame width is the strip width divided by the drawings.
 
+- **Swung moves:** a weapon wielder swings it in the tilts and aerials ([weapon
+  normals](moves.md#weapon-normals)); the weapon never points below level except in the down air's
+  stab (but above the feet).
+
 Each character's own weapon, props and drawings are described in its file in
 [characters/](characters/).
 
