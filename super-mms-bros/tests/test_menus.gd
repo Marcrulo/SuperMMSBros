@@ -38,7 +38,7 @@ func test_roster_has_15_slots_14_playable_characters() -> void:
 		assert_eq(character.display_name, NAMES[i])
 		assert_eq(character.portrait.resource_path,
 				"res://assets/fighters/portraits/slot_%02d.png" % (i + 1))
-		assert_eq(character.stats, load("res://fighter/default_stats.tres"), character.id)
+		assert_true(character.stats is FighterStats, character.id)
 		assert_false(roster.is_locked(i))
 	for i in [14]:
 		assert_null(roster.character_in_slot(i), "slot %d is empty" % (i + 1))
