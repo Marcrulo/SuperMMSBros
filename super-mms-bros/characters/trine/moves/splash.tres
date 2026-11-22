@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="SplashData" format=3]
+
+[ext_resource type="Script" path="res://characters/trine/splash_data.gd" id="1_splash"]
+
+[resource]
+script = ExtResource("1_splash")

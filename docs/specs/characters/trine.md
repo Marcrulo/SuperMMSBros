@@ -3,7 +3,8 @@
 Trine's own moves and drawings. The shared rules are in [moves](../moves.md)
 and the [art guide](../art-guide.md).
 
-Trine's neutral, side and down specials are her own; everything else is the default move set.
+Trine's four specials are her own; everything else is the default move set. Her up special is
+no recovery move: only her jumps get her back.
 
 ## Trine — bun pitch
 
@@ -76,6 +77,25 @@ down.
 - **Look:** see [art guide](#look). While watching, a small green "+" floats up
   above her head after each heal.
 
+## Trine — coffee splash
+
+**Up special — coffee splash** (`up_special.tres` with `ability` → `SplashData`; phase
+`coffee_splash`): she flings her coffee straight up out of the mug and it splashes above her
+head. It replaces the jump boost and **doesn't lift her at all**, so it's an anti-air attack, not
+a recovery.
+
+- **On the ground or in the air**, once per stay in the air like the default up special (landing,
+  being hit or the move ending on the floor gives it back). On the ground she slides to a stop; in
+  the air she keeps falling and steering as in any special (no launch, no `HELPLESS` after: when
+  it ends she can act again, jumps and air dodge as she had them). Landing during it, she finishes
+  it standing.
+- **Frames:** 8 / 6 / 14 (28), the move's own (`startup`, `active`, `recovery`).
+- **The splash hits** on frames 9–14, in the splash above her head, over the mug in her front hand: (12, −48), 32×24, damage 8,
+  base 140, growth 0.9, angle 85°, AWAY; each fighter once. It starts 34 px up, so it never reaches anyone standing on the floor beside her.
+- **Data:** `MoveData.ability` → `SplashData` (no numbers of its own; the move has them). Files:
+  `characters/trine/splash_data.gd`, `splash_ability.gd`, `moves/up_special.tres`,
+  `moves/splash.tres`.
+
 ## Look
 
 ### Weapon and own drawings
@@ -113,3 +133,15 @@ down.
   up shows 5.
   The heal "+" (presentation only): green (99, 199, 77) with a dark outline, 5×5 px, rising
   12 px above her head and fading over 20 ticks after each heal.
+- **Coffee splash** (her own strip `fighter_coffee_splash.png`, 4 drawings, shown in place of the
+  shared up special's): 0 crouched a pixel, the mug low at her front hip (coffee showing, steam);
+  1 her front arm flung up and forward, out past her face so the arm and mug show (not hidden
+  behind her head), the mug above her head, mouth up, coffee leaving it; 2 the arm still up, the
+  mug turned upside down (empty); 3 the arm coming down, the empty mug at her chest.
+  Drawing 0 on frames 1–8, 1 on 9–11, 2 on 12–18, 3 on 19–28.
+  **The splash** (presentation only, drawn by the ability): while the hit is out, coffee
+  (92, 56, 34, outlined dark, lighter crests 150, 100, 62) streams up from the mug's top (15, −35)
+  into a round blob with a crown of 5 spikes, each ending in a droplet (mirrored with her facing).
+  Over the 6 frames the blob grows from 6×4 to 20×9 px while it rises from just above the mug to
+  (12, −48). Then 8 droplets fly out of it, fall
+  under gravity and fade until the move ends.

@@ -48,6 +48,7 @@ def ipad(knee, look):
 
 MUG = ((238, 236, 232), (196, 192, 190))   # white mug, its shaded side
 COFFEE = (92, 56, 34)
+SPLASH_CREST = (150, 100, 62)
 STEAM = (220, 226, 236)
 
 
@@ -79,11 +80,21 @@ def mug(fist, look):
     if look == "sip":
         y0 -= 3                              # held by its foot, its rim at her mouth
     out = {}
+    foot = 0 if look == "empty" else 4      # "empty": turned upside down, its foot on top
     for y in range(5):
         for x in range(4):
-            out[(x0 + x, y0 + y)] = MUG[1] if x == 3 or y == 4 else MUG[0]
+            out[(x0 + x, y0 + y)] = MUG[1] if x == 3 or y == foot else MUG[0]
     out[(x0 - 1, y0 + 1)] = MUG[1]           # the handle
     out[(x0 - 1, y0 + 3)] = MUG[1]
+    if look == "fling":                      # mouth up, the coffee leaving it
+        for x in range(1, 3):
+            out[(x0 + x, y0)] = COFFEE
+        for pt in [(x0 + 1, y0 - 2), (x0 + 2, y0 - 3), (x0 + 1, y0 - 5), (x0 + 3, y0 - 4)]:
+            out[pt] = COFFEE
+        out[(x0 + 2, y0 - 2)] = SPLASH_CREST
+        return out
+    if look in ("empty", "dry"):             # no coffee left
+        return out
     if look != "sip":
         for x in range(1, 3):
             out[(x0 + x, y0)] = COFFEE
@@ -132,6 +143,28 @@ PROPS["ipad"] = dict(
 PROPS["mug"] = dict(
     to_mouth=lambda value: value == "sip",
     hand=lambda pose, fist, neck, sipping: sip_mug(neck) if sipping else mug(fist, pose["mug"]))
+
+
+# Her coffee splash (up special, her own 4-drawing strip): the mug low at her hip, then flung
+# straight up overhead (coffee leaving it), then upside down (empty), then the arm coming down
+# with the empty mug at her chest.
+SPLASH = [pose(mug="low", crouch=2, fa=0.35, fe=1.2, ba=-0.6, be=0.5,
+               ft=0.6, fk=1.0, bt=0.4, bk=0.9),
+          pose(mug="fling", fa=2.5, fe=-0.3, reach=3.0, ba=-1.3, be=0.4, ft=0.2, bt=-0.2),
+          pose(mug="empty", fa=2.45, fe=-0.2, reach=2.8, ba=-1.2, be=0.4, ft=0.15, bt=-0.15),
+          pose(mug="dry", fa=0.55, fe=1.9, ba=-0.4)]
+
+
+def splash_strip(c):
+    """The coffee splash drawings side by side."""
+    p = looks.palette(c)
+    heads = {face: looks.build_head(c, face) for face in ("normal", "shut", "hurt")}
+    frames = [draw_frame(ps, c, p, heads) for ps in SPLASH]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        strip.paste(frame, (i * w, 0))
+    return strip
 
 
 # --- Bun pitch and banana peel throw (docs/specs/characters/trine.md#look) ----------------------
@@ -243,3 +276,4 @@ def extra_files(c, out, strips):
     from sprites.characters.fidusen import peel_image   # the trap peel is Fidusen's drawing
     peel_image().save(out / "peel.png")
     bun_image().save(out / "projectile.png")
+    splash_strip(c).save(out / "fighter_coffee_splash.png")
