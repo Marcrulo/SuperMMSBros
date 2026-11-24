@@ -145,3 +145,7 @@ a recovery.
   Over the 6 frames the blob grows from 6×4 to 20×9 px while it rises from just above the mug to
   (12, −48). Then 8 droplets fly out of it, fall
   under gravity and fade until the move ends.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **A short iPad break** (her `down_special` strip): bending down 5 ticks, watching 12 + 12 (the two watching drawings), a sip 20, watching 10, getting up 6.
