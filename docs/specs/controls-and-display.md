@@ -105,7 +105,8 @@ looks consistent before real art exists. Stage colors are in the platform styles
 - **Music:** each stage has a music track that loops for the whole match: `assets/music/<stage
   id>.ogg` (found by its name; a stage without a file is silent). It's played by the Match's
   `Music` node (an `AudioStreamPlayer`), presentation only. The menus have their own looping
-  track, `assets/music/menu.ogg` (see [menus](menus.md#sound)).
+  track, `assets/music/menu.ogg` (see [menus](menus.md#sound)), and the result screen its own,
+  `assets/music/results.ogg` (see [match & stage](match-and-stage.md#result-screen)).
 - **Sound effects:** `assets/sfx/<name>.wav`: some synthesized by `tools/gen_menu_sfx.py` (our
   own), some from outside (credited in `assets/sfx/CREDITS.txt`, or kept out of git when their
   license is unknown). v1 has menu sounds only (see [menus](menus.md#sound)).

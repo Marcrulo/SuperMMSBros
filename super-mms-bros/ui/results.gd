@@ -38,6 +38,8 @@ const NAME_SIZE := 32
 const STARS_SPEED := 0.09
 const STARS_OFFSET := Vector2(0, -52)
 const LAND_SOUND := "res://assets/sfx/fight/land.wav"
+## The winner music, assets/music/<MUSIC_TRACK>.ogg (not in git, may be missing).
+const MUSIC_TRACK := "results"
 
 var tick: int = 0
 var selected: Choice = Choice.RESTART
@@ -53,6 +55,8 @@ var _choices: Array[Label] = []
 var _bar := ColorRect.new()
 var _choice_box := Control.new()
 var _thump := AudioStreamPlayer.new()
+## Part of the screen, so it stops when the screen is left.
+var _music := AudioStreamPlayer.new()
 ## While skipping to the end, nothing is said or heard.
 var _quiet := false
 var _pose_left := 0
@@ -76,6 +80,11 @@ func _ready() -> void:
 	_thump.stream = load(LAND_SOUND) as AudioStream
 	_thump.bus = &"SFX"
 	add_child(_thump)
+	_music.stream = MusicLibrary.load_looping(MUSIC_TRACK)
+	_music.bus = &"Music"
+	add_child(_music)
+	if _music.stream != null:
+		_music.play()
 	if _result.winner_index >= 0:
 		_say("winner_is")
 
@@ -98,8 +107,6 @@ func advance() -> void:
 	if tick >= CHOICES_TICK:
 		_choice_box.visible = true
 		_choice_box.modulate.a = minf(float(tick - CHOICES_TICK + 1) / CHOICES_FADE, 1.0)
-		if tick == CHOICES_TICK and not _quiet:
-			Game.play_menu_music()
 	for loser in _losers:
 		loser.tick()
 	for stars in _stars:
@@ -114,6 +121,10 @@ func winner_preview() -> FighterPreview:
 
 func loser_previews() -> Array[FighterPreview]:
 	return _losers
+
+
+func music_player() -> AudioStreamPlayer:
+	return _music
 
 
 func choices_shown() -> bool:

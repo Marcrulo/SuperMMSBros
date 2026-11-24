@@ -1,5 +1,5 @@
 class_name MusicLibrary
-## Finds and loads the looping music tracks: assets/music/<name>.ogg, one per stage plus "menu"
+## Finds and loads the looping music tracks: assets/music/<name>.ogg, one per stage plus "menu" and "results"
 ## (docs/specs/controls-and-display.md#audio). The tracks aren't in git, so any may be missing.
 
 const DIR := "res://assets/music/"

@@ -163,11 +163,11 @@ side, 44 px apart (the last one knocked out nearest the light).
 
 | Tick | What happens |
 |---|---|
-| 0 | Dark scene, the losers on the sideline, the spotlight off. "AND THE WINNER IS..." (Ink, 24 px) fades in at the top over 20 ticks; the announcer's `winner_is.wav`. |
+| 0 | Dark scene, the losers on the sideline, the spotlight off. "AND THE WINNER IS..." (Ink, 24 px) fades in at the top over 20 ticks; the announcer's `winner_is.wav`. The winner music (`assets/music/results.ogg`) starts and loops for as long as the screen is open. |
 | 40 | The spotlight switches on with a thump (`land.wav`): a short flicker (on 3, off 3, on), lighting an empty floor. |
 | 135 | The winner drops into the light from above the screen (`fall` drawings), landing on tick 150 (`land.wav`). |
 | 150 | The winner's name slams in under the light (Ink letters, "!" in Marker, 40 px; from 2× to 1× in 8 ticks) in the winner's player color, and the announcer says the name (the character select's clip). Confetti starts falling through the light in the player's color and white. The winner plays their signature move (`CharacterData.select_pose`, as on the character select), then idles. |
-| 210 | **RESTART** and **QUIT** fade in, bottom right; RESTART highlighted. The menu music starts. |
+| 210 | **RESTART** and **QUIT** fade in, bottom right; RESTART highlighted. |
 
 - **Choices:** like the pause menu: left/right (`ui_left`/`ui_right`) move the highlight (white
   on the red `#b13e53` bar, the other grey), `ui_accept` chooses, the mouse hovers and clicks;

@@ -117,3 +117,15 @@ func test_empty_last_result_is_safe() -> void:
 	_advance(Results.CHOICES_TICK)
 	assert_true(_results.choices_shown())
 	assert_eq(_results.title.text, "DRAW")
+
+
+func test_winner_music_plays_instead_of_menu_music() -> void:
+	Game.stop_menu_music()
+	_open(0, [1] as Array[int])
+	var music := _results.music_player()
+	assert_eq(music.bus, &"Music")
+	if ResourceLoader.exists(MusicLibrary.path(Results.MUSIC_TRACK)):
+		assert_eq(music.stream.resource_path, MusicLibrary.path(Results.MUSIC_TRACK))
+		assert_true(music.playing, "starts when the screen opens")
+	_advance(Results.CHOICES_TICK)
+	assert_false(Game.menu_music_player().playing, "no menu music on the result screen")
