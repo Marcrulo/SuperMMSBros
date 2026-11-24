@@ -189,3 +189,7 @@ her center, while the banner is up.
 **German flag** (`projectile.png`, 3 drawings of 32×32, drawn at ¾): just the cloth, no pole:
 16×9, black, red and gold stripes (3 px each), rippling as it flies — each column shifted up or
 down a pixel by a wave that moves along it from drawing to drawing, a few columns shaded.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **Puffs up like a balloon:** her `puff` strip (3 drawings): inflating 8 ticks, round for 40, deflating 10, then idle.
