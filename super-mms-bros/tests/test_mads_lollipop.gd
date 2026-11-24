@@ -132,6 +132,7 @@ func test_he_is_drawn_facing_left_mid_smash() -> void:
 	Game.character_id = MADS
 	var match_node: Match = preload("res://match/match.tscn").instantiate()
 	match_node.auto_step = false
+	match_node.countdown_ticks = 0
 	add_child_autofree(match_node)
 	var mads := match_node.get_fighter(0)
 	var special := FighterInput.new()

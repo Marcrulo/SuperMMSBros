@@ -14,6 +14,10 @@ const MIN_ZOOM := 0.77
 const MAX_ZOOM := 1.4
 ## How quickly the camera catches up (higher = snappier).
 const FOLLOW_SPEED := 4.0
+## The countdown's close-ups on P1 ("3") and P2 ("2"), gliding this much faster
+## (docs/specs/match-and-stage.md#countdown).
+const CLOSE_ZOOM := 2.0
+const COUNTDOWN_SPEED_SCALE := 2.0
 
 ## The first frame jumps straight to the framing; after that the camera glides. (In _ready() the
 ## fighters aren't at their spawn points yet: the Match places them after.)
@@ -38,17 +42,37 @@ static func target_framing(points: Array[Vector2], bounds: Rect2) -> Dictionary:
 	return {"position": center, "zoom": zoom_level}
 
 
-func _process(delta: float) -> void:
-	var match_node := get_parent() as Match
-	if match_node == null:
-		return
+## Close on `point` at CLOSE_ZOOM, kept inside `bounds`.
+static func close_framing(point: Vector2, bounds: Rect2) -> Dictionary:
+	var half_view := VIEW / CLOSE_ZOOM / 2.0
+	var center := Vector2(clampf(point.x, bounds.position.x + half_view.x, bounds.end.x - half_view.x),
+			clampf(point.y, bounds.position.y + half_view.y, bounds.end.y - half_view.y))
+	return {"position": center, "zoom": CLOSE_ZOOM}
+
+
+## What the camera aims for now: P1 close at "3", P2 close at "2", else the normal framing.
+static func target_for(match_node: Match) -> Dictionary:
+	var stage := match_node.get_node("Stage") as Stage
+	var value := match_node.countdown_value()
+	if value >= 2:
+		var focus := match_node.get_fighter(0 if value == 3 else 1)
+		return close_framing(focus.get_center(), stage.camera_bounds)
 	var points: Array[Vector2] = []
 	for fighter: Fighter in match_node.get_node("Fighters").get_children():
 		if fighter.state != Fighter.State.KO:
 			points.append(fighter.get_center())
-	var stage := match_node.get_node("Stage") as Stage
-	var target := target_framing(points, stage.camera_bounds)
-	var weight := 1.0 - exp(-FOLLOW_SPEED * delta) if _placed else 1.0
+	return target_framing(points, stage.camera_bounds)
+
+
+func _process(delta: float) -> void:
+	var match_node := get_parent() as Match
+	if match_node == null:
+		return
+	var target := target_for(match_node)
+	var speed := FOLLOW_SPEED
+	if match_node.phase == Match.Phase.COUNTDOWN:
+		speed *= COUNTDOWN_SPEED_SCALE
+	var weight := 1.0 - exp(-speed * delta) if _placed else 1.0
 	_placed = true
 	position = position.lerp(target.position, weight)
 	var target_zoom: float = target.zoom

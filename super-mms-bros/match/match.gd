@@ -1,8 +1,8 @@
 class_name Match
 extends Node2D
 ## Runs a match: owns the tick loop and drives every fighter (docs/specs/architecture.md).
-## P1 (keyboard) and a dummy; hits, KOs, stocks and respawns are resolved here. Phases, the win
-## condition and the result come in M7. The fighters' abilities (docs/specs/architecture.md#abilities)
+## P1 (keyboard) and a dummy; hits, KOs, stocks, respawns, the phases (3 · 2 · 1 · FIGHT!, play,
+## the end) and the win condition are resolved here. The fighters' abilities (docs/specs/architecture.md#abilities)
 ## and the entities they add are called at fixed points of the step.
 
 ## A fighter took a hit (not a blocked one). The HUD bumps its card.
@@ -21,20 +21,40 @@ signal fighter_respawned(player_index: int)
 ## An entity of fighter `player_index` asks for a sound from that fighter (a summoned hand landing;
 ## docs/specs/sound.md).
 signal owner_sound(player_index: int, sound: StringName)
+## The countdown moved on to `value` (2, 1, then 0 on the tick play starts; it starts at 3).
+signal countdown_changed(value: int)
+## The win condition ended the match (docs/specs/match-and-stage.md#win-condition).
+signal match_ended(result: Result)
+
+enum Phase { COUNTDOWN, PLAYING, ENDED }
+enum Result { P1_WIN, P2_WIN, DRAW, TIMEOUT }
 
 ## Match rules (docs/specs/match-and-stage.md#kos-stocks-and-respawn), in ticks.
 const STOCKS := 3
 const RESPAWN_FRAMES := 60
 const INVULNERABLE_FRAMES := 120
+## 3 · 2 · 1, 60 ticks each (docs/specs/match-and-stage.md#countdown).
+const COUNTDOWN_TICKS := 180
+const COUNTDOWN_STEP := 60
 
 ## When on, the Match steps once per physics frame. Tests turn it off and call step() themselves.
 @export var auto_step: bool = true
+## The countdown's length in ticks; 0 starts straight in PLAYING (tests).
+@export var countdown_ticks: int = COUNTDOWN_TICKS
 
 ## Ticks since the match started.
 var tick: int = 0
 ## The match's one RNG (docs/specs/architecture.md rule 6) and its seed; set by reset().
 var rng := RandomNumberGenerator.new()
 var seed_value: int = 0
+var phase: Phase = Phase.COUNTDOWN
+## The stage being played (its id).
+var stage_id: String = ""
+## How the match ended (meaningful once `phase` is ENDED) and who won (−1: nobody).
+var result: Result = Result.DRAW
+var winner_index: int = -1
+## Players in the order they lost their last stock.
+var knockout_order: Array[int] = []
 
 var _fighters: Array[Fighter] = []
 var _controllers: Array[Controller] = []
@@ -49,7 +69,8 @@ var _respawn_frames_left: Array[int] = []
 
 
 func _ready() -> void:
-	var stage_data := StageData.load_stage(_chosen_stage_id())
+	stage_id = _chosen_stage_id()
+	var stage_data := StageData.load_stage(stage_id)
 	_stage.apply(stage_data)
 	_play_music(stage_data)
 	for child in $Fighters.get_children():
@@ -102,9 +123,13 @@ func _seed_from_options() -> int:
 ## Advances the game by one tick (docs/specs/architecture.md#tick-order).
 ## Must run inside a physics frame (see Fighter.tick()).
 func step() -> void:
+	if phase == Phase.ENDED:
+		return
 	var inputs: Array[FighterInput] = []
 	for controller in _controllers:
-		inputs.append(controller.get_input(null))
+		var input := controller.get_input(null)
+		# Controllers are still asked during the countdown, but nobody moves yet.
+		inputs.append(input if phase == Phase.PLAYING else FighterInput.new())
 	for fighter in _fighters:
 		fighter.has_projectile = _projectile_of(fighter.player_index) != null
 	for i in _fighters.size():
@@ -128,9 +153,47 @@ func step() -> void:
 			ability.resolve_contacts(self)
 	_resolve_hits()
 	_check_kos_and_respawns()
+	_check_win()
+	if phase == Phase.ENDED:
+		stepped.emit()
+		return
 	_advance_timers()
+	var before := countdown_value()
 	tick += 1
+	if phase == Phase.COUNTDOWN and tick >= countdown_ticks:
+		phase = Phase.PLAYING
+	if countdown_value() != before:
+		countdown_changed.emit(countdown_value())
 	stepped.emit()
+
+
+## 3, 2 or 1 during the countdown; 0 once the match is playing (or over).
+func countdown_value() -> int:
+	if phase != Phase.COUNTDOWN:
+		return 0
+	return ceili(float(countdown_ticks - tick) / COUNTDOWN_STEP)
+
+
+## One fighter with stocks left wins; none left is a draw (docs/specs/match-and-stage.md#win-condition).
+## A KO'd fighter waiting to respawn still has its stocks, so it counts.
+func _check_win() -> void:
+	var left: Array[int] = []
+	for i in _fighters.size():
+		if _fighters[i].stocks > 0:
+			left.append(i)
+	if left.size() > 1:
+		return
+	winner_index = left[0] if left.size() == 1 else -1
+	match winner_index:
+		0:
+			result = Result.P1_WIN
+		1:
+			result = Result.P2_WIN
+		_:
+			result = Result.DRAW
+	phase = Phase.ENDED
+	($Music as AudioStreamPlayer).stop()
+	match_ended.emit(result)
 
 
 ## Every fighter holding someone (an ability's throw or reel) moves them on; one whose ability
@@ -345,6 +408,8 @@ func _check_kos_and_respawns() -> void:
 				fighter_respawned.emit(i)
 		elif not _stage.blast_zone.has_point(fighter.get_center()):
 			fighter.stocks -= 1
+			if fighter.stocks == 0:
+				knockout_order.append(i)
 			fighter.knock_out()
 			for projectile in _projectiles.duplicate():
 				if projectile.owner_index == i:
@@ -368,6 +433,10 @@ func _advance_timers() -> void:
 ## Puts everything back to the start of a match, without reloading the scene.
 func reset(new_seed: int = -1) -> void:
 	tick = 0
+	phase = Phase.COUNTDOWN if countdown_ticks > 0 else Phase.PLAYING
+	result = Result.DRAW
+	winner_index = -1
+	knockout_order.clear()
 	seed_value = new_seed if new_seed != -1 else _seed_from_options()
 	rng.seed = seed_value
 	for projectile in _projectiles.duplicate():

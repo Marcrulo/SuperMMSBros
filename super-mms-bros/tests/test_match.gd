@@ -10,6 +10,7 @@ var _match: Match
 func _add_match(auto_step: bool) -> void:
 	_match = MATCH_SCENE.instantiate()
 	_match.auto_step = auto_step
+	_match.countdown_ticks = 0
 	add_child_autofree(_match)
 
 

@@ -5,6 +5,7 @@ extends Node
 const CHARACTER_SELECT_PATH := "res://ui/character_select.tscn"
 const STAGE_SELECT_PATH := "res://ui/stage_select.tscn"
 const MATCH_PATH := "res://match/match.tscn"
+const RESULTS_PATH := "res://ui/results.tscn"
 const ROSTER_PATH := "res://fighter/roster.tres"
 const DEFAULT_CHARACTER := CharacterData.DEFAULT_ID
 ## P2's character when the menus were skipped.
@@ -31,6 +32,8 @@ var character_id: String = DEFAULT_CHARACTER
 var p2_character_id: String = DEFAULT_P2_CHARACTER
 ## The chosen stage's id; empty until one is chosen (the Match then uses the default).
 var stage_id: String = ""
+## How the last match ended (docs/specs/match-and-stage.md#game); null before the first one.
+var last_result: MatchResult = null
 ## Tests turn this off: go_to() then only records where it would go.
 var change_scenes: bool = true
 ## The last scene go_to() was asked for.

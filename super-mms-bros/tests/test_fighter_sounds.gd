@@ -238,6 +238,7 @@ func after_each() -> void:
 func _start_match() -> void:
 	_match = MATCH_SCENE.instantiate()
 	_match.auto_step = false
+	_match.countdown_ticks = 0
 	add_child_autofree(_match)
 	await wait_physics_frames(1)
 

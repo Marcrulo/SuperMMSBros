@@ -65,3 +65,40 @@ func test_the_stage_has_camera_bounds() -> void:
 func test_match_uses_the_camera() -> void:
 	var match_node: Node = add_child_autofree(preload("res://match/match.tscn").instantiate())
 	assert_true(match_node.get_node("Camera2D") is MatchCamera)
+
+
+# --- Countdown close-ups (docs/specs/match-and-stage.md#countdown) --------------------------------
+
+
+func _countdown_match() -> Match:
+	var match_node: Match = preload("res://match/match.tscn").instantiate()
+	match_node.auto_step = false
+	add_child_autofree(match_node)
+	await wait_physics_frames(1)
+	return match_node
+
+
+func test_countdown_3_frames_p1_close() -> void:
+	var match_node: Match = await _countdown_match()
+	var target := MatchCamera.target_for(match_node)
+	assert_eq(target.zoom, MatchCamera.CLOSE_ZOOM)
+	var p1 := match_node.get_fighter(0).get_center()
+	assert_almost_eq((target.position as Vector2).x, p1.x, 1.0, "centred on P1")
+
+
+func test_countdown_2_frames_p2_close() -> void:
+	var match_node: Match = await _countdown_match()
+	for i in 60:
+		match_node.step()
+	var target := MatchCamera.target_for(match_node)
+	assert_eq(target.zoom, MatchCamera.CLOSE_ZOOM)
+	var p2 := match_node.get_fighter(1).get_center()
+	assert_almost_eq((target.position as Vector2).x, p2.x, 1.0, "centred on P2")
+
+
+func test_countdown_1_frames_normally() -> void:
+	var match_node: Match = await _countdown_match()
+	for i in 120:
+		match_node.step()
+	var target := MatchCamera.target_for(match_node)
+	assert_lt(target.zoom, MatchCamera.CLOSE_ZOOM, "back to the normal framing")

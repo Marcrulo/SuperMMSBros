@@ -66,7 +66,7 @@ func get_choice_labels() -> Array[Label]:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open():
-		if event.is_action_pressed("pause"):
+		if event.is_action_pressed("pause") and _can_pause():
 			get_viewport().set_input_as_handled()
 			open()
 		return
@@ -91,6 +91,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Only while the match is playing: not during 3 · 2 · 1, nor after GAME!
+## (docs/specs/match-and-stage.md#countdown).
+func _can_pause() -> bool:
+	var match_node := get_parent() as Match
+	return match_node == null or match_node.phase == Match.Phase.PLAYING
 
 
 ## Pauses the game and shows the menu, CONTINUE highlighted.

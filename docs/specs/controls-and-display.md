@@ -78,6 +78,11 @@ of smooth zoom.
   "!" so they can be in the ink font. The select
   screens' titles are 24. Its demo license allows personal use only and forbids redistribution, so
   it is **not committed** (in `.gitignore`); without it all text stays in the pixel font.
+- **Marker font:** big announcer text (the countdown, "GAME!", the winner's name) is drawn by
+  `BrushText` (`ui/brush_text.gd`), which mixes fonts per character: letters (and spaces, commas,
+  full stops) in Ink Yugo, everything else (digits, "!") in **Permanent Marker** by Font Diner
+  (`assets/fonts/permanent_marker.ttf`, Apache 2.0, license next to it), the closest free brush
+  font with digits. Without Ink Yugo it all draws in Permanent Marker.
 
 ## Placeholder palette
 

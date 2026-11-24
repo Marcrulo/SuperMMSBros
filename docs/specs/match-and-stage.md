@@ -12,9 +12,39 @@ The rules of a match, its flow from countdown to result, the stages and the came
 
 | Phase | What happens |
 |---|---|
-| `COUNTDOWN` | 180 ticks. HUD shows "3", "2", "1" for 60 ticks each. Controllers are asked for input but fighters receive empty input. |
-| `PLAYING` | Normal play. HUD shows "GO!" for the first 60 ticks. |
-| `ENDED` | The tick loop stops; fighters freeze where they are. The result screen appears. |
+| `COUNTDOWN` | 180 ticks: "3", "2", "1" for 60 ticks each (see [Countdown](#countdown)). Controllers are asked for input but fighters receive empty input. |
+| `PLAYING` | Normal play. The HUD shows "FIGHT!" for the first 60 ticks. |
+| `ENDED` | The tick loop stops; fighters freeze where they are. "GAME!", then the result screen (see [Game!](#game)). |
+
+`Match.countdown_ticks` (default 180) is the countdown's length; 0 starts a match straight in
+`PLAYING` (tests set it, so their first tick is already play). `Match.countdown_value()` is 3, 2
+or 1 during the countdown (3 for its first 60 ticks) and 0 after. The Match emits
+`countdown_changed(value)` when the value changes, including `0` on the tick play starts, and
+`match_ended(result)` when it ends.
+
+## Countdown
+
+As in Smash, every match opens with **3 · 2 · 1 · FIGHT!**:
+
+| Value | Ticks | Camera | Text | Voice |
+|---|---|---|---|---|
+| 3 | 0–59 | close on P1 | "3" | "Three" |
+| 2 | 60–119 | glides to close on P2 | "2" | "Two" |
+| 1 | 120–179 | glides back to the normal framing | "1" | "One" |
+| FIGHT! | 180–239 (`PLAYING`) | normal | "FIGHT!" | "Fight!" |
+
+- **Text:** big, centred on (240, 78) (above the close-up fighter), in the brush fonts (see [controls & display](controls-and-display.md#text)):
+  letters in Ink Yugo, digits and "!" in Permanent Marker. White `#f4f4f4` with a dark `#1a1c2c`
+  outline. Each one pops in (from 1.6× to 1× in 8 frames) and fades out over its last 10 frames.
+  The numbers are 64 px, "FIGHT!" 48 px.
+- **Voice:** the announcer's clips `assets/sfx/announcer/three.wav`, `two.wav`, `one.wav`,
+  `fight.wav` (cut from the user's recording by `tools/gen_announcer_calls.py`), each played when
+  its value starts, on the `SFX` bus.
+- **Camera "close on":** the fighter's center at zoom 2.0 (clamped to the camera bounds like the
+  normal framing), gliding 2× as fast as normal play so each move fits in its second. The first
+  frame jumps straight to P1.
+- The pause menu can't open during the countdown or after the match has ended.
+
 
 Pausing is not a phase: it stops the whole scene tree (see [Pause](#pause)).
 
@@ -93,22 +123,62 @@ later (one training game = one reset).
   `PROCESS_MODE_ALWAYS`, so it hears `pause` both when the game runs and while it's paused; the
   Game autoload's menu sounds use it too, so they play while paused.
 
+## Game!
+
+When the match ends the fight freezes where it is, the stage music stops, and **"GAME!"** (64 px,
+the countdown's look) slams in over it with the announcer's `game.wav` (the user's
+recording). 150 ticks later the game goes to the result screen. The HUD counts those ticks; it
+stores the result in `Game.last_result` first (`MatchResult`: the result, the winner's player
+index or −1, each player's character id, and the order players were knocked out of the match).
+
 ## Result screen
 
-Shown when the match ends. Text depends on the result and on who P1 is:
+`ui/results.tscn`, its own screen (like the select screens). As in Smash, but with no stats
+panel: the winner alone in a spotlight, the loser(s) left in the dark on the sideline.
 
-| Result | P1 is human | P1 is CPU |
-|---|---|---|
-| `P1_WIN` | "You win!" | "P1 wins" |
-| `P2_WIN` | "You lose" | "P2 wins" |
-| `DRAW` | "Draw" | "Draw" |
-| `TIMEOUT` | "Time out" | "Time out" |
+```
+ ┌────────────────────────────────────────────────┐
+ │            \  (light cone)  /                  │  the stage's background,
+ │             \              /       sideline    │  darkened to 25 %
+ │        AND THE WINNER IS…                      │
+ │               \   ✦  ✧   /           ▒▒  ▒▒    │  loser(s): half size,
+ │                \ (WINNER)/           ▒▒  ▒▒    │  dimmed, grey, dizzy,
+ │              signature move          (@) (@)   │  facing the winner
+ │        ░░░░░░░ lit floor ░░░░░░░    ▔▔▔▔▔▔▔▔   │
+ │               C A S P E R !                    │
+ │                         RESTART   QUIT         │
+ └────────────────────────────────────────────────┘
+```
 
-Buttons: **Restart** (focused by default) and **Quit**. Both menus work with keyboard and gamepad
-through Godot's UI focus navigation.
+**Scene, in screen px (480×270):** the match stage's background image, darkened to 25 %. The
+**spotlight** comes from above the top edge: a cone of soft white light widening down to a lit
+ellipse on the floor (center (180, 214), 120×22). The **winner** stands in it, drawn big
+(`FighterPreview`, 2×) at (180, 214). The **sideline** is on the right, in the dark: each loser
+at half size, tinted dark grey-blue (`#4a5370` modulate), facing the winner, in the looping `dizzy`
+animation with three little yellow stars circling over its head, standing on a dim strip of
+floor at y 214 from x 330; several losers stand side by
+side, 44 px apart (the last one knocked out nearest the light).
 
-With `--autoquit`, the game prints the result line and quits instead of showing this screen (see
-[architecture](architecture.md#command-line-options)).
+**Sequence** (ticks from the screen opening, counted in `_physics_process`):
+
+| Tick | What happens |
+|---|---|
+| 0 | Dark scene, the losers on the sideline, the spotlight off. "AND THE WINNER IS..." (Ink, 24 px) fades in at the top over 20 ticks; the announcer's `winner_is.wav`. |
+| 40 | The spotlight switches on with a thump (`land.wav`): a short flicker (on 3, off 3, on), lighting an empty floor. |
+| 135 | The winner drops into the light from above the screen (`fall` drawings), landing on tick 150 (`land.wav`). |
+| 150 | The winner's name slams in under the light (Ink letters, "!" in Marker, 40 px; from 2× to 1× in 8 ticks) in the winner's player color, and the announcer says the name (the character select's clip). Confetti starts falling through the light in the player's color and white. The winner plays their signature move (`CharacterData.select_pose`, as on the character select), then idles. |
+| 210 | **RESTART** and **QUIT** fade in, bottom right; RESTART highlighted. The menu music starts. |
+
+- **Choices:** like the pause menu: left/right (`ui_left`/`ui_right`) move the highlight (white
+  on the red `#b13e53` bar, the other grey), `ui_accept` chooses, the mouse hovers and clicks;
+  `R` and `Q` are shortcuts. `menu_move` / `menu_confirm` sounds. RESTART plays the same match
+  again (`Game.go_to(Game.MATCH_PATH)`), QUIT goes to the character select. Before tick 210 a
+  press of `ui_accept` skips straight to tick 210.
+- **Draw:** "AND THE WINNER IS..." is replaced by "DRAW" (no voice); the spotlight lights an
+  empty floor; both fighters stand on the sideline.
+- With `--autoquit`, the game prints the result line and quits instead of showing this screen (see
+  [architecture](architecture.md#command-line-options)).
+- Presentation only: it reads `Game.last_result` and changes nothing else.
 
 ## HUD
 
@@ -134,7 +204,8 @@ With `--autoquit`, the game prints the result line and quits instead of showing 
     as the meter refills, flashing (lightened 60 %, 8 frames on, 8 off) when full (see
     [moves](characters/sjippepigen.md#sjippepigen--jump-ropes)).
 - **Stage name:** the stage's name in the top-left corner for the first 3 seconds of a match.
-- **Countdown:** large text in the center ("3", "2", "1", "GO!").
+- **Countdown and GAME!:** large text in the center (see [Countdown](#countdown), [Game!](#game)),
+  drawn by `BrushText` (`ui/brush_text.gd`); the HUD also plays the announcer's calls.
 - **Off-screen arrows:** when a fighter (not `KO`) is fully outside the visible screen, a small
   arrow in its color sits at the nearest screen edge, pointing toward it.
 - The HUD is a `CanvasLayer`, so the camera's zoom doesn't affect it. It reads state and listens to
@@ -278,4 +349,5 @@ and never changes gameplay.
   and never so far out that the view is bigger than the camera bounds.
 - Position and zoom glide toward the target (`1 − e^(−4·delta)` per frame); the first frame jumps
   straight there. The view is clamped to stay inside the camera bounds.
+- During the countdown it frames P1 and then P2 close up instead (see [Countdown](#countdown)).
 - The window is rendered at its real resolution (`canvas_items` stretch), so zooming is smooth.
