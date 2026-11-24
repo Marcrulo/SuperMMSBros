@@ -75,9 +75,8 @@ func spawn_entities(match_: Match) -> void:
 		Burn.ignite(match_, fighter.player_index, match_.get_fighter(index), _numbers())
 
 
-## A rectangle given in facing-right coordinates, mirrored to his facing side.
-func _r(x: float, y: float, w: float, h: float) -> Rect2:
-	var f := float(fighter.facing)
+## A rectangle given in facing-right coordinates, mirrored to the facing side `f`.
+static func _r(f: float, x: float, y: float, w: float, h: float) -> Rect2:
 	return Rect2(minf(x * f, (x + w) * f), y, w, h)
 
 
@@ -87,41 +86,56 @@ func _r(x: float, y: float, w: float, h: float) -> Rect2:
 func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
 	if fighter.state != Fighter.State.ATTACK or fighter.move != slot:
 		return
-	var f := float(fighter.facing)
 	var move_data := fighter.stats.moveset.get(slot) as MoveData
+	var flame := Rect2()
+	if move_data.is_active_frame(fighter.state_frame):
+		flame = fighter.hitbox_rect_of(move_data)
+		flame.position -= fighter.global_position
+	draw_torch(visuals, fighter.facing, fighter.is_on_floor(), flame, fighter.state_frame)
+
+
+## The hitbox of `move_data` from the feet, facing `facing` (where the flame licks out).
+static func flame_rect(move_data: MoveData, facing: int) -> Rect2:
+	var center := Vector2(move_data.hitbox_center.x * facing, move_data.hitbox_center.y)
+	return Rect2(center - move_data.hitbox_size / 2.0, move_data.hitbox_size)
+
+
+## Draws the torch from the feet (facing `facing`; the tank on the floor or on his back), with
+## the flame along `flame` (from the feet; an empty rect: no flame) at `frame` ticks into the move.
+static func draw_torch(canvas: CanvasItem, facing: int, on_floor: bool, flame: Rect2,
+		frame: int) -> void:
+	var f := float(facing)
 	var at := Vector2(HELD.x * f, HELD.y)
 	# The propane tank: standing on the floor, or carried on his back in the air.
 	var tank_x: float = TANK_AT
 	var tank_y: float = -9.0
-	if not fighter.is_on_floor():
+	if not on_floor:
 		tank_x = -11.0
 		tank_y = -24.0
-	visuals.draw_rect(_r(tank_x - 1.0, tank_y - 1.0, 7, 10), OUTLINE)
-	visuals.draw_rect(_r(tank_x, tank_y, 5, 8), TANK)
-	visuals.draw_rect(_r(tank_x + 3.0, tank_y, 2, 8), TANK_SHADE)
-	visuals.draw_rect(_r(tank_x + 1.0, tank_y - 2.0, 3, 1), BRASS)
+	canvas.draw_rect(_r(f, tank_x - 1.0, tank_y - 1.0, 7, 10), OUTLINE)
+	canvas.draw_rect(_r(f, tank_x, tank_y, 5, 8), TANK)
+	canvas.draw_rect(_r(f, tank_x + 3.0, tank_y, 2, 8), TANK_SHADE)
+	canvas.draw_rect(_r(f, tank_x + 1.0, tank_y - 2.0, 3, 1), BRASS)
 	# The hose from the tank's valve to the grip.
 	var hose := Hose.curve(Vector2((tank_x + 3.0) * f, tank_y - 2.0),
 		Vector2((tank_x + HELD.x) / 2.0 * f, 3.0), Vector2((HELD.x - 2.0) * f, HELD.y + 1.0))
-	visuals.draw_polyline(hose, OUTLINE, 2.0)
-	visuals.draw_polyline(hose, GRIP, 1.0)
+	canvas.draw_polyline(hose, OUTLINE, 2.0)
+	canvas.draw_polyline(hose, GRIP, 1.0)
 	# Grip, wand, burner head, red tip.
-	visuals.draw_rect(_r(HELD.x - 2.0, at.y - 1.5, 5, 3), OUTLINE)
-	visuals.draw_rect(_r(HELD.x - 1.0, at.y - 0.5, 3, 1), GRIP)
-	visuals.draw_rect(_r(HELD.x + 3.0, at.y - 1.0, WAND - 5.0, 2), OUTLINE)
-	visuals.draw_rect(_r(HELD.x + 3.0, at.y - 0.5, WAND - 5.0, 1), STEEL)
-	visuals.draw_rect(_r(HELD.x + WAND - 2.0, at.y - 2.0, 4, 4), OUTLINE)
-	visuals.draw_rect(_r(HELD.x + WAND - 1.0, at.y - 1.0, 2, 2), STEEL)
-	visuals.draw_rect(_r(HELD.x + WAND + 2.0, at.y - 1.0, 1, 2), RED)
-	if not move_data.is_active_frame(fighter.state_frame):
+	canvas.draw_rect(_r(f, HELD.x - 2.0, at.y - 1.5, 5, 3), OUTLINE)
+	canvas.draw_rect(_r(f, HELD.x - 1.0, at.y - 0.5, 3, 1), GRIP)
+	canvas.draw_rect(_r(f, HELD.x + 3.0, at.y - 1.0, WAND - 5.0, 2), OUTLINE)
+	canvas.draw_rect(_r(f, HELD.x + 3.0, at.y - 0.5, WAND - 5.0, 1), STEEL)
+	canvas.draw_rect(_r(f, HELD.x + WAND - 2.0, at.y - 2.0, 4, 4), OUTLINE)
+	canvas.draw_rect(_r(f, HELD.x + WAND - 1.0, at.y - 1.0, 2, 2), STEEL)
+	canvas.draw_rect(_r(f, HELD.x + WAND + 2.0, at.y - 1.0, 1, 2), RED)
+	if flame.size == Vector2.ZERO:
 		return
-	var hitbox := fighter.hitbox_rect_of(move_data)
-	hitbox.position -= fighter.global_position
 	var mouth := (HELD.x + WAND + 3.0) * f
-	var length := absf(hitbox.end.x - mouth if f > 0.0 else mouth - hitbox.position.x)
-	var flicker := 0.85 + 0.15 * sin(fighter.state_frame * 1.9)
+	var length := absf(flame.end.x - mouth if f > 0.0 else mouth - flame.position.x)
+	var flicker := 0.85 + 0.15 * sin(frame * 1.9)
 	var reach := length * flicker
-	var half := hitbox.size.y / 2.0
+	var half := flame.size.y / 2.0
 	# Three tongues of flame, wider near the nozzle, the core hotter and shorter.
 	for layer in 2:
 		var color := FLAME if layer == 0 else FLAME_CORE
@@ -130,12 +144,12 @@ func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
 		var steps := 6
 		for i in steps + 1:
 			var t := float(i) / steps
-			var wobble := sin(fighter.state_frame * 0.9 + t * 7.0) * 1.2
+			var wobble := sin(frame * 0.9 + t * 7.0) * 1.2
 			var width := half * scale * (0.35 + 0.65 * sin(t * PI * 0.9 + 0.3))
 			points.append(Vector2(mouth + f * reach * scale * t, at.y - width + wobble))
 		for i in range(steps, -1, -1):
 			var t := float(i) / steps
-			var wobble := sin(fighter.state_frame * 0.9 + t * 7.0) * 1.2
+			var wobble := sin(frame * 0.9 + t * 7.0) * 1.2
 			var width := half * scale * (0.35 + 0.65 * sin(t * PI * 0.9 + 0.3))
 			points.append(Vector2(mouth + f * reach * scale * t, at.y + width + wobble))
-		visuals.draw_colored_polygon(points, color)
+		canvas.draw_colored_polygon(points, color)
