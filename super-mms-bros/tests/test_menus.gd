@@ -126,17 +126,20 @@ func test_fourteen_tiles_unlocked_the_last_locked() -> void:
 func test_tiles_are_a_5_by_3_grid() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var tiles := screen.get_tiles()
-	assert_eq(tiles[0].get_global_rect(), Rect2(88, 42, 56, 56))
-	assert_eq(tiles[4].get_global_rect().position, Vector2(336, 42), "row 1 ends at x 392")
-	assert_eq(tiles[5].get_global_rect().position, Vector2(88, 104))
-	assert_eq(tiles[14].get_global_rect(), Rect2(336, 166, 56, 56), "the grid ends at y 222")
+	assert_eq(tiles[0].get_global_rect(), Rect2(122, 40, 44, 44))
+	assert_eq(tiles[4].get_global_rect().position, Vector2(314, 40), "row 1 ends at x 358")
+	assert_eq(tiles[5].get_global_rect().position, Vector2(122, 88))
+	assert_eq(tiles[14].get_global_rect(), Rect2(314, 136, 44, 44), "the grid ends at y 180")
 
 
-func test_name_sits_below_the_grid() -> void:
+func test_a_player_panel_on_each_side_of_the_grid() -> void:
 	var screen: CharacterSelect = await _character_select()
-	# The ink font, when present, moves a 16 px label up 2 px to stay centred on its line.
-	var expected := 226.0 if InkFont.present() else 228.0
-	assert_eq((screen.get_node("Name") as Label).position.y, expected)
+	assert_eq(screen.get_panel(0).get_global_rect(), Rect2(6, 40, 110, 160))
+	assert_eq(screen.get_panel(1).get_global_rect(), Rect2(364, 40, 110, 160))
+	assert_eq(screen.get_panel(0).get_tag_text(), "P1")
+	assert_eq(screen.get_panel(1).get_tag_text(), "CPU")
+	assert_eq(screen.get_panel(0).get_preview().facing, 1, "P1 faces the grid (right)")
+	assert_eq(screen.get_panel(1).get_preview().facing, -1, "P2 faces the grid (left)")
 
 
 ## The tile the arrows move to from `tile` toward `side`.
@@ -196,6 +199,46 @@ func test_the_stage_select_isnt_muted_either() -> void:
 	Game.music_muted = false
 
 
+func test_p1_panel_shows_the_highlighted_character_idling() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.get_tiles()[7].grab_focus()
+	var preview := screen.get_panel(0).get_preview()
+	assert_eq(preview.character_id, "slot_08")
+	assert_eq(preview.animation, "idle")
+	assert_false(preview.silhouette)
+	assert_eq(screen.get_panel(0).get_name_text(), "Casper")
+
+
+func test_a_long_name_shrinks_to_fit_its_panel() -> void:
+	var screen: CharacterSelect = await _character_select()
+	var panel := screen.get_panel(0)
+	var usual := panel.get_name_size()
+	screen.get_tiles()[11].grab_focus()
+	var label := panel.find_children("*", "Label", false, false)[1] as Label
+	assert_eq(label.text, "Sjippepigen")
+	var shown := label.text.to_upper() if label.uppercase else label.text
+	var width := label.get_theme_font("font").get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x
+	assert_lte(width, PlayerPanel.SIZE.x - 2 * PlayerPanel.NAME_MARGIN)
+	screen.get_tiles()[0].grab_focus()
+	assert_eq(panel.get_name_size(), usual, "a short name keeps the usual size")
+
+
+func test_p1_panel_is_empty_for_an_empty_slot() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.get_tiles()[14].grab_focus()
+	assert_eq(screen.get_panel(0).get_preview().character_id, "")
+	assert_eq(screen.get_panel(0).get_name_text(), "Coming soon")
+
+
+func test_p2_panel_is_a_silhouette_until_p1_locks_in() -> void:
+	var screen: CharacterSelect = await _character_select()
+	var preview := screen.get_panel(1).get_preview()
+	assert_true(preview.silhouette)
+	assert_eq(preview.character_id, CharacterData.DEFAULT_ID)
+	assert_eq(screen.get_panel(1).get_name_text(), "")
+
+
 func test_first_slot_is_highlighted_and_named() -> void:
 	var screen: CharacterSelect = await _character_select()
 	assert_true(screen.get_tiles()[0].has_focus())
@@ -207,7 +250,7 @@ func test_highlighting_a_slot_shows_its_name() -> void:
 	screen.get_tiles()[3].grab_focus()
 	assert_eq(screen.get_name_text(), "Nina")
 	assert_true(screen.get_tiles()[3].is_highlighted(), "the border moved")
-	assert_eq(screen.get_node("Tag").position, Vector2(88 + 3 * 62, 33), "the P1 tag moved too")
+	assert_eq(screen.get_node("Tag").position, Vector2(122 + 3 * 48, 40), "the P1 badge moved too")
 	assert_false(screen.get_tiles()[0].is_highlighted())
 
 
@@ -235,7 +278,7 @@ func test_tiles_show_the_portraits_faces() -> void:
 		assert_eq(face.atlas, Game.roster().character_in_slot(i).portrait, "slot %d" % (i + 1))
 		assert_eq(face.region, Rect2(0, 6, 221, 221), "slot %d: the face" % (i + 1))
 		assert_eq(tile.get_picture_filter(), CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
-		assert_eq(tile.get_picture_size(), Vector2(52, 52))
+		assert_eq(tile.get_picture_size(), Vector2(40, 40))
 
 
 ## Silhouette portraits are off for now, but every portrait must still make a clean one.
@@ -326,11 +369,105 @@ func test_a_locked_slot_without_a_portrait_is_a_silhouette() -> void:
 	assert_eq(colors.keys().size(), 1, "one flat color")
 
 
-func test_choosing_the_character_opens_the_stage_select() -> void:
+func test_choosing_locks_in_without_leaving() -> void:
+	var screen: CharacterSelect = await _character_select()
+	assert_false(screen.is_locked_in())
+	assert_false(screen.get_ready_banner().visible, "no banner before locking in")
+	screen.choose(4)
+	assert_true(screen.is_locked_in())
+	assert_eq(Game.character_id, "slot_05")
+	assert_eq(Game.requested_scene, "", "still on the character select")
+	assert_true(screen.get_ready_banner().visible)
+
+
+func test_ready_opens_the_stage_select() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.confirm()
+	assert_eq(Game.requested_scene, "", "nothing to confirm before locking in")
+	screen.choose(4)
+	screen.confirm()
+	assert_eq(Game.requested_scene, Game.STAGE_SELECT_PATH)
+
+
+func test_clicking_the_ready_banner_confirms() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.choose(4)
-	assert_eq(Game.character_id, "slot_05")
+	screen.get_ready_banner().pressed.emit()
 	assert_eq(Game.requested_scene, Game.STAGE_SELECT_PATH)
+
+
+func test_back_unlocks() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(4)
+	screen.advance(400)
+	screen.unlock()
+	assert_false(screen.is_locked_in())
+	assert_false(screen.get_ready_banner().visible)
+	assert_true(screen.get_panel(1).get_preview().silhouette, "P2 is hidden again")
+	assert_eq(Game.last_sfx, "menu_back")
+	screen.confirm()
+	assert_eq(Game.requested_scene, "")
+
+
+func test_locking_in_plays_the_signature_move_then_idles() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(7)
+	var pose := SelectPose.of(Game.roster().character_in_slot(7))
+	var preview := screen.get_panel(0).get_preview()
+	assert_eq(preview.animation, pose.animation)
+	assert_true(screen.get_panel(0).is_flashing())
+	screen.advance(PlayerPanel.FLASH_TICKS)
+	assert_false(screen.get_panel(0).is_flashing())
+	screen.advance(pose.total_ticks() - PlayerPanel.FLASH_TICKS - 1)
+	assert_eq(preview.animation, pose.animation, "still posing on its last tick")
+	screen.advance(1)
+	assert_eq(preview.animation, "idle")
+
+
+func test_the_default_pose_is_the_neutral_special_slowed_down_holding_its_last_drawing() -> void:
+	var pose := SelectPose.default_pose()
+	assert_eq(pose.animation, "neutral_special")
+	var base: Array = FighterVisuals.ANIMATIONS["neutral_special"]["ticks"]
+	var ticks := pose.durations()
+	assert_eq(ticks.size(), base.size())
+	for i in base.size() - 1:
+		assert_eq(ticks[i], base[i] * SelectPose.DEFAULT_SLOWDOWN)
+	assert_eq(ticks[-1], base[-1] * SelectPose.DEFAULT_SLOWDOWN + SelectPose.DEFAULT_HOLD)
+
+
+func test_locking_in_announces_p1_then_reveals_p2() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(7)
+	assert_eq(Game.last_announcer, "slot_08")
+	var p2 := screen.get_panel(1)
+	assert_true(p2.get_preview().silhouette, "P2 waits for P1's announcement")
+	var wait := CharacterSelect.reveal_delay("slot_08")
+	assert_gt(wait, CharacterSelect.REVEAL_GAP, "the announcement's own length counts")
+	screen.advance(wait - 1)
+	assert_true(p2.get_preview().silhouette)
+	screen.advance(1)
+	assert_false(p2.get_preview().silhouette)
+	assert_eq(p2.get_preview().character_id, Game.p2_character_id)
+	assert_eq(p2.get_name_text(), Game.p2_character().display_name)
+	assert_eq(p2.get_preview().animation, SelectPose.of(Game.p2_character()).animation)
+	assert_eq(Game.last_announcer, Game.p2_character_id)
+
+
+func test_every_playable_character_has_an_announcement() -> void:
+	for character in Game.roster().characters:
+		if character.playable:
+			assert_true(ResourceLoader.exists(Game.announcer_path(character.id)), character.id)
+
+
+func test_arrows_do_nothing_while_locked_in() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(7)
+	var right := InputEventAction.new()
+	right.action = "ui_right"
+	right.pressed = true
+	Input.parse_input_event(right)
+	await wait_process_frames(2)
+	assert_true(screen.get_tiles()[7].has_focus(), "the highlight stays on the chosen tile")
 
 
 func test_choosing_gives_p2_a_different_character() -> void:
@@ -348,6 +485,8 @@ func test_choosing_gives_p2_a_different_character() -> void:
 func test_choosing_a_locked_slot_does_nothing() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.choose(14)
+	assert_false(screen.is_locked_in())
+	assert_eq(Game.last_sfx, "menu_locked")
 	assert_eq(Game.requested_scene, "")
 
 
@@ -388,11 +527,41 @@ func test_highlighted_stage_shows_in_the_preview() -> void:
 	assert_eq(screen.get_name_text(), fc.display_name)
 
 
-func test_choosing_a_stage_starts_the_match() -> void:
+func test_choosing_a_stage_announces_it_then_starts_the_match() -> void:
 	var screen: StageSelect = await _stage_select()
 	screen.choose(2)
 	assert_eq(Game.stage_id, "slot_sunset")
+	assert_eq(Game.last_announcer, "slot_sunset")
+	var wait := StageSelect.start_delay("slot_sunset")
+	assert_gt(wait, StageSelect.START_GAP, "the announcement's own length counts")
+	screen.advance(wait - 1)
+	assert_eq(Game.requested_scene, "", "stays until the name has been said")
+	screen.advance(1)
 	assert_eq(Game.requested_scene, Game.MATCH_PATH)
+
+
+func test_a_stage_without_a_recording_starts_after_the_gap() -> void:
+	assert_eq(StageSelect.start_delay("no_such_stage"), StageSelect.START_GAP)
+
+
+func test_nothing_else_works_while_the_stage_is_announced() -> void:
+	var screen: StageSelect = await _stage_select()
+	screen.choose(2)
+	screen.choose(4)
+	assert_eq(Game.stage_id, "slot_sunset", "choosing again is ignored")
+	screen.back()
+	assert_eq(Game.requested_scene, "", "Back is ignored")
+	var right := InputEventAction.new()
+	right.action = "ui_right"
+	right.pressed = true
+	Input.parse_input_event(right)
+	await wait_process_frames(2)
+	assert_true(screen.get_tiles()[2].has_focus(), "the highlight stays on the chosen stage")
+
+
+func test_every_stage_has_an_announcement() -> void:
+	for id in StageData.ALL_IDS:
+		assert_true(ResourceLoader.exists(Game.stage_announcer_path(id)), id)
 
 
 func test_back_returns_to_the_character_select() -> void:

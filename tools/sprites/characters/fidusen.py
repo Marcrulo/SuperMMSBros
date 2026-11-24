@@ -78,6 +78,56 @@ FIDUSEN_ANIMATIONS = {
 }
 
 
+# --- Eating a banana (his signature move on the character select) -------------------------------
+
+FLESH = ((250, 240, 200), (226, 210, 160))
+
+
+def held_banana(fist, look):
+    """A banana in his front fist, peeled: the pale fruit standing up out of the fist ("low"
+    whole, "bitten" a bite shorter, at his mouth for a "bite"), the peel's three yellow flaps
+    hanging down over his fist, its brown stub under it; "peel" only the empty peel."""
+    fx, fy = round(fist[0]), round(fist[1])
+    out = {}
+    fruit = {"low": 7, "bite": 6, "bitten": 4, "peel": 0}[look]
+    for k in range(fruit):
+        for dx in (-1, 0, 1):
+            if k == fruit - 1 and dx != 0:
+                continue                          # a rounded tip
+            out[(fx + dx, fy - 3 - k)] = FLESH[1] if dx == 1 else FLESH[0]
+    # The flaps: from the top of the fist out and down on both sides, one in front.
+    for x0, dx in ((-2, -1), (2, 1)):
+        for k in range(4):
+            out[(fx + x0 + (dx if k >= 2 else 0), fy - 2 + k)] = BANANA[0] if k < 2 else BANANA[1]
+    for k in range(3):
+        out[(fx, fy - 2 + k)] = BANANA[2] if k == 0 else BANANA[0]
+    out[(fx, fy + 3)] = BANANA_TIP
+    return out
+
+
+EAT_LOW = dict(fa=0.65, fe=1.5)
+EAT_POSES = [pose(banana="low", **EAT_LOW),
+             pose(banana="bite", face="shut", head_dy=-1),
+             pose(banana="bitten", bob=1, **EAT_LOW),
+             pose(banana="peel", fa=0.9, fe=0.9, reach=0.4)]
+# The banana, in his front fist (at his mouth for a bite).
+PROPS["banana"] = dict(
+    to_mouth=lambda value: value == "bite",
+    hand=lambda pose, fist, neck, sipping: held_banana(fist, pose["banana"]))
+
+
+def eat_strip(c):
+    """`fighter_eat.png`: the eating drawings side by side."""
+    p = looks.palette(c)
+    heads = {face: looks.build_head(c, face) for face in ("normal", "shut", "hurt")}
+    frames = [body.draw_frame(ps, c, p, heads) for ps in EAT_POSES]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        strip.paste(frame, (i * w, 0))
+    return strip
+
+
 def applies(c):
     return c.get("peel")
 
@@ -89,3 +139,4 @@ def animations(c):
 def extra_files(c, out, strips):
     peel_image().save(out / "peel.png")
     book_image().save(out / "projectile.png")
+    eat_strip(c).save(out / "fighter_eat.png")

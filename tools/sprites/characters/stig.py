@@ -62,6 +62,56 @@ WEAPONS["cross"] = dict(draw=cross, animations=GUITAR_ANIMATIONS, back=((7, 9), 
                         foot=CROSS_FOOT, lowest=-90)
 
 
+# Praying (his signature move on the character select): hands folded at his chest, head bowed,
+# eyes shut. 0 bringing the hands together; 1 praying; 2 the same, breathing (a pixel lower).
+PRAY = dict(fa=0.2, fe=1.75, ba=-0.15, be=2.2, ft=0.05, fk=0.1, bt=-0.05, bk=0.1)
+PRAY_POSES = [pose(fa=0.45, fe=1.7, ba=0.55, be=1.6, head_dy=0.5),
+              pose(face="shut", head_dy=1, pray=True, **PRAY),
+              pose(face="shut", head_dy=1, bob=1, pray=True, **PRAY)]
+
+
+def praying_hands(fist, skin):
+    """Folded hands over the front fist: two palms pressed together, fingers pointing up (a
+    steeple 4 px wide narrowing to 2 at the tip), a dark line between the hands, outlined; the
+    near hand lit, the far one shaded."""
+    base, shade, light = skin
+    fx, fy = round(fist[0]), round(fist[1])
+    rows = [(-2, 1), (-2, 1), (-2, 1), (-2, 1), (-1, 0), (-1, 0)]   # columns (from, to), bottom up
+    out = {}
+    for k, (x0, x1) in enumerate(rows):
+        y = fy + 1 - k
+        for x in range(x0, x1 + 1):
+            out[(fx + x, y)] = shade if x < 0 else light if x == x1 and x1 > 0 else base
+        out[(fx + x0 - 1, y)] = OUTLINE
+        out[(fx + x1 + 1, y)] = OUTLINE
+    for x in range(-2, 2):
+        out[(fx + x, fy + 2)] = OUTLINE
+    out[(fx - 1, fy - 5)] = OUTLINE
+    out[(fx, fy - 5)] = OUTLINE
+    out.update({(fx - 2, fy - 4): OUTLINE, (fx + 1, fy - 4): OUTLINE})
+    for k in range(1, 5):
+        out[(fx - 1 if k >= 4 else fx - 1, fy + 1 - k)] = shade
+    return out
+
+
+# His folded hands, over the front fist (the value: his skin colors).
+PROPS["pray"] = dict(hand=lambda pose, fist, neck, sipping: praying_hands(fist, pose["pray"]))
+
+
+def pray_strip(c, strips):
+    """`fighter_pray.png`: the praying drawings side by side."""
+    p = looks.palette(c)
+    heads = {face: looks.build_head(c, face) for face in ("normal", "shut", "hurt")}
+    skin = (p["S"], p["s"], p["L"])
+    frames = [body.draw_frame(dict(ps, pray=skin) if ps.get("pray") else ps, c, p, heads)
+              for ps in PRAY_POSES]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        strip.paste(frame, (i * w, 0))
+    return strip
+
+
 def applies(c):
     return c.get("cross_smash")
 
@@ -72,3 +122,4 @@ def animations(c):
 
 def extra_files(c, out, strips):
     burst_image().save(out / "burst.png")
+    pray_strip(c, strips).save(out / "fighter_pray.png")

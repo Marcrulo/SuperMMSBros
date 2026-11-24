@@ -10,6 +10,7 @@ var _hud: Hud
 func before_each() -> void:
 	_match = MATCH_SCENE.instantiate()
 	_match.auto_step = false
+	_match.countdown_ticks = 0
 	add_child_autofree(_match)
 	_hud = _match.get_node("HUD") as Hud
 

@@ -20,6 +20,7 @@ func before_each() -> void:
 	Game.p2_character_id = "slot_09"
 	_match = MATCH_SCENE.instantiate()
 	_match.auto_step = false
+	_match.countdown_ticks = 0
 	add_child_autofree(_match)
 	_p1 = _match.get_fighter(0)
 	_p2 = _match.get_fighter(1)
@@ -78,7 +79,7 @@ func test_michael_summons_and_keeps_the_other_default_moves() -> void:
 	var moves := _p1.stats.moveset
 	assert_ne(moves.neutral_special, defaults.neutral_special)
 	for name in ["jab", "side_tilt", "up_tilt", "down_tilt", "neutral_air", "up_special",
-			"down_special", "down_special_dive"]:
+			"down_special_dive"]:
 		assert_eq(moves.get(name), defaults.get(name), name)
 	var summon := moves.neutral_special
 	assert_eq([summon.startup, summon.active, summon.recovery, summon.charge_frames], [10, 0, 7, 0])

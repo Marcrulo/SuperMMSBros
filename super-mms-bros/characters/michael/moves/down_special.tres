@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://fighter/move_data.gd" id="1_move"]
+[ext_resource type="Resource" path="res://characters/michael/moves/flash.tres" id="2_flash"]
+
+[resource]
+script = ExtResource("1_move")
+startup = 12
+active = 4
+recovery = 20
+hitbox_center = Vector2(14, -30)
+hitbox_size = Vector2(24, 56)
+damage = 4.0
+base_knockback = 60.0
+knockback_growth = 0.2
+angle_deg = 80.0
+direction = 1
+ability = ExtResource("2_flash")

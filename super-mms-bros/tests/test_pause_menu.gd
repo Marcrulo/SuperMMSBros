@@ -20,6 +20,7 @@ func before_each() -> void:
 	Game.requested_scene = ""
 	_match = MATCH_SCENE.instantiate()
 	_match.auto_step = false
+	_match.countdown_ticks = 0
 	add_child_autofree(_match)
 	_menu = _match.get_node("PauseMenu") as PauseMenu
 

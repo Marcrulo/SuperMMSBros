@@ -51,6 +51,28 @@ hovers in front of him for a second, then slams down. Everything else is the def
   values). Files: `characters/michael/moves/` (`moveset.tres`, `neutral_special.tres`,
   `hand.tres`, `hand_hover_hit.tres`, `hand_slam_hit.tres`).
 
+## Michael Bech — camera flash
+
+Michael's down special bends him forward with his phone held down low, just in front of his
+feet, its camera pointing up, and fires the flash straight upward. Whoever the flash catches takes a small hit
+and is dazed for a second. It replaces the default down special (no dive, no burst).
+
+- **Phase** `camera_flash`: 12 / 4 / 20 (36) frames, on the ground or in the air. On the ground he
+  slides to a stop; in the air he keeps falling and steering (the default movement during a
+  special). Usable again as soon as it ends (no once-per-air limit: it gives no lift).
+- **The flash** (the hitbox, frames 13–16): a column rising from the phone in front of him,
+  (14, −30), 24×56 (from his front edge to a little past the phone, from the floor to high above
+  his head). Damage 4, base 60,
+  growth 0.2, angle 80°, AWAY: a small pop upward. It hits each fighter at most once per flash.
+- **Dazed:** a fighter the flash hits (not one that shields it) is stunned right after the hit:
+  60 ticks of the shared stun (`Fighter.stun()`: dizzy, can't act; any hit ends it).
+- **No stun-lock:** a fighter dazed by the flash can't be dazed by it again for 180 ticks from that
+  moment (it still takes the hit). Each fighter is timed separately; the timers reset with
+  `Match.reset()`.
+- **Data:** the move is a `MoveData` (frames, hitbox, hit) whose `ability` is a `FlashData`
+  (`stun_frames` 60, `stun_immunity_frames` 180). Files: `characters/michael/moves/`
+  (`down_special.tres`, `flash.tres`).
+
 ## Look
 
 ### Michael's football
@@ -77,3 +99,24 @@ below it shows where it will land.
 
 Michael's summon pose (`neutral_special`, 4 drawings) is his own: arm thrown forward and up,
 palm open.
+
+### Michael's camera flash
+
+His own strip, `assets/fighters/slot_05/fighter_camera_flash.png` (5 drawings, made by
+`tools/sprites/characters/michael.py`): bending forward with the phone going down; bent over his
+knees, the front arm straight, reaching down so the phone is just above the floor in front of his shoes,
+pointing up (aiming), the back arm out behind; the same with the flash lit (eyes shut); still
+aiming; straightening up. Shown: drawing 0 for frames 1–6, 1 for 7–12, 2 for the flash
+(13–16), 3 for 17–28, 4 for 29–36.
+
+The phone: a small black phone (3×6) held upright in his front fist, its back to us, its camera
+lens and flash on the top edge (the flash grey; white in the flash drawing).
+
+The game draws the flash itself (presentation only) from the phone's flash, at (13.1, −2.6)
+from his feet (facing right): on the first active frame a white starburst (8 rays) that shrinks
+over 8 ticks, and a pale white cone of light from the phone up to the top of the hitbox, fading
+out over those 8 ticks.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **His camera flash** (his own `camera_flash` strip, the down special's drawings at match timing: 6, 6, the flash 4, 12, 8), the last drawing held 14 ticks more. On the flash drawing his phone's flash goes off as in the match: the starburst and the cone of light, fading over 8 ticks (`FlashSelectExtra`, `characters/michael/flash_select_extra.gd`, drawn with `FlashAbility.draw_flash()`).

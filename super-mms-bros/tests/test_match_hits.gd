@@ -22,6 +22,7 @@ func before_each() -> void:
 	Game.character_id = DEFAULT_MOVES_ID
 	_match = MATCH_SCENE.instantiate()
 	_match.auto_step = false
+	_match.countdown_ticks = 0
 	add_child_autofree(_match)
 	_p1 = _match.get_fighter(0)
 	_p2 = _match.get_fighter(1)

@@ -143,25 +143,32 @@ func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
 	if not _singing():
 		return
 	var move_data := _move_data()
-	var now := fighter.state_frame
 	var first := move_data.startup
 	var last := move_data.startup + move_data.active - 1
 	var center := voice_point() - fighter.global_position
-	var reach := _numbers().radius * fighter.size_scale()
+	draw_notes(visuals, fighter.state_frame, first, last, center,
+		_numbers().radius * fighter.size_scale(), fighter.facing)
+
+
+## The notes `now` ticks into a song that sends them out from tick `first` to `last`, from
+## `center` out to `reach` (all from her feet), on the side `facing`.
+static func draw_notes(canvas: CanvasItem, now: int, first: int, last: int, center: Vector2,
+		reach: float, facing: int) -> void:
 	var n := 0
 	while first + n * NOTE_EVERY <= mini(now, last):
 		var age := now - (first + n * NOTE_EVERY)
 		if age < NOTE_LIFE:
-			_draw_note(visuals, n, age, center, reach)
+			_draw_note(canvas, n, age, center, reach, facing)
 		n += 1
 
 
-func _draw_note(visuals: FighterVisuals, n: int, age: int, center: Vector2, reach: float) -> void:
+static func _draw_note(canvas: CanvasItem, n: int, age: int, center: Vector2, reach: float,
+		facing: int) -> void:
 	var t := age / float(NOTE_LIFE)
 	# Spread over the upper arc (a little below level on both sides, never into the floor), by
 	# the golden ratio, starting upward and to her front.
 	var spread := fposmod(0.5 + n * 0.618034, 1.0)
-	var angle := -PI / 2.0 + (spread - 0.5) * ARC * fighter.facing
+	var angle := -PI / 2.0 + (spread - 0.5) * ARC * facing
 	var out := Vector2(cos(angle), sin(angle))
 	var side := Vector2(-out.y, out.x)
 	var at := center + out * reach * (0.25 + 0.75 * t) + side * sin(t * TAU * 1.5 + n) * 3.0
@@ -171,9 +178,9 @@ func _draw_note(visuals: FighterVisuals, n: int, age: int, center: Vector2, reac
 	var outline := Color(NOTE_OUTLINE, alpha)
 	color.a = alpha
 	for rect in NOTE_RECTS:
-		visuals.draw_rect(Rect2(at + rect.position - Vector2.ONE, rect.size + Vector2(2, 2)), outline)
+		canvas.draw_rect(Rect2(at + rect.position - Vector2.ONE, rect.size + Vector2(2, 2)), outline)
 	for rect in NOTE_RECTS:
-		visuals.draw_rect(Rect2(at + rect.position, rect.size), color)
+		canvas.draw_rect(Rect2(at + rect.position, rect.size), color)
 
 
 ## Her own sound as the song phase starts (docs/specs/sound.md#character-sounds).

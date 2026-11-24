@@ -21,6 +21,8 @@ const DEFAULT_ID := "slot_01"
 ## Colors of the ropes/vines the game draws for this character (jump ropes, the rope up special);
 ## empty = the defaults.
 @export var rope_colors: PackedColorArray = PackedColorArray()
+## Its signature move on the character select (optional; docs/specs/menus.md#signature-moves).
+@export var select_pose: SelectPose
 
 ## The stats with its own move set applied (made once).
 var _fighter_stats: FighterStats

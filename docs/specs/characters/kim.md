@@ -111,3 +111,7 @@ shared sprite generator isn't touched:
 - **Burning:** small flickering flames (the torch's orange and yellow) on the burning fighter's
   body, with a few sparks rising off them, drawn over the fighter; they shrink in the last half
   second.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **The torch** (his `side_special` strip: 4 + 4 ticks winding up, the strike drawing for the 40 active frames, 10 to finish). The torch, hose and tank are drawn as in the match (`TorchSelectExtra`, `characters/kim/torch_select_extra.gd`, using `TorchAbility.draw_torch()`), the tank on the floor, the flame licking out for the active frames. So the flame fits on the panel he steps back 32 px (`shift_x`) for the move.

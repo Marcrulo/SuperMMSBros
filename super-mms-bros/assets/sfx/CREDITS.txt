@@ -57,3 +57,11 @@ fight/shield_break.wav
   "bfh1_glass_breaking_01.ogg" from "75 CC0 breaking / falling / hit sfx" by rubberduck, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
 fight/respawn.wav
   "spell_01.ogg" from "80 CC0 RPG SFX" by rubberduck, https://opengameart.org/content/80-cc0-rpg-sfx
+
+announcer/slot_01.wav … announcer/slot_14.wav
+  The user's own recording of the character names (made with fish.audio text-to-speech), cut per
+  name and loudness-normalized by tools/gen_announcer.py.
+
+announcer/winner_is.wav, three.wav, two.wav, one.wav, fight.wav, game.wav
+  The user's own recordings of the match calls (made with fish.audio text-to-speech), cut and
+  loudness-normalized by tools/gen_announcer_calls.py.

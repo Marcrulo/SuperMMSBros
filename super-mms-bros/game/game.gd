@@ -5,6 +5,7 @@ extends Node
 const CHARACTER_SELECT_PATH := "res://ui/character_select.tscn"
 const STAGE_SELECT_PATH := "res://ui/stage_select.tscn"
 const MATCH_PATH := "res://match/match.tscn"
+const RESULTS_PATH := "res://ui/results.tscn"
 const ROSTER_PATH := "res://fighter/roster.tres"
 const DEFAULT_CHARACTER := CharacterData.DEFAULT_ID
 ## P2's character when the menus were skipped.
@@ -15,6 +16,10 @@ const QUIT_DELAY := 0.1
 const SFX_DIR := "res://assets/sfx/"
 const SOUNDS: Array[String] = ["menu_move", "menu_confirm", "menu_back", "menu_locked"]
 const MENU_TRACK := "menu"
+## The announcer saying each character's name: assets/sfx/announcer/<character id>.wav.
+const ANNOUNCER_DIR := "res://assets/sfx/announcer/"
+## ...and each stage's name: assets/sfx/announcer/stages/<stage id>.wav.
+const STAGE_ANNOUNCER_DIR := "res://assets/sfx/announcer/stages/"
 ## Where the mute choices are saved (docs/specs/match-and-stage.md#pause).
 const SETTINGS_PATH := "user://settings.cfg"
 ## Menu action ← the game actions whose keys and buttons it also accepts.
@@ -29,12 +34,16 @@ var character_id: String = DEFAULT_CHARACTER
 var p2_character_id: String = DEFAULT_P2_CHARACTER
 ## The chosen stage's id; empty until one is chosen (the Match then uses the default).
 var stage_id: String = ""
+## How the last match ended (docs/specs/match-and-stage.md#game); null before the first one.
+var last_result: MatchResult = null
 ## Tests turn this off: go_to() then only records where it would go.
 var change_scenes: bool = true
 ## The last scene go_to() was asked for.
 var requested_scene: String = ""
 ## The last sound effect played (for tests).
 var last_sfx: String = ""
+## The last character or stage the announcer was asked to name (for tests).
+var last_announcer: String = ""
 ## Where save_settings()/load_settings() keep the mute choices (tests use their own file).
 var settings_path: String = SETTINGS_PATH
 ## True while a select screen is open: the mute choices don't apply there (they are for the match).
@@ -56,6 +65,7 @@ var sfx_muted: bool = false:
 ## after its screen is gone.
 var _menu_music := AudioStreamPlayer.new()
 var _sfx: Dictionary[String, AudioStreamPlayer] = {}
+var _announcer := AudioStreamPlayer.new()
 
 
 ## Here, not in _ready(): the first screen's labels enter the tree before this autoload is ready.
@@ -82,6 +92,8 @@ func _ready() -> void:
 		player.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(player)
 		_sfx[sound] = player
+	_announcer.bus = &"SFX"
+	add_child(_announcer)
 	apply_character_option(OS.get_cmdline_user_args())
 	load_settings()
 	for menu_action: String in MENU_KEYS:
@@ -108,6 +120,7 @@ func quit() -> void:
 	stop_menu_music()
 	for player: AudioStreamPlayer in _sfx.values():
 		player.stop()
+	_announcer.stop()
 	if tree.current_scene != null:
 		tree.current_scene.queue_free()
 	await tree.create_timer(QUIT_DELAY).timeout
@@ -206,6 +219,49 @@ func play_sfx(sound: String) -> void:
 	last_sfx = sound
 	if _sfx[sound].stream != null:
 		_sfx[sound].play()
+
+
+static func announcer_path(character_id: String) -> String:
+	return ANNOUNCER_DIR + character_id + ".wav"
+
+
+## The announcer's recording of a character's name (null when it has none).
+static func announcer_stream(character_id: String) -> AudioStream:
+	var path := announcer_path(character_id)
+	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+
+## The announcer says a character's name, stopping any name still being said.
+func play_announcer(character_id: String) -> void:
+	last_announcer = character_id
+	_say(announcer_stream(character_id))
+
+
+static func stage_announcer_path(stage_id: String) -> String:
+	return STAGE_ANNOUNCER_DIR + stage_id + ".wav"
+
+
+## The announcer's recording of a stage's name (null when it has none).
+static func stage_announcer_stream(stage_id: String) -> AudioStream:
+	var path := stage_announcer_path(stage_id)
+	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+
+## The announcer says a stage's name, stopping any name still being said.
+func play_stage_announcer(stage_id: String) -> void:
+	last_announcer = stage_id
+	_say(stage_announcer_stream(stage_id))
+
+
+func _say(voice: AudioStream) -> void:
+	_announcer.stop()
+	_announcer.stream = voice
+	if voice != null:
+		_announcer.play()
+
+
+func stop_announcer() -> void:
+	_announcer.stop()
 
 
 func sfx_player(sound: String) -> AudioStreamPlayer:
