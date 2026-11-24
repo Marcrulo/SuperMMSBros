@@ -36,10 +36,11 @@ platforms), out of the blast zone, or after 120 ticks.
   than 4 px on the stage side of it) → **pull**: over 12 ticks he moves in a straight line to the
   ledge's hang position (no physics), then grabs it (as a normal ledge grab).
 - Otherwise → **swing**: a vine hangs from an anchor 140 px straight above his feet. He swings
-  forward on it (toward his facing side) at a constant 2.09 rad/s: 60° in 30 ticks, his feet at
-  `anchor + 140 × (sin φ × facing, cos φ)` (moved with physics, so floors and walls stop him).
-  Then he lets go with the swing's speed (140 × 2.09 px/s along the arc's tangent: about
-  (146 × facing, −254) px/s) and carries on like a launched up special: air steering, gravity,
+  **toward the middle of the stage** (the x halfway between its two ledges), whichever way he was
+  facing: he turns to face that way first (exactly at the middle he keeps his facing). He swings
+  at a constant 2.09 rad/s: 60° in 30 ticks, his feet at `anchor + 140 × (sin φ × facing, cos φ)`
+  (moved with physics, so floors and walls stop him). Then he lets go with the swing's speed
+  (140 × 2.09 px/s along the arc's tangent: about (146 × facing, −254) px/s) and carries on like a launched up special: air steering, gravity,
   `HELPLESS` once he stops rising, ledges can be grabbed while rising.
 - Getting hit ends the vine.
 

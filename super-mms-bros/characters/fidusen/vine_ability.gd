@@ -4,8 +4,8 @@ extends FighterAbility
 ## lasso is the same ability, docs/specs/characters/sjippepigen.md#sjippepigen--jump-ropes): on
 ## its frame `startup`, pulled in a straight line to the nearest free ledge in reach that the
 ## fighter is beside or below (`vine_pull`); else a lasso that catches the nearest fighter in
-## reach and reels them in (`lasso_reel`); else a swing on a vine from straight above
-## (`vine_swing`), or a lasso that caught nothing (`lasso_miss`).
+## reach and reels them in (`lasso_reel`); else a swing on a vine from straight above, toward the
+## stage's middle (`vine_swing`), or a lasso that caught nothing (`lasso_miss`).
 ## Used by two characters: changing it is a shared change.
 
 ## The vine's colors (or the character's rope colors), and where it leaves the hands (relative to
@@ -58,7 +58,7 @@ func after_ledges(match_: Match) -> void:
 	elif target != null:
 		_start_lasso(target)
 	elif vine.swing:
-		_start_swing()
+		_start_swing(match_)
 	else:
 		_start_miss()
 
@@ -134,8 +134,14 @@ func _start_miss() -> void:
 	fighter.state_frame = 0
 
 
-## A vine from straight above: swings forward on it, then lets go.
-func _start_swing() -> void:
+## A vine from straight above: turns toward the middle of the stage (halfway between its ledges;
+## exactly there, keeps his facing), swings that way on it, then lets go.
+func _start_swing(match_: Match) -> void:
+	var ledges := match_.get_stage().get_ledges()
+	var middle := (ledges[0].point.x + ledges[1].point.x) / 2.0
+	var toward := signf(middle - fighter.global_position.x)
+	if toward != 0.0:
+		fighter.facing = int(toward)
 	vine_anchor = fighter.global_position + Vector2(0.0, -_numbers().length)
 	fighter.move = &"vine_swing"
 	fighter.state_frame = 0

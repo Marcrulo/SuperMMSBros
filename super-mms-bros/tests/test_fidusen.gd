@@ -257,6 +257,28 @@ func test_vine_swings_forward_and_flings() -> void:
 	assert_eq(_p1.state, Fighter.State.HELPLESS)
 
 
+func test_vine_swings_toward_the_middle_whichever_way_he_faces() -> void:
+	# Right of the middle (x 240), facing right: turns and swings left.
+	await _place(Vector2(330, 80), Vector2(150, 192), _special("up"))
+	_steps(7)
+	assert_eq(_p1.move, &"vine_swing")
+	assert_eq(_p1.facing, -1, "turned toward the middle")
+	var start := _p1.global_position
+	_steps(15)
+	assert_lt(_p1.global_position.x, start.x - 20.0, "toward the middle")
+	_steps(16)
+	assert_eq(_p1.move, &"up_special", "let go")
+	assert_almost_eq(_p1.velocity.x, -146.0, 20.0)
+
+
+func test_vine_swings_back_toward_the_stage_from_off_it() -> void:
+	# Far off the right side, facing away from the stage (right): swings back toward it.
+	await _place(Vector2(480, 270), Vector2(150, 192), _special("up"))
+	_steps(7)
+	assert_eq(_p1.move, &"vine_swing")
+	assert_eq(_p1.facing, -1)
+
+
 func test_vine_pulls_to_a_nearby_ledge() -> void:
 	await _place(Vector2(420, 240), Vector2(150, 192), _special("up"))
 	_steps(7)
