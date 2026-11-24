@@ -89,3 +89,7 @@ The game draws the sound: while a blast is out, 3 arcs (`)` shapes, white with a
 spread out from the woofer away from Henrik across the blast's hitbox. Popping up it rises out of
 the floor over 4 ticks; sinking, it goes back down. Drawn behind the fighters, in front of the
 stage.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **Jamming** (his `down_special` strip), without the speakers: swinging the guitar round 10 ticks, strumming (1, 2, 1, 2) 4 ticks each, the beat 10, strumming 1, 2, the beat 10, lowering it 10.

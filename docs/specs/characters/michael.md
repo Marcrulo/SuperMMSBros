@@ -117,3 +117,6 @@ from his feet (facing right): on the first active frame a white starburst (8 ray
 over 8 ticks, and a pale white cone of light from the phone up to the top of the hitbox, fading
 out over those 8 ticks.
 
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **His camera flash** (his own `camera_flash` strip, the down special's drawings at match timing: 6, 6, the flash 4, 12, 8), the last drawing held 14 ticks more. The flash itself isn't drawn (the game draws it only in the match).

@@ -4,6 +4,21 @@
 [ext_resource type="Resource" path="res://fighter/default_stats.tres" id="3_stats"]
 [ext_resource type="Resource" path="res://characters/mette/moves/moveset.tres" id="4_moves"]
 [ext_resource type="Texture2D" path="res://assets/fighters/portraits/slot_10.png" id="2_portrait"]
+[ext_resource type="Script" path="res://ui/select_pose.gd" id="sp_script"]
+[ext_resource type="Script" path="res://characters/mette/flask_select_extra.gd" id="sp_extra_script"]
+[ext_resource type="Resource" path="res://characters/mette/moves/neutral_special.tres" id="sp_ref0"]
+
+[sub_resource type="Resource" id="select_extra"]
+script = ExtResource("sp_extra_script")
+move = ExtResource("sp_ref0")
+pose_ticks = 46
+
+[sub_resource type="Resource" id="select_pose"]
+script = ExtResource("sp_script")
+animation = "neutral_special"
+ticks = PackedInt32Array(8, 4, 7, 7)
+hold = 20
+extra = SubResource("select_extra")
 
 [resource]
 script = ExtResource("1_data")
@@ -13,3 +28,4 @@ playable = true
 portrait = ExtResource("2_portrait")
 stats = ExtResource("3_stats")
 moveset = ExtResource("4_moves")
+select_pose = SubResource("select_pose")

@@ -4,6 +4,14 @@
 [ext_resource type="Resource" path="res://fighter/default_stats.tres" id="3_stats"]
 [ext_resource type="Resource" path="res://characters/stig/moves/moveset.tres" id="4_moves"]
 [ext_resource type="Texture2D" path="res://assets/fighters/portraits/slot_07.png" id="2_portrait"]
+[ext_resource type="Script" path="res://ui/select_pose.gd" id="sp_script"]
+
+[sub_resource type="Resource" id="select_pose"]
+script = ExtResource("sp_script")
+animation = "pray"
+drawings = PackedInt32Array(0, 1, 2, 1, 2, 1)
+ticks = PackedInt32Array(8, 14, 14, 14, 14, 10)
+strip_drawings = 3
 
 [resource]
 script = ExtResource("1_data")
@@ -14,3 +22,4 @@ portrait = ExtResource("2_portrait")
 stats = ExtResource("3_stats")
 moveset = ExtResource("4_moves")
 charge_glow = Vector2(-19, -44)
+select_pose = SubResource("select_pose")

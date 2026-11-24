@@ -122,3 +122,7 @@ start of the rise and a weak one after.
   the back leg hanging straight, the back arm down behind him (rise frames 1–4, the clean hit);
   3 the same with the front elbow a little bent (the rest of the rise). The fist goes up in front
   of his face, not behind his big head.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **His stop smash** (`down_special` strip) at match speed, the last drawing held 25 ticks more.

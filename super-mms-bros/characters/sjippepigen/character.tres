@@ -4,6 +4,20 @@
 [ext_resource type="Resource" path="res://fighter/default_stats.tres" id="3_stats"]
 [ext_resource type="Resource" path="res://characters/sjippepigen/moves/moveset.tres" id="4_moves"]
 [ext_resource type="Texture2D" path="res://assets/fighters/portraits/slot_12.png" id="2_portrait"]
+[ext_resource type="Script" path="res://ui/select_pose.gd" id="sp_script"]
+[ext_resource type="Script" path="res://characters/sjippepigen/rope_select_extra.gd" id="sp_extra_script"]
+[ext_resource type="Resource" path="res://characters/sjippepigen/moves/ropes.tres" id="sp_ref0"]
+
+[sub_resource type="Resource" id="select_extra"]
+script = ExtResource("sp_extra_script")
+ropes = ExtResource("sp_ref0")
+
+[sub_resource type="Resource" id="select_pose"]
+script = ExtResource("sp_script")
+animation = "idle"
+ticks = PackedInt32Array(8)
+repeat = 2
+extra = SubResource("select_extra")
 
 [resource]
 script = ExtResource("1_data")
@@ -14,3 +28,4 @@ portrait = ExtResource("2_portrait")
 stats = ExtResource("3_stats")
 moveset = ExtResource("4_moves")
 rope_colors = PackedColorArray(0.470588, 0.501961, 0.313725, 1, 0.572549, 0.611765, 0.392157, 1, 0.360784, 0.392157, 0.235294, 1)
+select_pose = SubResource("select_pose")

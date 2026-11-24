@@ -173,3 +173,7 @@ His own sounds ([character sounds](../sound.md#character-sounds)), in `character
   During the rise they appear one by one (water, fire, air, earth, every 15 ticks): a ribbon grows
   out from its head; the rocks lift into place. Parts of the rings on the far side are drawn
   behind him.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **Runs in place:** his `run` strip, 5 ticks a drawing, three times round (90 ticks).

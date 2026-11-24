@@ -87,11 +87,16 @@ func _rope_period() -> int:
 ## Where rope i's tip is (world): round her body middle, over her head, down in front, under her
 ## feet, up behind.
 func rope_tip(i: int, ahead: float = 0.0) -> Vector2:
-	var numbers := ropes()
-	var radius := numbers.long_radius if rope_long else numbers.short_radius
-	var angle := TAU * _rope_turns(i) + ahead
-	return fighter.global_position + Vector2(numbers.center.x * fighter.facing, numbers.center.y) \
-		+ Vector2(sin(angle) * radius.x * fighter.facing, -cos(angle) * radius.y)
+	return fighter.global_position + tip_at(ropes(), rope_long, _rope_turns(i), fighter.facing, ahead)
+
+
+## Where a rope's tip is from the feet, `turns` turns round (and `ahead` radians further on).
+static func tip_at(numbers: RopeData, long: bool, turns: float, facing: int, ahead: float = 0.0,
+		grown: float = 1.0) -> Vector2:
+	var radius := (numbers.long_radius if long else numbers.short_radius) * grown
+	var angle := TAU * turns + ahead
+	return Vector2(numbers.center.x * facing, numbers.center.y) \
+		+ Vector2(sin(angle) * radius.x * facing, -cos(angle) * radius.y)
 
 
 ## The box round rope i's tip that hurts.
@@ -242,20 +247,28 @@ func _draw_ropes(visuals: FighterVisuals, animation: String, frame: int) -> void
 			color = color.lightened(0.45)  # Whipping round in a frenzy: lit up.
 		elif frenzy_charge(fighter) > 0.0:
 			color = color.lightened(0.45 * frenzy_charge(fighter))  # Lighting up while charging.
-		var tip := rope_tip(i) - origin
-		var streak := PackedVector2Array()
-		for k in 7:
-			streak.append(rope_tip(i, -ROPE_TRAIL * (1.0 - k / 6.0)) - origin)
-		visuals.draw_polyline(streak, Color(color, 0.35), 2.0)
 		var ends := rope_hands(fighter.character_id, animation, frame, i)
 		var a := Vector2(ends[0].x * fighter.facing, ends[0].y) * fighter.size_scale()
 		var b := Vector2(ends[1].x * fighter.facing, ends[1].y) * fighter.size_scale()
-		var lag := (rope_tip(i, -ROPE_LAG) - origin - tip) * 0.4
-		var rope := PackedVector2Array()
-		for k in 21:
-			rope.append(rope_loop_point(a, b, tip, lag, PI * k / 20.0))
-		visuals.draw_polyline(rope, ROPE_DARK, 3.0)
-		visuals.draw_polyline(rope, color, 1.0)
+		draw_rope(visuals, color, a, b, func(ahead: float) -> Vector2: return rope_tip(i, ahead) - origin)
+
+
+## Draws one rope from hand `a` to hand `b` round its tip (`tip_ahead(radians)`: where the tip is,
+## that far ahead on its path): a faint streak along the tip's path behind it, then the rope,
+## outlined.
+static func draw_rope(canvas: CanvasItem, color: Color, a: Vector2, b: Vector2,
+		tip_ahead: Callable) -> void:
+	var tip: Vector2 = tip_ahead.call(0.0)
+	var streak := PackedVector2Array()
+	for k in 7:
+		streak.append(tip_ahead.call(-ROPE_TRAIL * (1.0 - k / 6.0)))
+	canvas.draw_polyline(streak, Color(color, 0.35), 2.0)
+	var lag: Vector2 = ((tip_ahead.call(-ROPE_LAG) as Vector2) - tip) * 0.4
+	var rope := PackedVector2Array()
+	for k in 21:
+		rope.append(rope_loop_point(a, b, tip, lag, PI * k / 20.0))
+	canvas.draw_polyline(rope, ROPE_DARK, 3.0)
+	canvas.draw_polyline(rope, color, 1.0)
 
 
 ## A point of a rope's loop at u (0 = hand a, π/2 = the tip, π = hand b): out from the hands to the

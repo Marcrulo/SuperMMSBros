@@ -121,3 +121,7 @@ uses the default poses.
   ball that grows and fades. **Foam:** a white pillar with a pale blue-green tint, bubbly edges.
 - **HUD badge:** on the portrait's bottom-right corner, a small dark square with a flask of the
   colour she holds.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **The flask smash** (her `neutral_special` strip: 8 ticks winding up, the smash 4, 7 + 7, the last held 20 more). She holds a red potion's flask (`FlaskSelectExtra`, `characters/mette/flask_select_extra.gd`, drawn with `PotionLook`) while idling on the panel and until the smash, which shows the glass-and-potion burst in front of her; a new flask is in her hand once the move is over.
