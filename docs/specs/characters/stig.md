@@ -68,3 +68,7 @@ Files: `characters/stig/moves/` (`moveset.tres` + `jab.tres`, `side_tilt.tres`,
   the floor, pale yellow glow and three rays, a gold rim, a dithered far end), with a few
   twinkles; then the same breaking up as it fades. Colors: white (255, 255, 236), pale
   (255, 238, 150), gold (246, 196, 72).
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **Praying:** his own strip `pray` (`fighter_pray.png`, 3 drawings, made by `tools/sprites/characters/stig.py`): 0 bringing his hands together; 1 his hands folded at his chest (both palms pressed together, fingers up, a dark line between the hands), head bowed, eyes shut; 2 the same, breathing (a pixel lower). Shown 0 for 8 ticks, then 1, 2, 1, 2 for 14 each, 1 for 10. (Later: praying may become one of his moves.)
