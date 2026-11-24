@@ -77,3 +77,7 @@ below it shows where it will land.
 
 Michael's summon pose (`neutral_special`, 4 drawings) is his own: arm thrown forward and up,
 palm open.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **His down special** (`down_special` strip) at match speed, the last drawing held 25 ticks more.
