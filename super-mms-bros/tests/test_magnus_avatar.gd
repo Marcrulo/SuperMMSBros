@@ -93,8 +93,8 @@ func test_all_dark_at_the_start() -> void:
 
 
 func test_each_special_lights_its_element_when_it_lands() -> void:
-	await _place(Vector2(200, 192), Vector2(230, 192), _special())
-	_steps(12)
+	await _place(Vector2(200, 192), Vector2(260, 192), _special())
+	_steps(30)
 	assert_true(_avatar.lit[AvatarAbility.Element.WATER])
 	await _place(Vector2(200, 192), Vector2(300, 192), _special(1.0))
 	_steps(40)

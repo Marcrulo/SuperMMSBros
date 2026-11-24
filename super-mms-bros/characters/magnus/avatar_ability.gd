@@ -4,7 +4,7 @@ extends FighterAbility
 ## #avatar-state). Each special lights its element when one of its hits lands; with all four lit,
 ## the next tick he's free he rises (phase `avatar_rise`: frozen, unhittable), then flies freely
 ## (phase `avatar_fly`: no gravity, contact hits, can't leave the blast zone), then the elements
-## go dark. Also draws his element effects (wind arcs, rocks, the elements swirling round him in
+## go dark. Also draws his element effects (the rocks, the elements swirling round him in
 ## the Avatar State) and makes the card badge.
 
 enum Element { WATER, FIRE, AIR, EARTH }
@@ -19,8 +19,6 @@ const COLORS: Array[Color] = [Color(0.3, 0.6, 1.0), Color(1.0, 0.5, 0.15),
 const FLAME_CORE := Color(1.0, 0.88, 0.35)
 const ROCK := Color(0.52, 0.44, 0.36)
 const ROCK_LIGHT := Color(0.66, 0.58, 0.48)
-const WIND := Color(1.0, 1.0, 1.0, 0.9)
-const WIND_EDGE := Color(0.1, 0.11, 0.17, 0.5)
 const AURA := Color(0.7, 0.9, 1.0, 0.18)
 ## His eye glow: halo and core colors, its pulse (ticks per cycle) and the rise's fade-in (ticks).
 const EYE_HALO := Color(0.6, 0.95, 1.0, 0.55)
@@ -239,25 +237,11 @@ func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
 	var s := fighter.size_scale()
 	var moves := fighter.stats.moveset
 	match fighter.move:
-		&"up_special":
-			if moves.up_special.is_active_frame(fighter.state_frame):
-				_draw_wind(visuals, s)
 		&"down_special":
 			if moves.down_special.is_active_frame(fighter.state_frame):
 				_draw_rocks(visuals, s)
 		&"avatar_rise", &"avatar_fly":
 			_draw_front(visuals, s)
-
-
-## Pale wind arcs swirling round him.
-func _draw_wind(visuals: FighterVisuals, s: float) -> void:
-	var t := fighter.state_frame - fighter.stats.moveset.up_special.startup
-	var middle := BODY_MIDDLE * s
-	for i in 3:
-		var radius := (12.0 + i * 7.0 + t * 0.8) * s
-		var start := t * 0.35 + i * TAU / 3.0
-		visuals.draw_arc(middle, radius, start, start + 1.6, 8, WIND_EDGE, 3.0)
-		visuals.draw_arc(middle, radius, start, start + 1.6, 8, WIND, 1.5)
 
 
 ## Rocks jutting up out of the floor on both sides, rising over the first active frames.

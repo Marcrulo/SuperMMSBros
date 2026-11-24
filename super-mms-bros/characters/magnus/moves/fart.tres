@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FartData" format=3]
+
+[ext_resource type="Script" path="res://characters/magnus/fart_data.gd" id="1_data"]
+[ext_resource type="AudioStream" path="res://characters/magnus/sounds/fart.wav" id="s_fart"]
+
+[resource]
+script = ExtResource("1_data")
+offset = Vector2(-5, -8)
+cloud_ticks = 45
+sound = ExtResource("s_fart")

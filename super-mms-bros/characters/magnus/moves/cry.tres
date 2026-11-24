@@ -1,8 +1,11 @@
-[gd_resource type="Resource" script_class="WaterGunData" format=3]
+[gd_resource type="Resource" script_class="CryData" format=3]
 
-[ext_resource type="Script" path="res://characters/magnus/water_gun_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://characters/magnus/cry_data.gd" id="1_data"]
 
 [resource]
 script = ExtResource("1_data")
-drops = 6
+pairs = 6
 interval = 4
+rise_speed = 120.0
+gravity = 900.0
+eyes = PackedVector2Array(3.4, -23, -1.9, -23)

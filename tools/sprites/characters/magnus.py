@@ -58,6 +58,103 @@ def avatar_image(c):
     return out
 
 
+# --- Faces: crying and angry (cry.png, angry.png) --------------------------------------------
+
+# Extra pixel roles for his faces: tears, a wailing mouth, a flushed face, the anger mark.
+TEAR = (150, 210, 255)
+TEAR_DEEP = (80, 150, 235)
+RED_SKIN, RED_SHADE, RED_LIGHT = (226, 92, 70), (184, 60, 50), (240, 128, 102)
+ANGER = (225, 30, 40)
+EYES = [(18, 19), (24, 25)]  # Each eye's two columns (rows 6–7), behind the glasses.
+MOUTH_ROWS, MOUTH_COLS = range(10, 14), range(19, 28)
+
+
+def _clear_mouth(cells):
+    """The usual grin back to plain skin."""
+    for r in MOUTH_ROWS:
+        for col in MOUTH_COLS:
+            if cells.get((r, col)) in ("O", "T"):
+                cells[(r, col)] = "S"
+
+
+def cry_head(c):
+    """Eyes squeezed shut, tear streaks down both cheeks, the mouth open in a wail."""
+    behind, cells = looks.build_head(c)
+    cells = dict(cells)
+    for cols in EYES:
+        for col in cols:
+            cells[(6, col)] = "S"
+            cells[(7, col)] = "O"
+    _clear_mouth(cells)
+    looks.paint(cells, [(10, 21, "OOO"), (11, 20, "OmmmO"), (12, 20, "OmmmO"), (13, 21, "OOO")])
+    for r, deep in [(9, False), (10, True), (11, False), (12, True)]:
+        cells[(r, 18)] = "2" if deep else "1"
+        cells[(r, 26)] = "2" if deep else "1"
+    cells[(9, 19)] = "1"
+    cells[(9, 25)] = "1"
+    return behind, cells
+
+
+def angry_head(c):
+    """The whole face flushed red, brows slanting down to the middle, a glare, gritted teeth with
+    the corners pulled down, and an anger mark by the top of his head."""
+    behind, cells = looks.build_head(c)
+    red = {"S": "3", "X": "3", "s": "4", "L": "5"}
+    cells = {k: red.get(ch, ch) for k, ch in cells.items()}
+    for cols in EYES:
+        for col in cols:
+            cells[(6, col)] = "O"
+    for r in MOUTH_ROWS:
+        for col in MOUTH_COLS:
+            if cells.get((r, col)) in ("O", "T"):
+                cells[(r, col)] = "3"
+    looks.paint(cells, [(11, 21, "OOOOO"), (12, 20, "OTTTTTO"), (13, 19, "OO...OO"),
+                        (13, 21, "OOOOO")])
+    # Brows: high at the outside, low over the nose, across the glasses' tops.
+    looks.paint(cells, [(3, 16, "OO"), (4, 17, "OOOO"), (5, 19, "OO"),
+                        (3, 25, "OO"), (4, 23, "OOOO"), (5, 23, "OO")])
+    looks.paint(cells, [(-2, 25, "9.9"), (-1, 24, "99.99"), (1, 24, "99.99"), (2, 25, "9.9")])
+    return behind, cells
+
+
+def _face_palette(c):
+    p = dict(looks.palette(c))
+    p.update({"1": TEAR, "2": TEAR_DEEP, "3": RED_SKIN, "4": RED_SHADE, "5": RED_LIGHT,
+              "9": ANGER})
+    return p
+
+
+def _strip(c, poses, head):
+    p = _face_palette(c)
+    heads = {face: head for face in ("normal", "shut", "hurt")}
+    frames = [draw_frame(ps, c, p, heads) for ps in poses]
+    w, h = frames[0].size
+    out = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        out.paste(frame, (i * w, 0))
+    return out
+
+
+# Crying: the lip wobbles (head a little down, arms hanging), two wails (head tipped back, fists
+# clenched at his sides, a bob between them), a sniffle.
+CRY_POSES = [
+    pose(head_dy=1, fa=0.2, fe=0.1, ba=-0.2, be=0.1),
+    pose(lean=-1, head_dx=-1, head_dy=-1, fa=0.35, fe=-0.1, ba=-0.35, be=-0.1, ft=0.15, bt=-0.15),
+    pose(lean=-1, head_dx=-1, bob=1, fa=0.45, fe=-0.15, ba=-0.45, be=-0.15, ft=0.15, bt=-0.15),
+    pose(head_dy=1, fa=0.25, fe=0.2, ba=-0.2, be=0.2),
+]
+
+
+def cry_image(c):
+    return _strip(c, CRY_POSES, cry_head(c))
+
+
+def angry_image(c):
+    """The down special's drawings, then the dive's, with the angry face."""
+    poses = body.ANIMATIONS["down_special"] + body.ANIMATIONS["down_special_dive"]
+    return _strip(c, poses, angry_head(c))
+
+
 def applies(c):
     return c.get("naruto_run") or c.get("avatar")
 
@@ -69,3 +166,5 @@ def animations(c):
 def extra_files(c, out, strips):
     if c.get("avatar"):
         avatar_image(c).save(out / "avatar.png")
+        cry_image(c).save(out / "cry.png")
+        angry_image(c).save(out / "angry.png")

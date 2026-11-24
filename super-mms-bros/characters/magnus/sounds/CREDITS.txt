@@ -8,3 +8,6 @@ fire.wav
 wind.wav
   "Wind whistle.mp3" by Rvgerxini, https://freesound.org/people/Rvgerxini/sounds/509732/
   License: Creative Commons 0 (public domain), http://creativecommons.org/publicdomain/zero/1.0/
+fart.wav
+  "Fart 3" by Breviceps, https://freesound.org/people/Breviceps/sounds/446000/
+  License: Creative Commons 0 (public domain), http://creativecommons.org/publicdomain/zero/1.0/

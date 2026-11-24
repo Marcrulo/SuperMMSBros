@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="MoveData" format=3]
 
 [ext_resource type="Script" path="res://fighter/move_data.gd" id="1_move"]
+[ext_resource type="Resource" path="res://characters/magnus/moves/angry.tres" id="2_angry"]
 
 [resource]
 script = ExtResource("1_move")
@@ -15,3 +16,4 @@ knockback_growth = 1.5
 angle_deg = 80.0
 direction = 1
 dive_speed = 360.0
+ability = ExtResource("2_angry")

@@ -12,25 +12,28 @@ below is a starting value, tuned in playtesting.
 
 | Special | Element | Idea |
 |---|---|---|
-| B | Water | Water gun: a short stream of droplets straight ahead |
-| Side+B | Fire | Fireball straight ahead, one at a time |
-| Up+B | Air | Wind burst: pushes everyone near him away and throws him high up |
-| Down+B | Earth | Ground smash: rocks burst up on both sides (in the air he dives first) |
+| B | Water | Crying: tears arc out of his eyes to both sides |
+| Side+B | Fire | Fireball, aimed at the nearest enemy's head in front of him, one at a time |
+| Up+B | Air | Fart burst: pushes everyone near him away, throws him high up, leaves a fart cloud |
+| Down+B | Earth | Angry ground smash: red in the face, rocks burst up on both sides (in the air he dives first) |
 
-### Neutral special — water gun (Water)
+### Neutral special — crying (Water)
 
-`neutral_special.tres` with `ability` → `WaterGunData`; phase `water_gun`. No charge.
+`neutral_special.tres` with `ability` → `CryData`; phase `cry`. No charge.
 
 - On the ground or in the air. On the ground he slides to a stop; in the air the usual air
   steering and gravity apply.
-- Frames 8 / 0 / 12: the move's `startup`, then 6 droplets (`drops`), one every 4 ticks
-  (`interval`): droplet *k* leaves on frame 8 + 4 × *k*; the move ends 12 frames after the last.
-- Each droplet leaves his front hand (`hitbox_center` (16, −14)) and flies straight ahead at
-  300 px/s (`projectile_speed`) for at most 28 ticks (`projectile_lifetime`, about 140 px).
-  Hitbox 8×6, damage 1.5, base 70, growth 0.25, angle 15°, launched in its flying direction: a
-  small push that keeps the victim in the stream. Gone on a hit, a shield, the blast zone or its
-  time; it flies through the stage. Droplets already out keep flying when he's hit (a KO removes
-  them).
+- Frames 8 / 0 / 12: the move's `startup`, then 6 pairs of tears (`pairs`), one pair every 4
+  ticks (`interval`): pair *k* leaves on frame 8 + 4 × *k*; the move ends 12 frames after the last.
+- A pair is two tears: one leaves his front eye flying forward, one his back eye flying backward
+  (`CryData.eyes`: front, back, game px from his feet, facing right). Each starts at 200 px/s
+  sideways (`projectile_speed`) and 120 px/s up (`rise_speed`) and falls with 900 px/s² of
+  gravity (`gravity`): two low arcs, one each side of him, landing about 80 px away on the floor
+  he stands on (a standing foe is hit from about 45 px out).
+- Each tear: hitbox 8×8, damage 1.5, base 70, growth 0.25, angle 15°, launched in its sideways
+  direction. Gone on a hit, a shield, the blast zone, its time (60 ticks, `projectile_lifetime`)
+  or a floor it falls onto (the main platform or a pass-through platform); it rises through
+  them. Tears already out keep flying when he's hit (a KO removes them).
 
 ### Side special — fireball (Fire)
 
@@ -38,24 +41,36 @@ below is a starting value, tuned in playtesting.
 
 - On the ground or in the air, turning toward the held direction first (like the default side
   special). Frames 10 / 0 / 12; the fireball appears on frame 10 at (16, −14).
-- It flies straight ahead at 260 px/s for at most 90 ticks; hitbox 12×10, damage 7, base 120,
-  growth 0.9, angle 30°, launched in its flying direction. Gone on a hit, a shield, the blast zone
+- **Aimed:** when it appears it flies straight at the **head** of the nearest other fighter (not
+  KO'd) that is in front of him (the side he faces) and in range: no farther from where it appears
+  than it can fly (speed × lifetime = 390 px). The head is the middle of the top of the hurtbox,
+  `head_from_top` (0.15) of the hurtbox's height down from its top (standing: 4 px below the top,
+  the middle of the drawn head). It aims where the head is on that tick and keeps that line. With
+  nobody in range it flies straight ahead.
+- It flies at 260 px/s for at most 90 ticks; hitbox 12×10, damage 7, base 120,
+  growth 0.9, angle 30°, launched toward the side it flies to. Gone on a hit, a shield, the blast zone
   or its time; it flies through the stage.
 - **One fireball at a time:** while his fireball is out, Side+B does nothing.
 
-### Up special — wind burst (Air)
+### Up special — fart burst (Air)
 
-`up_special.tres` (no ability of its own; the `AvatarAbility` watches it): the default up special
-(jump boost, then `HELPLESS`, once per stay in the air) with stronger numbers.
+`up_special.tres` with `ability` → `FartData`: the default up special (jump boost, then
+`HELPLESS`, once per stay in the air) with stronger numbers, and a fart.
 
 - Launch speed 440 px/s (default 360), drift 90.
 - The burst: on frames 5–16 a wide hitbox around him, (0, −16), 56×40, damage 4, base 250,
   growth 0.6, angle 40°, AWAY — it blows everyone near him away from him.
+- **The fart cloud:** on frame 4 (his last tick before the launch: the fart is what throws him
+  up) a `FartCloud` is left where his behind is
+  (`FartData.offset` (−5, −8), facing right): it hangs there for 45 ticks (`cloud_ticks`),
+  growing and drifting up a little as it fades. Only a look: it hits nobody (the burst above is
+  the hit).
 
-### Down special — earth smash (Earth)
+### Down special — angry earth smash (Earth)
 
-`down_special.tres` and `down_special_dive.tres` (no ability of their own): the default down
-special (in the air a dive that spikes, then the burst on landing) with his numbers.
+`down_special.tres` with `ability` → `AngryData` (only his look) and the default
+`down_special_dive.tres`: the default down special (in the air a dive that spikes, then the burst
+on landing) with his numbers. He's furious through all of it (the look is below).
 
 - The burst: hitbox (0, −10), 64×20 (wider than the default 56×18), damage 11, base 230, growth
   1.5, angle 80°, AWAY. The dive is the default one.
@@ -63,7 +78,7 @@ special (in the air a dive that spikes, then the burst on landing) with his numb
 ### The elements on his card
 
 - An element **lights** when a hit of its special **lands** (not blocked by a shield): any
-  droplet (Water), the fireball (Fire), the wind burst (Air), the dive or the burst (Earth).
+  tear (Water), the fireball (Fire), the fart burst (Air), the dive or the burst (Earth).
   It stays lit until the Avatar State ends — also when he's KO'd.
 - At the start of a match (and at a reset) all four are dark.
 - His player card shows four small icons (`ElementBadge`), dark when not lit, in the element's
@@ -102,30 +117,41 @@ His own sounds ([character sounds](../sound.md#character-sounds)), in `character
 
 - **Fireball:** a fire whoosh as it appears (`fire.wav`; `FireballData.sound`, through
   `Match.owner_sound`).
+- **Fart burst:** a fart as the cloud comes out (`fart.wav`; `FartData.sound`, through
+  `Match.owner_sound`).
 - **Avatar State:** the rise hums with the `charge` loop (it stops when the rise ends); the flight
   starts with `boost` and then loops a wind whistle for as long as it lasts (`wind.wav`;
   `AvatarData.fly_sound`, a [loop](../sound.md#loops) on the `avatar_fly` phase).
 
 ### Files
 
-`characters/magnus/moves/` (`moveset.tres`, `neutral_special.tres`, `water_gun.tres`,
-`side_special.tres`, `fireball.tres`, `up_special.tres`, `down_special.tres`, `avatar.tres`,
-`fly_hit.tres`); scripts `water_gun_data.gd`, `water_gun_ability.gd`, `droplet.gd`,
-`fireball_data.gd`, `fireball_ability.gd`, `fireball.gd`, `avatar_data.gd`, `avatar_ability.gd`,
+`characters/magnus/moves/` (`moveset.tres`, `neutral_special.tres`, `cry.tres`,
+`side_special.tres`, `fireball.tres`, `up_special.tres`, `fart.tres`, `down_special.tres`,
+`angry.tres`, `avatar.tres`, `fly_hit.tres`); scripts `cry_data.gd`, `cry_ability.gd`, `tear.gd`,
+`fireball_data.gd`, `fireball_ability.gd`, `fireball.gd`, `fart_data.gd`, `fart_ability.gd`,
+`fart_cloud.gd`, `angry_data.gd`, `angry_ability.gd`, `avatar_data.gd`, `avatar_ability.gd`,
 `element_badge.gd`. Tests `tests/test_magnus*.gd`.
 
 ## Look
 
 - **Run:** the Naruto run — body leaning far forward, head low and forward, both arms stretched
   straight back behind him, legs taking long strides (his own `run` strip, 6 drawings).
-- **Water gun:** his side special drawings (arms thrust forward); the droplets are drawn by the
-  game: small blue drops with a light highlight, a dark outline.
+- **Crying:** his own `cry.png` strip (4 drawings): 0 the lip starts to wobble (head a little
+  down, arms hanging, eyes shut tight); 1 and 2 wailing, swapped every 4 ticks while the tears
+  come (head tipped back, mouth wide open, fists clenched at his sides, a bob between them); 3 a
+  sniffle (as 0). In all of them his eyes are squeezed shut behind his glasses and light-blue
+  tear streaks run down both cheeks. The tears are drawn by the game: small blue drops with a
+  light highlight and a dark outline, pointed back along their flight.
 - **Fireball:** his side special drawings; the fireball is drawn by the game: a flickering
-  orange ball with a yellow core and a short tail.
-- **Wind burst:** his up special drawings; while the burst is out pale wind arcs swirl around
-  him.
-- **Earth smash:** his down special drawings; while the burst is out, brown-grey rocks jut up
-  out of the floor on both sides of him (drawn by the game).
+  orange ball with a yellow core and a short tail, the tail trailing behind it along its line.
+- **Fart burst:** his up special drawings. The cloud is drawn by the game: five overlapping
+  puffs, sickly yellow-green with a darker olive edge, swelling from small to about twice the
+  size and rising a few px as they fade out, and three small stink lines curling up above it.
+- **Angry earth smash:** his own `angry.png` strip (6 drawings: the 5 down special drawings,
+  then the dive drawing), the same poses with an angry face: the whole face flushed red, brows
+  slanting down to the middle over his glasses, eyes narrowed to a glare, teeth gritted with the
+  mouth corners pulled down, and a red anger mark on his hair. While the burst is out,
+  brown-grey rocks jut up out of the floor on both sides of him (drawn by the game).
 - **Avatar State:** his own `avatar.png` strip (2 drawings): drawing 0 for the rise — upright
   and tall, arms spread low at his sides, legs together; drawing 1 for the flight — leaning far
   into the flight, arms back, legs trailing. In both his eyes glow (the whole eye pale cyan-white,
