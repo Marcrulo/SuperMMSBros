@@ -37,7 +37,7 @@ As in Smash, every match opens with **3 · 2 · 1 · FIGHT!**:
   letters in Ink Yugo, digits and "!" in Permanent Marker. White `#f4f4f4` with a dark `#1a1c2c`
   outline. Each one pops in (from 1.6× to 1× in 8 frames) and fades out over its last 10 frames.
   The numbers are 64 px, "FIGHT!" 48 px.
-- **Voice:** the announcer's clips `assets/sfx/announcer/three.wav`, `two.wav`, `one.wav`,
+- **Voice:** the announcer's clips (from the user's countdown recording) `assets/sfx/announcer/three.wav`, `two.wav`, `one.wav`,
   `fight.wav` (cut from the user's recording by `tools/gen_announcer_calls.py`), each played when
   its value starts, on the `SFX` bus.
 - **Camera "close on":** the fighter's center at zoom 2.0 (clamped to the camera bounds like the
