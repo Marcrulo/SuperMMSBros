@@ -57,7 +57,7 @@ func test_each_signature_move_uses_the_asked_for_strip() -> void:
 		"slot_01": "puff",            # Pia puffs up like a balloon
 		"slot_03": "down_special",    # Trine: a short iPad break
 		"slot_04": "down_special",    # Nina: her lullaby
-		"slot_05": "down_special",    # Michael Bech
+		"slot_05": "camera_flash",    # Michael Bech: his down special, the camera flash
 		"slot_06": "down_special",    # Henrik, without the speakers
 		"slot_07": "pray",            # Stig prays
 		"slot_09": "side_special",    # Kim: the torch

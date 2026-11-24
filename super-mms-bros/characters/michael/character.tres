@@ -8,8 +8,10 @@
 
 [sub_resource type="Resource" id="select_pose"]
 script = ExtResource("sp_script")
-animation = "down_special"
-hold = 25
+animation = "camera_flash"
+ticks = PackedInt32Array(6, 6, 4, 12, 8)
+hold = 14
+strip_drawings = 5
 
 [resource]
 script = ExtResource("1_data")

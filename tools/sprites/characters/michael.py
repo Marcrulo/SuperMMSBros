@@ -129,8 +129,60 @@ SUMMON_ANIMATIONS = {
 }
 
 
+# --- Camera flash (docs/specs/characters/michael.md#michaels-camera-flash) ------------------------
+
+PHONE = ((40, 42, 52), (24, 25, 32), (96, 100, 118))     # black phone: base, shade, light edge
+PHONE_LENS = (120, 140, 190)
+FLASH_WINDOW = ((168, 172, 184), (255, 255, 255))       # the flash: off (grey), lit (white)
+# His phone, held upright with its back to us (B base, S shade, L light edge, R lens, F flash);
+# its camera at the top, pointing up. PHONE_FIST is where the fist holds it.
+PHONE_ART = ["LRF",
+             "LBB",
+             "LBB",
+             "LBB",
+             "LBS",
+             "SSS"]
+PHONE_FIST = (1, 4)
+
+
+def phone(fist, look):
+    """His phone in the front fist; look "lit" = the flash white."""
+    colors = {"B": PHONE[0], "S": PHONE[1], "L": PHONE[2], "R": PHONE_LENS,
+              "F": FLASH_WINDOW[1] if look == "lit" else FLASH_WINDOW[0]}
+    x0, y0 = round(fist[0]) - PHONE_FIST[0], round(fist[1]) - PHONE_FIST[1]
+    return {(x0 + x, y0 + y): colors[ch] for y, row in enumerate(PHONE_ART)
+            for x, ch in enumerate(row) if ch != "."}
+
+
+PROPS["camera"] = dict(hand=lambda pose, fist, neck, sipping: phone(fist, pose["camera"]))
+
+# Bent forward over his knees, the front arm reaching straight down in front of his feet with the
+# phone low, near the floor, pointing up; the back arm out behind for balance.
+LOW = dict(crouch=4, lean=4, ft=1.2, fk=1.9, bt=0.5, bk=1.6, fa=0.7, fe=0.0, reach=3.0,
+           ba=-0.9, be=0.6)
+FLASH = [pose(camera="off", crouch=2, lean=2, ft=0.6, fk=1.1, bt=0.3, bk=0.9,
+              fa=0.8, fe=0.2, reach=1.0, ba=-0.5, be=0.6),
+         pose(camera="off", **LOW),
+         pose(camera="lit", face="shut", **LOW),
+         pose(camera="off", **LOW),
+         pose(camera="off", crouch=2, lean=1, ft=0.6, fk=1.1, bt=0.3, bk=0.9,
+              fa=0.3, fe=0.6, ba=-0.4, be=0.6)]
+
+
+def flash_strip(c):
+    """The camera flash drawings side by side."""
+    p = looks.palette(c)
+    heads = {face: looks.build_head(c, face) for face in ("normal", "shut", "hurt")}
+    frames = [draw_frame(ps, c, p, heads) for ps in FLASH]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        strip.paste(frame, (i * w, 0))
+    return strip
+
+
 def applies(c):
-    return c.get("hand") or c.get("football")
+    return c.get("hand") or c.get("football") or c.get("camera")
 
 
 def animations(c):
@@ -147,3 +199,5 @@ def extra_files(c, out, strips):
         hand_image(c).save(out / "hand.png")
     if c.get("football"):
         ball_image().save(out / "projectile.png")
+    if c.get("camera"):
+        flash_strip(c).save(out / "fighter_camera_flash.png")
