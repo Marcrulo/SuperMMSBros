@@ -105,3 +105,7 @@ the main arm is already out in front; a raised main arm's extras step back down 
 horizontal. An extra arm (and its forearm) never points above the horizontal unless the main arm
 is raised, so no arm goes up on its own. Visual only: her hurtbox and moves are the
 default ones.
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **Her jump ropes appear:** she skips (her idle, twice) while her three ropes grow out of her hands over 12 ticks and spin round her, short, a turn every 30 ticks as in the match (`RopeSelectExtra`, `characters/sjippepigen/rope_select_extra.gd`, drawn with `RopeAbility.draw_rope()`). They keep spinning while she stays on the panel.
