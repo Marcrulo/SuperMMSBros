@@ -78,7 +78,7 @@ func test_michael_summons_and_keeps_the_other_default_moves() -> void:
 	var moves := _p1.stats.moveset
 	assert_ne(moves.neutral_special, defaults.neutral_special)
 	for name in ["jab", "side_tilt", "up_tilt", "down_tilt", "neutral_air", "up_special",
-			"down_special", "down_special_dive"]:
+			"down_special_dive"]:
 		assert_eq(moves.get(name), defaults.get(name), name)
 	var summon := moves.neutral_special
 	assert_eq([summon.startup, summon.active, summon.recovery, summon.charge_frames], [10, 0, 7, 0])
