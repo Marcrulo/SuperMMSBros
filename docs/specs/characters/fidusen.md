@@ -58,3 +58,7 @@ Drawn by the 64 px generator in the same style (outline, three tones), at ¾ in 
   (it spins): a red cover with white page edges.
 - His own **down special** pose (5 drawings: bend, drop, crouch, rise, stand) and **side special**
   pose (4 drawings: wind back, throw over the shoulder, follow-through, stand).
+
+## On the character select
+
+The signature move when locked in ([menus](../menus.md#signature-moves)): **Eats a banana:** his own strip `eat` (`fighter_eat.png`, 4 drawings, made by `tools/sprites/characters/fidusen.py`): 0 a peeled banana in his front fist at his chest (the pale fruit standing up, the three yellow flaps hanging over his fist, the brown stub under it); 1 a bite (the banana at his mouth, eyes shut); 2 chewing (the banana shorter, bobbing); 3 the empty peel held out. Shown 0 10 ticks, 1 10, 2 12, 1 10, 2 12, 3 20.
