@@ -119,4 +119,4 @@ out over those 8 ticks.
 
 ## On the character select
 
-The signature move when locked in ([menus](../menus.md#signature-moves)): **His camera flash** (his own `camera_flash` strip, the down special's drawings at match timing: 6, 6, the flash 4, 12, 8), the last drawing held 14 ticks more. The flash itself isn't drawn (the game draws it only in the match).
+The signature move when locked in ([menus](../menus.md#signature-moves)): **His camera flash** (his own `camera_flash` strip, the down special's drawings at match timing: 6, 6, the flash 4, 12, 8), the last drawing held 14 ticks more. On the flash drawing his phone's flash goes off as in the match: the starburst and the cone of light, fading over 8 ticks (`FlashSelectExtra`, `characters/michael/flash_select_extra.gd`, drawn with `FlashAbility.draw_flash()`).

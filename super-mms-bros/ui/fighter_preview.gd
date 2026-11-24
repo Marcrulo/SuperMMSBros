@@ -52,8 +52,9 @@ var _pose_tick: int = 0
 ## The signature move's step sideways and length (SelectPose.shift_x, total_ticks()).
 var _shift: float = 0.0
 var _pose_ticks: int = 0
-## The extra's canvas: at the feet, scaled to match game px.
+## The extra's canvases, over and behind the fighter: at the feet, scaled to match game px.
 var _extra_canvas := _ExtraCanvas.new()
+var _behind_canvas := _ExtraCanvas.new()
 
 static var _flat: ShaderMaterial = null
 
@@ -72,6 +73,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_extra_canvas.preview = self
 	add_child(_extra_canvas)
+	_behind_canvas.preview = self
+	_behind_canvas.behind = true
+	_behind_canvas.show_behind_parent = true
+	add_child(_behind_canvas)
 
 
 ## Shows `character` (null: nothing) with its extra; the signature move not started.
@@ -135,6 +140,7 @@ func tick() -> void:
 		_pose_tick += 1
 	queue_redraw()
 	_extra_canvas.queue_redraw()
+	_behind_canvas.queue_redraw()
 
 
 ## Which drawing of the strip is showing.
@@ -159,16 +165,31 @@ func _draw() -> void:
 	draw_texture_rect_region(texture, Rect2(-width / 2.0, -height, width, height),
 		Rect2(drawing() * width, 0, width, height))
 	draw_set_transform(Vector2.ZERO)
-	_extra_canvas.position = feet + feet_offset()
-	_extra_canvas.scale = Vector2(EXTRA_SCALE, EXTRA_SCALE)
-	_extra_canvas.queue_redraw()
+	for canvas in [_extra_canvas, _behind_canvas]:
+		canvas.position = feet + feet_offset()
+		canvas.scale = Vector2(EXTRA_SCALE, EXTRA_SCALE)
+		canvas.queue_redraw()
 
 
-## Draws the preview's extra over the fighter, in match game px from the feet.
+func get_front_canvas() -> Node2D:
+	return _extra_canvas
+
+
+func get_behind_canvas() -> Node2D:
+	return _behind_canvas
+
+
+## Draws the preview's extra over (or behind) the fighter, in match game px from the feet.
 class _ExtraCanvas extends Node2D:
 	var preview: FighterPreview
+	var behind := false
 
 	func _draw() -> void:
-		if preview != null and preview.draws_extra():
+		if preview == null or not preview.draws_extra():
+			return
+		if behind:
+			preview.extra.draw_behind(self, preview.character_id, preview.facing,
+				preview.pose_tick(), preview.animation, preview.drawing())
+		else:
 			preview.extra.draw(self, preview.character_id, preview.facing, preview.pose_tick(),
 				preview.animation, preview.drawing())

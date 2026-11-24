@@ -119,13 +119,14 @@ func test_stigs_praying_and_fidusens_banana_are_new_strips() -> void:
 	assert_eq(_pose("slot_13").drawing_count(), 4)
 
 
-func test_only_ropes_torch_and_flask_are_drawn_around_the_fighter() -> void:
+func test_ropes_torch_flask_notes_flash_and_halo_are_drawn_around_the_fighter() -> void:
 	var with_extra := {}
 	for character in Game.roster().characters:
 		if character.playable and character.select_pose != null and character.select_pose.extra != null:
 			with_extra[character.id] = character.select_pose.extra.get_script().get_global_name()
-	assert_eq(with_extra, {"slot_09": &"TorchSelectExtra", "slot_10": &"FlaskSelectExtra",
-		"slot_12": &"RopeSelectExtra"})
+	assert_eq(with_extra, {"slot_04": &"NotesSelectExtra", "slot_05": &"FlashSelectExtra",
+		"slot_07": &"HaloSelectExtra", "slot_09": &"TorchSelectExtra",
+		"slot_10": &"FlaskSelectExtra", "slot_12": &"RopeSelectExtra"})
 
 
 # --- The extras -----------------------------------------------------------------------------------
@@ -255,3 +256,51 @@ func test_most_characters_stay_in_the_middle() -> void:
 	for character in Game.roster().characters:
 		if character.playable and character.id != "slot_09":
 			assert_eq(SelectPose.of(character).shift_x, 0.0, character.id)
+
+
+func test_ninas_notes_float_out_while_she_sings() -> void:
+	var notes := _pose("slot_04").extra as NotesSelectExtra
+	var pose := _pose("slot_04")
+	var steps := pose.steps()
+	var durations := pose.durations()
+	assert_eq(notes.sing_from, durations[0] + 1, "the first note right after the breath in")
+	assert_eq(notes.notes_out(notes.sing_from - 1), 0, "none during the breath")
+	assert_eq(notes.notes_out(notes.sing_from), 1)
+	assert_gt(notes.notes_out(notes.sing_from + 20), 3, "a new one every few ticks")
+	assert_eq(notes.notes_out(1000), 0, "all gone long after")
+	var singing := 0
+	for i in range(1, steps.size() - 1):
+		singing += durations[i]
+	assert_eq(notes.sing_ticks, singing, "notes while the singing drawings show")
+	assert_true(notes.reach > 0.0 and notes.reach <= 30.0, "they stay on the panel")
+
+
+func test_michaels_flash_goes_off_on_the_flash_drawing() -> void:
+	var flash := _pose("slot_05").extra as FlashSelectExtra
+	var pose := _pose("slot_05")
+	var t := 0
+	for i in pose.steps().size():
+		for k in pose.durations()[i]:
+			t += 1
+			if flash.flash_tick(t) == 1:
+				assert_eq(pose.steps()[i], 2, "the flash drawing")
+	assert_eq(flash.flash_tick(flash.move.startup), 0)
+	assert_eq(flash.flash_tick(flash.move.startup + 1), 1)
+	assert_eq(flash.flash_tick(flash.move.startup + FlashAbility.FLASH_TICKS + 1), 0, "gone")
+
+
+func test_stigs_halo_glows_behind_his_head_while_he_prays() -> void:
+	var halo := _pose("slot_07").extra as HaloSelectExtra
+	var pose := _pose("slot_07")
+	assert_eq(halo.glow(0), 0.0, "none while idling")
+	assert_eq(halo.glow(1), 0.0, "not while bringing his hands together")
+	var first := pose.durations()[0]
+	assert_gt(halo.glow(first + 20), 0.5, "glowing while he prays")
+	assert_eq(halo.glow(pose.total_ticks() + 1), 0.0, "gone after")
+
+
+func test_an_extra_can_draw_behind_the_fighter() -> void:
+	var preview := FighterPreview.new()
+	add_child_autofree(preview)
+	assert_true(preview.get_behind_canvas().show_behind_parent)
+	assert_false(preview.get_front_canvas().show_behind_parent)

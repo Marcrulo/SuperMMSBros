@@ -140,4 +140,4 @@ Her own sounds ([character sounds](../sound.md#character-sounds)), in `character
 
 ## On the character select
 
-The signature move when locked in ([menus](../menus.md#signature-moves)): **Her lullaby** (her `down_special` strip): the breath in 8 ticks, then singing (drawings 1, 2, 3, 2, 1) 10 ticks each, hands lowering 10. No notes (the game draws those only in the match).
+The signature move when locked in ([menus](../menus.md#signature-moves)): **Her lullaby** (her `down_special` strip): the breath in 8 ticks, then singing (drawings 1, 2, 3, 2, 1) 10 ticks each, hands lowering 10. While she sings, her music notes float out of her mouth as in the match, one every 5 ticks, but only out to 22 px so they stay on the panel (`NotesSelectExtra`, `characters/nina/notes_select_extra.gd`, drawn with `SongAbility.draw_notes()`).
