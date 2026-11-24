@@ -18,6 +18,8 @@ const SOUNDS: Array[String] = ["menu_move", "menu_confirm", "menu_back", "menu_l
 const MENU_TRACK := "menu"
 ## The announcer saying each character's name: assets/sfx/announcer/<character id>.wav.
 const ANNOUNCER_DIR := "res://assets/sfx/announcer/"
+## ...and each stage's name: assets/sfx/announcer/stages/<stage id>.wav.
+const STAGE_ANNOUNCER_DIR := "res://assets/sfx/announcer/stages/"
 ## Where the mute choices are saved (docs/specs/match-and-stage.md#pause).
 const SETTINGS_PATH := "user://settings.cfg"
 ## Menu action ← the game actions whose keys and buttons it also accepts.
@@ -40,7 +42,7 @@ var change_scenes: bool = true
 var requested_scene: String = ""
 ## The last sound effect played (for tests).
 var last_sfx: String = ""
-## The last character the announcer was asked to name (for tests).
+## The last character or stage the announcer was asked to name (for tests).
 var last_announcer: String = ""
 ## Where save_settings()/load_settings() keep the mute choices (tests use their own file).
 var settings_path: String = SETTINGS_PATH
@@ -232,9 +234,29 @@ static func announcer_stream(character_id: String) -> AudioStream:
 ## The announcer says a character's name, stopping any name still being said.
 func play_announcer(character_id: String) -> void:
 	last_announcer = character_id
+	_say(announcer_stream(character_id))
+
+
+static func stage_announcer_path(stage_id: String) -> String:
+	return STAGE_ANNOUNCER_DIR + stage_id + ".wav"
+
+
+## The announcer's recording of a stage's name (null when it has none).
+static func stage_announcer_stream(stage_id: String) -> AudioStream:
+	var path := stage_announcer_path(stage_id)
+	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+
+## The announcer says a stage's name, stopping any name still being said.
+func play_stage_announcer(stage_id: String) -> void:
+	last_announcer = stage_id
+	_say(stage_announcer_stream(stage_id))
+
+
+func _say(voice: AudioStream) -> void:
 	_announcer.stop()
-	_announcer.stream = announcer_stream(character_id)
-	if _announcer.stream != null:
+	_announcer.stream = voice
+	if voice != null:
 		_announcer.play()
 
 

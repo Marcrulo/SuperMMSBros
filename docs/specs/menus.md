@@ -183,7 +183,11 @@ signature move is in its spec (`docs/specs/characters/<name>.md`, "On the charac
 - **Thumbnails:** one per stage, in the order `mms`, `fc`, `slot_sunset`, `cafe_station`,
   `lindevej`, `cafe_slotsbio`, each 64×36, 8 px apart, centered (x 28…452), top at y 190. The highlighted one has a 2 px `#b13e53` border.
 - The first stage is highlighted when the screen opens (or the last chosen one). Choosing sets
-  `Game.stage_id` and starts the match. Back returns to the character select.
+  `Game.stage_id`, and the **announcer** says the stage's name at once (below); the screen stays
+  until the name has been said (its length in ticks, plus 10), then the match starts. A stage
+  without a recording starts at once (after the 10 ticks). While waiting, nothing else does
+  anything: the arrows, Back and choosing again are ignored. Back (before choosing) returns to the
+  character select.
 
 ## Sound
 
@@ -205,6 +209,9 @@ signature move is in its spec (`docs/specs/characters/<name>.md`, "On the charac
   and loudness-normalizes each like the menu sounds). `Game` plays it (`play_announcer()`), on the
   `SFX` bus, one at a time: a new name stops the one before. A character without a file is
   silent.
+- The announcer also says a stage's name when it is chosen: `assets/sfx/announcer/stages/<stage
+  id>.wav`, one per stage (`tools/gen_announcer.py --stages`, cut the same way from the user's
+  recording of the stage names in thumbnail order). `Game.play_stage_announcer()`, same player.
 
 - A sound whose file is missing is simply silent.
 - **Never muted here:** the music and sound-effect mute choices (pause menu) apply only in the

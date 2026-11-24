@@ -527,11 +527,41 @@ func test_highlighted_stage_shows_in_the_preview() -> void:
 	assert_eq(screen.get_name_text(), fc.display_name)
 
 
-func test_choosing_a_stage_starts_the_match() -> void:
+func test_choosing_a_stage_announces_it_then_starts_the_match() -> void:
 	var screen: StageSelect = await _stage_select()
 	screen.choose(2)
 	assert_eq(Game.stage_id, "slot_sunset")
+	assert_eq(Game.last_announcer, "slot_sunset")
+	var wait := StageSelect.start_delay("slot_sunset")
+	assert_gt(wait, StageSelect.START_GAP, "the announcement's own length counts")
+	screen.advance(wait - 1)
+	assert_eq(Game.requested_scene, "", "stays until the name has been said")
+	screen.advance(1)
 	assert_eq(Game.requested_scene, Game.MATCH_PATH)
+
+
+func test_a_stage_without_a_recording_starts_after_the_gap() -> void:
+	assert_eq(StageSelect.start_delay("no_such_stage"), StageSelect.START_GAP)
+
+
+func test_nothing_else_works_while_the_stage_is_announced() -> void:
+	var screen: StageSelect = await _stage_select()
+	screen.choose(2)
+	screen.choose(4)
+	assert_eq(Game.stage_id, "slot_sunset", "choosing again is ignored")
+	screen.back()
+	assert_eq(Game.requested_scene, "", "Back is ignored")
+	var right := InputEventAction.new()
+	right.action = "ui_right"
+	right.pressed = true
+	Input.parse_input_event(right)
+	await wait_process_frames(2)
+	assert_true(screen.get_tiles()[2].has_focus(), "the highlight stays on the chosen stage")
+
+
+func test_every_stage_has_an_announcement() -> void:
+	for id in StageData.ALL_IDS:
+		assert_true(ResourceLoader.exists(Game.stage_announcer_path(id)), id)
 
 
 func test_back_returns_to_the_character_select() -> void:

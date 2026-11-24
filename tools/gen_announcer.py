@@ -1,12 +1,14 @@
-"""Cuts the announcer recording (all the names, in roster order, in one clip) into one file per
-character: super-mms-bros/assets/sfx/announcer/slot_NN.wav (docs/specs/menus.md#sound).
+"""Cuts an announcer recording (all the names in one clip) into one file per name
+(docs/specs/menus.md#sound):
+- the characters, in roster order: super-mms-bros/assets/sfx/announcer/slot_NN.wav;
+- with --stages, the stages, in thumbnail order: super-mms-bros/assets/sfx/announcer/stages/<id>.wav.
 
 The cut points are where the voice stops and starts again (silences under -35 dB of at least 80 ms,
 found with ffmpeg's silencedetect). Each cut keeps 50 ms before the name and 80 ms after it, with a
 short fade at both ends so nothing clicks, then goes through prepare_music.py --sfx (trimmed,
 loudness-normalized like the menu sounds, 44.1 kHz).
 
-Usage: python3 -I tools/gen_announcer.py <recording.mp3>
+Usage: python3 -I tools/gen_announcer.py [--stages] <recording.mp3>
 """
 
 import os
@@ -33,27 +35,45 @@ NAMES = [
     (18.00, 19.22),  # Fidusen
     (19.50, 20.73),  # Magnus
 ]
+# Where each stage's name is spoken in the stage recording: in StageData.ALL_IDS order.
+STAGES = [
+    ("mms", 0.14, 2.48),            # MMS
+    ("fc", 3.21, 5.00),             # Frederiksborgcenteret
+    ("slot_sunset", 5.70, 7.66),    # Frederiksborg Castle Sunset
+    ("cafe_station", 8.24, 9.90),   # Cafe Station
+    ("lindevej", 10.42, 11.79),     # Lindevej
+    ("cafe_slotsbio", 12.16, 14.41),  # Cafe Slotsbio
+]
 BEFORE = 0.05
 AFTER = 0.08
 
 
-def main(source):
-    os.makedirs(OUT_DIR, exist_ok=True)
+def cut(source, clips, out_dir):
+    """Each (name, start, end) in `clips` becomes out_dir/<name>.wav."""
+    os.makedirs(out_dir, exist_ok=True)
     with tempfile.TemporaryDirectory() as scratch:
-        for i, (start, end) in enumerate(NAMES):
+        for name, start, end in clips:
             begin = max(0.0, start - BEFORE)
-            cut = os.path.join(scratch, f"{i}.wav")
+            raw = os.path.join(scratch, f"{name}.wav")
             subprocess.run(
                 ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                  "-ss", f"{begin:.3f}", "-t", f"{end + AFTER - begin:.3f}", "-i", source,
                  "-af", "afade=t=in:d=0.02,areverse,afade=t=in:d=0.04,areverse",
-                 "-ar", "44100", cut],
+                 "-ar", "44100", raw],
                 check=True)
-            target = os.path.join(OUT_DIR, f"slot_{i + 1:02d}.wav")
+            target = os.path.join(out_dir, f"{name}.wav")
             subprocess.run(
-                [sys.executable, "-I", os.path.join(HERE, "prepare_music.py"), "--sfx", cut, target],
+                [sys.executable, "-I", os.path.join(HERE, "prepare_music.py"), "--sfx", raw, target],
                 check=True)
+
+
+def main(args):
+    if args[0] == "--stages":
+        cut(args[1], STAGES, os.path.join(OUT_DIR, "stages"))
+    else:
+        clips = [(f"slot_{i + 1:02d}", start, end) for i, (start, end) in enumerate(NAMES)]
+        cut(args[0], clips, OUT_DIR)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1:])
