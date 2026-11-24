@@ -137,24 +137,28 @@ func strip(textures: Dictionary) -> Array:
 func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
 	if not _flashing():
 		return
-	var move := _move()
-	var t := fighter.state_frame - move.startup
+	draw_flash(visuals, fighter.state_frame - _move().startup, _move(), fighter.facing,
+		fighter.size_scale())
+
+
+## The flash `t` ticks after the move's startup (1 = its first active frame; nothing outside
+## 1…FLASH_TICKS), from his feet, facing `facing`, at size `s`.
+static func draw_flash(canvas: CanvasItem, t: int, move: MoveData, facing: int, s: float) -> void:
 	if t < 1 or t > FLASH_TICKS:
 		return
 	var fade := 1.0 - (t - 1) / float(FLASH_TICKS)
-	var s := fighter.size_scale()
-	var at := Vector2(FLASH_AT.x * fighter.facing, FLASH_AT.y) * s
+	var at := Vector2(FLASH_AT.x * facing, FLASH_AT.y) * s
 	# The cone: from the phone up to the hitbox's top corners.
 	var box := Rect2(move.hitbox_center - move.hitbox_size / 2.0, move.hitbox_size)
 	var corners := [box.position, Vector2(box.end.x, box.position.y)]
 	var wedge := PackedVector2Array([at])
 	for c: Vector2 in corners:
-		wedge.append(Vector2(c.x * fighter.facing, c.y) * s)
-	visuals.draw_colored_polygon(wedge, Color(LIGHT, 0.35 * fade))
+		wedge.append(Vector2(c.x * facing, c.y) * s)
+	canvas.draw_colored_polygon(wedge, Color(LIGHT, 0.35 * fade))
 	# The starburst.
 	var length := RAY_LENGTH * fade * s
 	for i in RAYS:
 		var a := TAU * i / RAYS
 		var ray := Vector2(cos(a), sin(a)) * length * (1.0 if i % 2 == 0 else 0.55)
-		visuals.draw_line(at, at + ray, Color(LIGHT, fade), 2.0 if i % 2 == 0 else 1.0)
-	visuals.draw_circle(at, 3.0 * s * maxf(fade, 0.4), Color(LIGHT, fade))
+		canvas.draw_line(at, at + ray, Color(LIGHT, fade), 2.0 if i % 2 == 0 else 1.0)
+	canvas.draw_circle(at, 3.0 * s * maxf(fade, 0.4), Color(LIGHT, fade))
