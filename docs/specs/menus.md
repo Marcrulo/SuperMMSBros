@@ -164,7 +164,7 @@ the character's `CharacterData.select_pose`, a `SelectPose` (`ui/select_pose.gd`
   it faces), easing there over the first 6 ticks and back over the last 6 (`SHIFT_TICKS`): room
   for something long in front of it;
 - `extra` (optional), a `SelectPoseExtra`: draws what the game draws around the fighter in the
-  match (a held prop, ropes, a flame), on the panel, mirrored with the fighter. It is drawn from
+  match (a held prop, ropes, a flame, notes, a halo), on the panel, mirrored with the fighter: `draw()` over the fighter, `draw_behind()` behind it. It is drawn from
   the moment the character shows on the panel, given the ticks since its signature move started
   (0 before it has), so a prop can be held while idling and an effect can stay after the move (it
   isn't drawn on a silhouette). Its numbers are in game px from the feet, scaled like the fighter.
