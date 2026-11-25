@@ -156,7 +156,7 @@ CHARACTERS = {
                     skin_light=(250, 166, 146), stubble=(214, 104, 94), collar="hood",
                     hair_style="buzz", hair=(178, 104, 86), hair_shade=(160, 90, 76),
                     shirt=(240, 90, 10), shirt_shade=(184, 40, 0), shirt_light=(255, 138, 58),
-                    pants=DARK, hand=True, football=True, camera=True),
+                    pants=DARK, hand=True, football=True, camera=True, sun=True),
     "slot_06": dict(name="Henrik", skin=FAIR, hair=(96, 60, 24), hair_style="short",
                     beard=(128, 96, 56), beard_style="full", shirt=(48, 80, 124),
                     inner=WHITE_SHIRT, pants=DARK, weapon="guitar", speakers=True,
