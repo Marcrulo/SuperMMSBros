@@ -26,6 +26,11 @@ var outline_color: Color = Color("#1a1c2c"):
 		outline_color = value
 		queue_redraw()
 var outline_size: int = 6
+## On: every character in Permanent Marker, letters too.
+var marker_only := false:
+	set(value):
+		marker_only = value
+		_fit()
 
 
 func _init() -> void:
@@ -64,7 +69,7 @@ func _fit() -> void:
 	var width := 0.0
 	var height := 0.0
 	for c in text:
-		var font := font_for(c)
+		var font := marker() if marker_only else font_for(c)
 		width += font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, _size_for(font)).x
 		height = maxf(height, font.get_height(_size_for(font)))
 	size = Vector2(width + outline_size * 2, height + outline_size * 2)
@@ -75,11 +80,11 @@ func _fit() -> void:
 func _draw() -> void:
 	var ascent := 0.0
 	for c in text:
-		var font := font_for(c)
+		var font := marker() if marker_only else font_for(c)
 		ascent = maxf(ascent, font.get_ascent(_size_for(font)))
 	var at := Vector2(outline_size, outline_size + ascent)
 	for c in text:
-		var font := font_for(c)
+		var font := marker() if marker_only else font_for(c)
 		var px := _size_for(font)
 		draw_string_outline(font, at, c, HORIZONTAL_ALIGNMENT_LEFT, -1, px, outline_size, outline_color)
 		draw_string(font, at, c, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
