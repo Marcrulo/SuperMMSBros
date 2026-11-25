@@ -1,56 +1,52 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://ui/player_card.gd" id="1_card"]
+[ext_resource type="FontFile" path="res://assets/fonts/permanent_marker.ttf" id="2_marker"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
-bg_color = Color(0.101961, 0.109804, 0.172549, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.956863, 0.956863, 0.956863, 1)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_square"]
-bg_color = Color(0.2, 0.2, 0.3, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
+bg_color = Color(0.694118, 0.243137, 0.32549, 1)
+skew = Vector2(0.3, 0)
+content_margin_left = 3.0
+content_margin_right = 3.0
+content_margin_top = 1.0
 
 [node name="PlayerCard" type="Panel"]
 custom_minimum_size = Vector2(96, 30)
 offset_right = 96.0
 offset_bottom = 30.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_none")
 script = ExtResource("1_card")
 
 [node name="Portrait" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = 26.0
-offset_bottom = 26.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_square")
-
-[node name="Head" type="TextureRect" parent="Portrait"]
-texture_filter = 1
-layout_mode = 0
 offset_left = 1.0
-offset_top = 1.0
-offset_right = 21.0
-offset_bottom = 21.0
-stretch_mode = 2
-
-[node name="Name" type="Label" parent="."]
-layout_mode = 0
-offset_left = 30.0
-offset_top = 4.0
-offset_right = 92.0
-offset_bottom = 12.0
-theme_override_font_sizes/font_size = 8
-text = "P1"
+offset_top = -9.0
+offset_right = 31.0
+offset_bottom = 28.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_none")
 
 [node name="Percent" type="Label" parent="."]
 layout_mode = 0
-offset_left = 30.0
-offset_top = 12.0
-offset_right = 94.0
-offset_bottom = 28.0
-theme_override_font_sizes/font_size = 16
+offset_left = 34.0
+offset_top = 1.0
+offset_right = 92.0
+offset_bottom = 29.0
+theme_override_colors/font_outline_color = Color(0.101961, 0.109804, 0.172549, 1)
+theme_override_constants/outline_size = 5
+theme_override_fonts/font = ExtResource("2_marker")
+theme_override_font_sizes/font_size = 19
 text = "0%"
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="."]
+layout_mode = 0
+offset_left = -3.0
+offset_top = 21.0
+offset_right = 13.0
+offset_bottom = 30.0
+theme_override_colors/font_color = Color(0.956863, 0.956863, 0.956863, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_tag")
+theme_override_font_sizes/font_size = 8
+text = "P1"

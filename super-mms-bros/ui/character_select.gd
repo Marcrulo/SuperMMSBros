@@ -1,18 +1,36 @@
 class_name CharacterSelect
 extends Control
-## Pick your fighter (docs/specs/menus.md#character-select): a 5×3 grid of the roster's slots
-## between the two players' panels. Each tile shows the character's portrait (or the fighter's
+## Pick your fighter (docs/specs/menus.md#character-select): the roster's slots as slanted cards in
+## two rows along the bottom, under the two players' halves (big portrait, fighter, name) with a
+## "VS" between them. Each tile shows the character's portrait (or the fighter's
 ## head); locked ones can't be chosen. Choosing locks a character in (pose, announcer, P2 revealed);
 ## Ready then goes on to the stage select.
 
-const TILE := Vector2(44, 44)
-const GAP := 4.0
+const TILE := Vector2(54, 40)
+## A card shows its portrait from this far down (portrait px), so the face is in the middle.
+const CARD_FACE_TOP := 50.0
+## From one card's left edge to the next one's.
+const STEP_X := 56.0
+## Each row of cards: its top, and how many cards it holds (centered across the screen).
+const ROW_TOPS: Array[float] = [184.0, 227.0]
+const ROW_COUNTS: Array[int] = [8, 7]
+const SCREEN_WIDTH := 480.0
 ## The player panels' top-left corners (P1, P2) and colors.
-const PANEL_AT: Array[Vector2] = [Vector2(6, 40), Vector2(364, 40)]
+const PANEL_AT: Array[Vector2] = [Vector2(0, 28), Vector2(240, 28)]
 const PANEL_COLORS: Array[Color] = [Color("#b13e53"), Color("#3b5dc9")]
 const PANEL_TAGS: Array[String] = ["P1", "CPU"]
-## The Ready banner, shown once P1 has locked in.
-const READY_RECT := Rect2(122, 186, 236, 20)
+## The Ready banner, shown once P1 has locked in: right across the screen over the cards, sliding
+## in from the left over READY_SLIDE_TICKS.
+const READY_RECT := Rect2(-12, 190, 504, 28)
+const READY_SLIDE_TICKS := 8
+const READY_COLOR := Color("#ef7d57")
+const READY_EDGE := Color("#ffcd75")
+## "VS" between the two players.
+const VS_CENTER := Vector2(240, 92)
+const VS_COLOR := Color("#ffcd75")
+const VS_OUTLINE := Color("#b13e53")
+## A badge's offset from its card's top-left corner.
+const BADGE_OFFSET := Vector2(-2, -5)
 const READY_TEXT := "READY TO FIGHT"
 ## Ticks between the end of P1's announcement and P2's reveal.
 const REVEAL_GAP := 10
@@ -24,7 +42,7 @@ const SILHOUETTE_PORTRAITS := false
 ## The name shown for an empty slot (only letters and spaces: the brush font has no "?").
 const EMPTY_NAME := "Coming soon"
 ## Where the title's top goes in the brush font.
-const TITLE_TOP := 4.0
+const TITLE_TOP := 0.0
 ## A tile shows a square of the portrait as wide as it, this far down (as a share of the width).
 const PORTRAIT_TOP := 6.0 / 221.0
 ## How close (RGB distance, 0–255 per channel) a portrait pixel must be to the background color to
@@ -35,20 +53,26 @@ const BACKGROUND_SAMPLE := 8
 
 ## Silhouettes already made, by portrait: each is made once.
 static var _silhouettes := {}
+## Cut-out portraits already made, by portrait.
+static var _cutouts := {}
 
 var _tiles: Array[SelectTile] = []
 ## Off until the screen has opened, so the first highlight makes no sound.
 var _sounds_on := false
 var _panels: Array[PlayerPanel] = []
-## Made in _ready() (not here): skipping the menus leaves _ready() early, and a button made but
-## never added to the tree would leak at exit.
+## Made in _ready() (not here): skipping the menus leaves _ready() early, and nodes made but never
+## added to the tree would leak at exit.
 var _ready_banner: Button
+var _ready_slide := 0
+var _vs: BrushText
+## The "CPU" badge on P2's card, once P2 is revealed.
+var _p2_tag: Label
 ## The slot P1 has locked in (-1 = none yet).
 var _locked_slot := -1
 ## Ticks until P2's character is revealed (0 = not waiting).
 var _reveal_in := 0
 
-@onready var _grid := $Grid as GridContainer
+@onready var _cards := $Cards as Control
 @onready var _tag := $Tag as Label
 
 
@@ -83,6 +107,16 @@ func _ready() -> void:
 	Game.in_menu = true
 	Game.play_menu_music()
 	InkFont.apply_title($Title as Label, TITLE_TOP)
+	_vs = BrushText.new()
+	_vs.font_size = 36
+	_vs.marker_only = true
+	_vs.text = "VS"
+	_vs.color = VS_COLOR
+	_vs.outline_color = VS_OUTLINE
+	_vs.outline_size = 5
+	_vs.rotation = -0.12
+	add_child(_vs)
+	_vs.center_on(VS_CENTER)
 	for p in 2:
 		var panel := PlayerPanel.new()
 		panel.position = PANEL_AT[p]
@@ -100,10 +134,19 @@ func _ready() -> void:
 			start = i
 		tile.focus_entered.connect(_on_tile_focused.bind(i))
 		tile.pressed.connect(choose.bind(i))
-		_grid.add_child(tile)
+		tile.position = card_position(i)
+		_cards.add_child(tile)
 		_tiles.append(tile)
-	SelectTile.wrap_rows(_tiles, _grid.columns)
-	SelectTile.wrap_columns(_tiles, _grid.columns)
+	link_rows(_tiles)
+	style_badge(_tag, PANEL_COLORS[0])
+	_p2_tag = Label.new()
+	_p2_tag.text = PANEL_TAGS[1]
+	_p2_tag.add_theme_font_size_override("font_size", 8)
+	style_badge(_p2_tag, PANEL_COLORS[1])
+	_p2_tag.visible = false
+	add_child(_p2_tag)
+	_tag.move_to_front()
+	_ready_banner.move_to_front()
 	_tiles[start].grab_focus()
 	_sounds_on = true
 
@@ -112,25 +155,70 @@ func _ready() -> void:
 ## SILHOUETTE_PORTRAITS on), else its own fighter head; a locked one without a portrait is the
 ## default character's head as a silhouette.
 static func make_tile(character: CharacterData) -> SelectTile:
-	var tile := SelectTile.new()
+	var tile := SlantedTile.new()
 	tile.locked = character == null or not character.playable
 	if character != null and character.portrait != null:
-		var face: Texture2D
-		if SILHOUETTE_PORTRAITS:
-			face = portrait_silhouette(character.portrait)
-		else:
-			var cut := AtlasTexture.new()
-			cut.atlas = character.portrait
-			cut.region = portrait_region(character.portrait)
-			face = cut
-		# Shrunk (221 px into 52 game px = 156 screen px in the default window): smooth it, with
-		# mipmaps (pre-shrunk copies, an import setting for the portraits) for clean shrinking.
-		tile.setup(TILE, face, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
+		# The portrait's width across the card, from CARD_FACE_TOP down. Shrunk (221 px into 54
+		# game px): smooth, with mipmaps (pre-shrunk copies) for clean shrinking.
+		var width := float(character.portrait.get_width())
+		tile.region = Rect2(0, CARD_FACE_TOP, width, width * TILE.y / TILE.x)
+		tile.setup(TILE, portrait_cutout(character.portrait),
+			CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
 	elif tile.locked:
-		tile.setup(TILE, silhouette(portrait(), SILHOUETTE))
+		tile.setup(TILE, null)
 	else:
-		tile.setup(TILE, portrait(character.id))
+		tile.setup(TILE, portrait(character.id), CanvasItem.TEXTURE_FILTER_NEAREST)
 	return tile
+
+
+## Where slot `index`'s card goes: row by row (ROW_COUNTS), each row centered on the screen.
+static func card_position(index: int) -> Vector2:
+	var row := 0
+	var column := index
+	while row < ROW_COUNTS.size() - 1 and column >= ROW_COUNTS[row]:
+		column -= ROW_COUNTS[row]
+		row += 1
+	var width := (ROW_COUNTS[row] - 1) * STEP_X + TILE.x
+	return Vector2(roundf((SCREEN_WIDTH - width) / 2.0) + column * STEP_X, ROW_TOPS[row])
+
+
+## Arrow-key neighbors for the cards: left/right wrap within each row; up and down both go to the
+## other row's nearest card (the rows are staggered half a card).
+static func link_rows(tiles: Array[SelectTile]) -> void:
+	var rows: Array = []
+	var at := 0
+	for count in ROW_COUNTS:
+		rows.append(tiles.slice(at, mini(at + count, tiles.size())))
+		at += count
+	for r in rows.size():
+		var row: Array = rows[r]
+		var other: Array = rows[(r + 1) % rows.size()]
+		for c in row.size():
+			var tile: SelectTile = row[c]
+			tile.focus_neighbor_left = tile.get_path_to(row[(c - 1 + row.size()) % row.size()])
+			tile.focus_neighbor_right = tile.get_path_to(row[(c + 1) % row.size()])
+			var nearest: SelectTile = other[0]
+			for candidate: SelectTile in other:
+				if absf(candidate.position.x - tile.position.x) < absf(nearest.position.x - tile.position.x) - 0.5:
+					nearest = candidate
+			tile.focus_neighbor_top = tile.get_path_to(nearest)
+			tile.focus_neighbor_bottom = tile.get_path_to(nearest)
+
+
+## `label` as a small slanted badge on `color`.
+static func style_badge(label: Label, color: Color) -> void:
+	var badge := StyleBoxFlat.new()
+	badge.bg_color = color
+	badge.skew = Vector2(0.3, 0)
+	badge.border_color = Color("#f4f4f4")
+	badge.set_border_width_all(1)
+	badge.content_margin_left = 4
+	badge.content_margin_right = 4
+	badge.content_margin_top = 1
+	badge.content_margin_bottom = 0
+	label.add_theme_stylebox_override("normal", badge)
+	label.add_theme_color_override("font_color", Color("#f4f4f4"))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## The square of `portrait` a tile shows: as wide as the portrait, from near its top (the face).
@@ -139,28 +227,97 @@ static func portrait_region(portrait: Texture2D) -> Rect2:
 	return Rect2(0, roundi(width * PORTRAIT_TOP), width, width)
 
 
-## The face square of `portrait` as a flat `SILHOUETTE` shape on a see-through background. The
-## background is whatever a flood fill reaches from the top, left and right edges through pixels
-## near the corner's color (the person touches the bottom edge, so the fill never starts there);
-## a 3×3 majority pass then smooths away specks and thin leaks.
+## The face square of `portrait` as a flat `SILHOUETTE` shape on a see-through background (see
+## portrait_mask()).
 static func portrait_silhouette(portrait: Texture2D) -> ImageTexture:
 	if _silhouettes.has(portrait):
 		return _silhouettes[portrait]
-	# A copy: the texture may hand out its own image, which must stay as it is.
-	var image := portrait.get_image().duplicate() as Image
+	var region := Rect2i(portrait_region(portrait))
+	var image := _rgb_copy(portrait).get_region(region)
+	var mask := portrait_mask(image)
+	var count := region.size.x * region.size.y
+	var pixels := PackedByteArray()
+	pixels.resize(count * 4)
+	var r := roundi(SILHOUETTE.r * 255)
+	var g := roundi(SILHOUETTE.g * 255)
+	var b := roundi(SILHOUETTE.b * 255)
+	for p in count:
+		if mask[p] == 1:
+			pixels[p * 4] = r
+			pixels[p * 4 + 1] = g
+			pixels[p * 4 + 2] = b
+			pixels[p * 4 + 3] = 255
+	var shape := Image.create_from_data(region.size.x, region.size.y, false, Image.FORMAT_RGBA8,
+			pixels)
+	shape.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(shape)
+	_silhouettes[portrait] = texture
+	return texture
+
+
+## The whole of `portrait` with its background see-through, with mipmaps: the person, cut out, for
+## the big splash art and the cards. Loaded from cutout_path() when tools/portrait_cutouts.py has
+## made it, else made here (portrait_mask(), rougher), once per portrait.
+static func portrait_cutout(portrait: Texture2D) -> Texture2D:
+	if _cutouts.has(portrait):
+		return _cutouts[portrait]
+	# Made ahead by tools/portrait_cutouts.py (a better cut than the one below) when it exists.
+	var made := cutout_path(portrait)
+	if made != "" and ResourceLoader.exists(made):
+		_cutouts[portrait] = load(made)
+		return _cutouts[portrait]
+	var image := _rgb_copy(portrait)
+	var mask := portrait_mask(image)
+	var size := image.get_size()
+	var data := image.get_data()
+	var pixels := PackedByteArray()
+	pixels.resize(size.x * size.y * 4)
+	for p in size.x * size.y:
+		pixels[p * 4] = data[p * 3]
+		pixels[p * 4 + 1] = data[p * 3 + 1]
+		pixels[p * 4 + 2] = data[p * 3 + 2]
+		pixels[p * 4 + 3] = 255 * mask[p]
+	var cut := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, pixels)
+	cut.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(cut)
+	_cutouts[portrait] = texture
+	return texture
+
+
+## Where tools/portrait_cutouts.py puts `portrait`'s cut-out: cutouts/ next to it ("" for a
+## portrait not loaded from a file).
+static func cutout_path(portrait: Texture2D) -> String:
+	if portrait.resource_path == "":
+		return ""
+	return portrait.resource_path.get_base_dir().path_join("cutouts").path_join(
+		portrait.resource_path.get_file())
+
+
+## A copy of `texture`'s picture as plain RGB without mipmaps (the texture may hand out its own
+## image, which must stay as it is).
+static func _rgb_copy(texture: Texture2D) -> Image:
+	var image := texture.get_image().duplicate() as Image
 	image.decompress()
 	image.clear_mipmaps()
 	image.convert(Image.FORMAT_RGB8)
-	image = image.get_region(Rect2i(portrait_region(portrait)))
-	var side := image.get_width()
+	return image
+
+
+## Which pixels of `image` (RGB8) are the person (1) and which the background (0). The background
+## is whatever a flood fill reaches from the top, left and right edges through pixels near the
+## top-left corner's color (the person touches the bottom edge, so the fill never starts there); a
+## 3×3 majority pass then smooths away specks and thin leaks.
+static func portrait_mask(image: Image) -> PackedByteArray:
+	var w := image.get_width()
+	var h := image.get_height()
 	var data := image.get_data()
-	var count := side * side
+	var count := w * h
 
 	# The background color: the average of the top-left corner.
 	var background := Vector3.ZERO
 	for y in BACKGROUND_SAMPLE:
 		for x in BACKGROUND_SAMPLE:
-			var i := (y * side + x) * 3
+			var i := (y * w + x) * 3
 			background += Vector3(data[i], data[i + 1], data[i + 2])
 	background /= BACKGROUND_SAMPLE * BACKGROUND_SAMPLE
 
@@ -173,54 +330,42 @@ static func portrait_silhouette(portrait: Texture2D) -> ImageTexture:
 	var filled := PackedByteArray()
 	filled.resize(count)
 	var stack := PackedInt32Array()
-	for x in side:
+	for x in w:
 		stack.append(x)
-	for y in side:
-		stack.append(y * side)
-		stack.append(y * side + side - 1)
+	for y in h:
+		stack.append(y * w)
+		stack.append(y * w + w - 1)
 	while not stack.is_empty():
 		var p := stack[stack.size() - 1]
 		stack.remove_at(stack.size() - 1)
 		if filled[p] == 1 or near[p] == 0:
 			continue
 		filled[p] = 1
-		var x := p % side
+		var x := p % w
 		if x > 0:
 			stack.append(p - 1)
-		if x < side - 1:
+		if x < w - 1:
 			stack.append(p + 1)
-		if p >= side:
-			stack.append(p - side)
-		if p < count - side:
-			stack.append(p + side)
+		if p >= w:
+			stack.append(p - w)
+		if p < count - w:
+			stack.append(p + w)
 
 	# Majority of each 3×3 block (edges repeat outward): rows summed, then columns.
 	var rows := PackedByteArray()
 	rows.resize(count)
-	for y in side:
-		for x in side:
-			var p := y * side + x
-			rows[p] = filled[p] + filled[p - 1 if x > 0 else p] + filled[p + 1 if x < side - 1 else p]
-	var pixels := PackedByteArray()
-	pixels.resize(count * 4)
-	var r := roundi(SILHOUETTE.r * 255)
-	var g := roundi(SILHOUETTE.g * 255)
-	var b := roundi(SILHOUETTE.b * 255)
-	for y in side:
-		for x in side:
-			var p := y * side + x
-			var sum: int = rows[p] + rows[p - side if y > 0 else p] \
-					+ rows[p + side if y < side - 1 else p]
-			if sum < 5:  # mostly person
-				pixels[p * 4] = r
-				pixels[p * 4 + 1] = g
-				pixels[p * 4 + 2] = b
-				pixels[p * 4 + 3] = 255
-	var shape := Image.create_from_data(side, side, false, Image.FORMAT_RGBA8, pixels)
-	shape.generate_mipmaps()
-	var texture := ImageTexture.create_from_image(shape)
-	_silhouettes[portrait] = texture
-	return texture
+	for y in h:
+		for x in w:
+			var p := y * w + x
+			rows[p] = filled[p] + filled[p - 1 if x > 0 else p] + filled[p + 1 if x < w - 1 else p]
+	var mask := PackedByteArray()
+	mask.resize(count)
+	for y in h:
+		for x in w:
+			var p := y * w + x
+			var sum: int = rows[p] + rows[p - w if y > 0 else p] + rows[p + w if y < h - 1 else p]
+			mask[p] = 1 if sum < 5 else 0  # mostly person
+	return mask
 
 
 ## The name shown for `character` (null = an empty slot).
@@ -255,11 +400,17 @@ static func reveal_delay(character_id: String) -> int:
 	return length + REVEAL_GAP
 
 
-## A bar in the P1 color with the Ready text; clicking it is Ready.
+## A slanted bar right across the screen with the Ready text; clicking it is Ready.
 func _make_ready_banner() -> void:
 	_ready_banner = Button.new()
 	var bar := StyleBoxFlat.new()
-	bar.bg_color = PANEL_COLORS[0]
+	bar.bg_color = READY_COLOR
+	bar.skew = Vector2(0.4, 0)
+	bar.border_color = READY_EDGE
+	bar.border_width_top = 2
+	bar.border_width_bottom = 2
+	bar.shadow_color = Color(0, 0, 0, 0.5)
+	bar.shadow_size = 6
 	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 		_ready_banner.add_theme_stylebox_override(state, bar)
 	_ready_banner.focus_mode = Control.FOCUS_NONE
@@ -269,8 +420,10 @@ func _make_ready_banner() -> void:
 	_ready_banner.pressed.connect(confirm)
 	var text := Label.new()
 	text.text = READY_TEXT
-	text.add_theme_font_size_override("font_size", 16)
+	text.add_theme_font_size_override("font_size", 20)
 	text.add_theme_color_override("font_color", PlayerPanel.TEXT_COLOR)
+	text.add_theme_color_override("font_outline_color", Color("#b13e53"))
+	text.add_theme_constant_override("outline_size", 6)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	text.size = READY_RECT.size
@@ -299,6 +452,9 @@ func choose(index: int) -> void:
 	Game.play_announcer(character.id)
 	_reveal_in = reveal_delay(character.id)
 	_ready_banner.visible = true
+	_ready_slide = READY_SLIDE_TICKS
+	_place_ready_banner()
+	_p2_tag.visible = false
 
 
 ## Ready: once locked in, on to the stage select.
@@ -318,6 +474,7 @@ func unlock() -> void:
 	_reveal_in = 0
 	_panels[1].show_silhouette(CharacterData.DEFAULT_ID)
 	_ready_banner.visible = false
+	_p2_tag.visible = false
 	# Still locked while the highlight goes back to the chosen tile: no move sound.
 	_tiles[_locked_slot].grab_focus()
 	_panels[0].show_character(Game.roster().character_in_slot(_locked_slot))
@@ -334,11 +491,31 @@ func advance(ticks: int) -> void:
 	for i in ticks:
 		for panel in _panels:
 			panel.tick()
+		if _ready_slide > 0:
+			_ready_slide -= 1
+			_place_ready_banner()
 		if _reveal_in > 0:
 			_reveal_in -= 1
 			if _reveal_in == 0:
 				_panels[1].lock_in(Game.p2_character())
 				Game.play_announcer(Game.p2_character_id)
+				_show_p2_tag()
+
+
+## The banner slides in from the left, easing out.
+func _place_ready_banner() -> void:
+	var t := float(_ready_slide) / READY_SLIDE_TICKS
+	_ready_banner.position = READY_RECT.position - Vector2(READY_RECT.size.x * t * t, 0)
+
+
+## The "CPU" badge on P2's character's card (top-right corner).
+func _show_p2_tag() -> void:
+	var slot := Game.roster().characters.find(Game.p2_character())
+	if slot < 0 or slot >= _tiles.size():
+		return
+	_p2_tag.reset_size()
+	_p2_tag.position = card_position(slot) + Vector2(TILE.x - _p2_tag.size.x + 2, BADGE_OFFSET.y)
+	_p2_tag.visible = true
 
 
 ## Locked in, Ready / Back come here before the tiles see them, and the arrows do nothing.
@@ -365,10 +542,7 @@ func _on_tile_focused(index: int) -> void:
 	_panels[0].show_character(Game.roster().character_in_slot(index))
 
 
-## Where the "P1" badge goes for slot `index`: on that tile's top-left corner. Worked out from
-## the grid, because the grid places its tiles only after this frame.
+## Where the "P1" badge goes for slot `index`: on that card's top-left corner.
 func tag_position(index: int) -> Vector2:
-	var step := TILE + Vector2(GAP, GAP)
-	var cell := Vector2(index % _grid.columns, floori(float(index) / _grid.columns))
-	return _grid.position + cell * step
+	return card_position(index) + BADGE_OFFSET
 

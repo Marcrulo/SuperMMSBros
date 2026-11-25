@@ -1,7 +1,8 @@
 class_name PlayerCard
 extends Panel
-## One fighter's card in the HUD (docs/specs/match-and-stage.md#hud): portrait, name, stocks and
-## damage %, framed in the player color. Only reads the fighter; never changes it.
+## One fighter's card in the HUD (docs/specs/match-and-stage.md#hud): a slanted card glowing in the
+## player color, the character's cut-out portrait popping out of it, the damage % big in the marker
+## font, a player tag ("P1") and the stocks in a row above. Only reads the fighter; never changes it.
 
 const PERCENT_LOW := Color("#f4f4f4")
 const PERCENT_HIGH := Color("#f0524f")
@@ -12,9 +13,20 @@ const HEAD_REGIONS := {48: Rect2(14, 16, 20, 20), 64: Rect2(23, 20, 20, 20)}
 ## How long (frames) and how far (px) the number jumps when the fighter is hit.
 const BUMP_FRAMES := 6
 const BUMP_HEIGHT := 2.0
-## Where the first stock icon sits on the card, and the distance to the next.
-const STOCKS_AT := Vector2(60, 4)
+## Where the first stock icon sits on the card (above it), and the distance to the next.
+const STOCKS_AT := Vector2(40, -10)
 const STOCK_STEP := 10.0
+## The card's body: a parallelogram this much wider at the top than the bottom, from y 1 to 30.
+const SLANT := 7.0
+const DARK := Color("#1a1c2c")
+## The portrait's window, on the card: a parallelogram leaning like the card, from WINDOW_TOP to
+## WINDOW_BOTTOM, its bottom edge from WINDOW_LEFT, WINDOW_WIDTH wide.
+const WINDOW_TOP := -10.0
+const WINDOW_BOTTOM := 29.0
+const WINDOW_LEFT := -1.0
+const WINDOW_WIDTH := 28.0
+## How much of the portrait's width the window shows (the head fills it, shoulders below).
+const PORTRAIT_ZOOM := 1.0
 
 var player_color: Color
 var _fighter: Fighter
@@ -25,7 +37,8 @@ var _stock_icons: Array[TextureRect] = []
 var _badges: Array[Control] = []
 
 @onready var _portrait_box := $Portrait as Panel
-@onready var _head := $Portrait/Head as TextureRect
+## The face in the window: part of the cut-out portrait, or of the fighter's idle drawing.
+var _face: AtlasTexture
 @onready var _name := $Name as Label
 @onready var _percent := $Percent as Label
 @onready var _percent_y := _percent.position.y
@@ -61,17 +74,11 @@ func setup(fighter: Fighter, player_name: String, color: Color) -> void:
 	_fighter = fighter
 	player_color = color
 	_name.text = player_name
-	_name.add_theme_color_override("font_color", color.lightened(0.45))
-	var frame := (get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-	frame.border_color = color
-	add_theme_stylebox_override("panel", frame)
-	var square := (_portrait_box.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-	square.bg_color = color.darkened(0.45)
-	_portrait_box.add_theme_stylebox_override("panel", square)
-	var head := AtlasTexture.new()
-	head.atlas = FighterVisuals.textures_for(fighter.character_id)["idle"]
-	head.region = head_region_of(head.atlas)
-	_head.texture = head
+	var tag := (_name.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	tag.bg_color = color
+	_name.add_theme_stylebox_override("normal", tag)
+	_show_portrait(fighter.character_id)
+	queue_redraw()
 	for badge in _badges:
 		badge.queue_free()
 	_badges.clear()
@@ -91,6 +98,92 @@ func setup(fighter: Fighter, player_name: String, color: Color) -> void:
 		add_child(icon)
 		_stock_icons.append(icon)
 	refresh()
+
+
+## The character's cut-out portrait (head and shoulders) in a slanted window on the player
+## color, or its fighter head when it has no portrait.
+func _show_portrait(character_id: String) -> void:
+	var character := Game.roster().find(character_id)
+	_face = AtlasTexture.new()
+	var window := window_points()
+	var box := Vector2(window[1].x - window[3].x, window[2].y - window[0].y)
+	if character != null and character.id == character_id and character.portrait != null:
+		_face.atlas = CharacterSelect.portrait_cutout(character.portrait)
+		var width := _face.atlas.get_width() / PORTRAIT_ZOOM
+		_face.region = Rect2((_face.atlas.get_width() - width) / 2.0, 0, width, width * box.y / box.x)
+		_portrait_box.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	else:
+		_face.atlas = FighterVisuals.textures_for(character_id)["idle"]
+		var head := head_region_of(_face.atlas)
+		var shown := Vector2(head.size.y * box.x / box.y, head.size.y) * 1.3
+		_face.region = Rect2(head.get_center() - shown / 2.0, shown)
+		_portrait_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not _portrait_box.draw.is_connected(_draw_portrait):
+		_portrait_box.draw.connect(_draw_portrait)
+	_portrait_box.queue_redraw()
+
+
+## The portrait's window, in card coordinates.
+func window_points() -> PackedVector2Array:
+	var lean := (WINDOW_BOTTOM - WINDOW_TOP) * SLANT / (size.y - 1.0)
+	return PackedVector2Array([Vector2(WINDOW_LEFT + lean, WINDOW_TOP),
+		Vector2(WINDOW_LEFT + WINDOW_WIDTH + lean, WINDOW_TOP),
+		Vector2(WINDOW_LEFT + WINDOW_WIDTH, WINDOW_BOTTOM), Vector2(WINDOW_LEFT, WINDOW_BOTTOM)])
+
+
+## Draws the window on the Portrait node (so the %, the tag and the badges go on top of it): the
+## player color, the face cropped to the window's shape, a bright border.
+func _draw_portrait() -> void:
+	var window := PackedVector2Array()
+	for point in window_points():
+		window.append(point - _portrait_box.position)
+	var left := window[3].x
+	var box := Vector2(window[1].x - left, window[2].y - window[0].y)
+	var top := player_color.lightened(0.15)
+	var bottom := player_color.darkened(0.55)
+	_portrait_box.draw_polygon(window, PackedColorArray([top, top, bottom, bottom]))
+	var uvs := PackedVector2Array()
+	var tex_size := _face.atlas.get_size()
+	for point in window:
+		var at := Vector2(point.x - left, point.y - window[0].y) / box
+		uvs.append((_face.region.position + at * _face.region.size) / tex_size)
+	_portrait_box.draw_polygon(window, PackedColorArray([Color.WHITE]), uvs, _face.atlas)
+	var edge := window.duplicate()
+	edge.append(edge[0])
+	_portrait_box.draw_polyline(edge, DARK, 3.0)
+	_portrait_box.draw_polyline(edge, player_color.lightened(0.5), 1.0)
+
+
+## The card's body: glowing in the player color on the left, dark on the right, a bright top edge.
+func _draw() -> void:
+	var body := PackedVector2Array([Vector2(SLANT, 1), Vector2(size.x, 1),
+		Vector2(size.x - SLANT, size.y), Vector2(0, size.y)])
+	for i in 2:
+		var glow := _grown(body, 1.5 + i * 1.5)
+		glow.append(glow[0])
+		draw_polyline(glow, Color(player_color, 0.35 - i * 0.15), 2.0)
+	draw_colored_polygon(body, Color(DARK, 0.9))
+	# The player color, fading out to the right.
+	var bright := player_color.lightened(0.1)
+	var clear := Color(player_color.darkened(0.35), 0.15)
+	var split := size.x - 6.0
+	draw_polygon(PackedVector2Array([body[0], Vector2(split + SLANT, 1), Vector2(split, size.y),
+		body[3]]), PackedColorArray([bright, clear, clear, Color(bright.darkened(0.3))]))
+	# A light stripe behind the portrait, and the bright top edge.
+	draw_colored_polygon(PackedVector2Array([Vector2(27 + SLANT, 1), Vector2(31 + SLANT, 1),
+		Vector2(31, size.y), Vector2(27, size.y)]), Color(1, 1, 1, 0.18))
+	# Thin slanted streaks across the color.
+	for x in [40.0, 46.0, 50.0]:
+		draw_line(Vector2(x + SLANT, 2), Vector2(x, size.y - 1), Color(1, 1, 1, 0.07), 2.0)
+	draw_line(Vector2(SLANT, 1.5), Vector2(size.x, 1.5), player_color.lightened(0.55), 1.0)
+	var edge := body.duplicate()
+	edge.append(edge[0])
+	draw_polyline(edge, DARK, 1.0)
+
+
+static func _grown(points: PackedVector2Array, by: float) -> PackedVector2Array:
+	return PackedVector2Array([points[0] + Vector2(-by, -by), points[1] + Vector2(by, -by),
+		points[2] + Vector2(by, by), points[3] + Vector2(-by, by)])
 
 
 ## Reads the fighter's % and stocks into the card.
@@ -150,7 +243,7 @@ func get_stock_icon() -> Texture2D:
 
 
 func get_portrait() -> AtlasTexture:
-	return _head.texture as AtlasTexture
+	return _face
 
 
 func _process(_delta: float) -> void:

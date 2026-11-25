@@ -131,19 +131,19 @@ func test_fourteen_tiles_unlocked_the_last_locked() -> void:
 	assert_true(tiles[14].locked, "slot 15 is empty")
 
 
-func test_tiles_are_a_5_by_3_grid() -> void:
+func test_cards_are_two_centered_rows_of_8_and_7() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var tiles := screen.get_tiles()
-	assert_eq(tiles[0].get_global_rect(), Rect2(122, 40, 44, 44))
-	assert_eq(tiles[4].get_global_rect().position, Vector2(314, 40), "row 1 ends at x 358")
-	assert_eq(tiles[5].get_global_rect().position, Vector2(122, 88))
-	assert_eq(tiles[14].get_global_rect(), Rect2(314, 136, 44, 44), "the grid ends at y 180")
+	assert_eq(tiles[0].get_global_rect(), Rect2(17, 184, 54, 40))
+	assert_eq(tiles[7].get_global_rect().position, Vector2(409, 184), "row 1 ends at x 463")
+	assert_eq(tiles[8].get_global_rect().position, Vector2(45, 227), "row 2 sits half a card in")
+	assert_eq(tiles[14].get_global_rect(), Rect2(381, 227, 54, 40), "the cards end at y 267")
 
 
 func test_a_player_panel_on_each_side_of_the_grid() -> void:
 	var screen: CharacterSelect = await _character_select()
-	assert_eq(screen.get_panel(0).get_global_rect(), Rect2(6, 40, 110, 160))
-	assert_eq(screen.get_panel(1).get_global_rect(), Rect2(364, 40, 110, 160))
+	assert_eq(screen.get_panel(0).get_global_rect(), Rect2(0, 28, 240, 152))
+	assert_eq(screen.get_panel(1).get_global_rect(), Rect2(240, 28, 240, 152))
 	assert_eq(screen.get_panel(0).get_tag_text(), "P1")
 	assert_eq(screen.get_panel(1).get_tag_text(), "CPU")
 	assert_eq(screen.get_panel(0).get_preview().facing, 1, "P1 faces the grid (right)")
@@ -158,24 +158,23 @@ func _neighbor(tile: Control, side: Side) -> Control:
 func test_left_and_right_wrap_within_each_row() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var tiles := screen.get_tiles()
-	assert_eq(_neighbor(tiles[0], SIDE_LEFT), tiles[4], "row 1: left of the first is the last")
-	assert_eq(_neighbor(tiles[4], SIDE_RIGHT), tiles[0], "row 1: right of the last is the first")
-	assert_eq(_neighbor(tiles[5], SIDE_LEFT), tiles[9], "row 2 wraps within row 2")
-	assert_eq(_neighbor(tiles[9], SIDE_RIGHT), tiles[5])
-	assert_eq(_neighbor(tiles[10], SIDE_LEFT), tiles[14], "row 3 too")
+	assert_eq(_neighbor(tiles[0], SIDE_LEFT), tiles[7], "row 1: left of the first is the last")
+	assert_eq(_neighbor(tiles[7], SIDE_RIGHT), tiles[0], "row 1: right of the last is the first")
+	assert_eq(_neighbor(tiles[8], SIDE_LEFT), tiles[14], "row 2 wraps within row 2")
+	assert_eq(_neighbor(tiles[14], SIDE_RIGHT), tiles[8])
 	assert_eq(_neighbor(tiles[2], SIDE_LEFT), tiles[1], "the middle moves normally")
 	assert_eq(_neighbor(tiles[2], SIDE_RIGHT), tiles[3])
 
 
-func test_up_and_down_wrap_within_each_column() -> void:
+func test_up_and_down_go_to_the_other_rows_nearest_card() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var tiles := screen.get_tiles()
-	assert_eq(_neighbor(tiles[0], SIDE_TOP), tiles[10], "up from the top goes to the bottom")
-	assert_eq(_neighbor(tiles[10], SIDE_BOTTOM), tiles[0], "down from the bottom goes to the top")
-	assert_eq(_neighbor(tiles[3], SIDE_TOP), tiles[13])
-	assert_eq(_neighbor(tiles[14], SIDE_BOTTOM), tiles[4])
-	assert_eq(_neighbor(tiles[7], SIDE_TOP), tiles[2], "the middle moves normally")
-	assert_eq(_neighbor(tiles[7], SIDE_BOTTOM), tiles[12])
+	assert_eq(_neighbor(tiles[0], SIDE_TOP), tiles[8], "up from the top row wraps to the bottom row")
+	assert_eq(_neighbor(tiles[0], SIDE_BOTTOM), tiles[8])
+	assert_eq(_neighbor(tiles[8], SIDE_TOP), tiles[0], "a tie goes to the left one")
+	assert_eq(_neighbor(tiles[8], SIDE_BOTTOM), tiles[0])
+	assert_eq(_neighbor(tiles[7], SIDE_BOTTOM), tiles[14], "the last card goes to the last card")
+	assert_eq(_neighbor(tiles[14], SIDE_TOP), tiles[6])
 
 
 func test_hovering_a_tile_highlights_it() -> void:
@@ -221,13 +220,10 @@ func test_a_long_name_shrinks_to_fit_its_panel() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var panel := screen.get_panel(0)
 	var usual := panel.get_name_size()
-	screen.get_tiles()[11].grab_focus()
-	var label := panel.find_children("*", "Label", false, false)[1] as Label
-	assert_eq(label.text, "Sjippepigen")
-	var shown := label.text.to_upper() if label.uppercase else label.text
-	var width := label.get_theme_font("font").get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1,
-		label.get_theme_font_size("font_size")).x
-	assert_lte(width, PlayerPanel.SIZE.x - 2 * PlayerPanel.NAME_MARGIN)
+	screen.get_tiles()[4].grab_focus()
+	assert_eq(panel.get_name_text(), "Michael Bech")
+	assert_lt(panel.get_name_size(), usual, "a long name gets smaller")
+	assert_gte(panel.get_name_size(), PlayerPanel.MIN_NAME_SIZE)
 	screen.get_tiles()[0].grab_focus()
 	assert_eq(panel.get_name_size(), usual, "a short name keeps the usual size")
 
@@ -258,7 +254,7 @@ func test_highlighting_a_slot_shows_its_name() -> void:
 	screen.get_tiles()[3].grab_focus()
 	assert_eq(screen.get_name_text(), "Nina")
 	assert_true(screen.get_tiles()[3].is_highlighted(), "the border moved")
-	assert_eq(screen.get_node("Tag").position, Vector2(122 + 3 * 48, 40), "the P1 badge moved too")
+	assert_eq(screen.get_node("Tag").position, screen.tag_position(3), "the P1 badge moved too")
 	assert_false(screen.get_tiles()[0].is_highlighted())
 
 
@@ -282,11 +278,12 @@ func test_tiles_show_the_portraits_faces() -> void:
 	var screen: CharacterSelect = await _character_select()
 	for i in range(0, 14):
 		var tile := screen.get_tiles()[i]
-		var face := tile.get_picture() as AtlasTexture
-		assert_eq(face.atlas, Game.roster().character_in_slot(i).portrait, "slot %d" % (i + 1))
-		assert_eq(face.region, Rect2(0, 6, 221, 221), "slot %d: the face" % (i + 1))
+		var portrait := Game.roster().character_in_slot(i).portrait
+		assert_eq(tile.get_picture(), CharacterSelect.portrait_cutout(portrait), "slot %d" % (i + 1))
+		assert_eq((tile as SlantedTile).region, Rect2(0, CharacterSelect.CARD_FACE_TOP, 221,
+			221.0 * CharacterSelect.TILE.y / CharacterSelect.TILE.x), "slot %d: the face" % (i + 1))
 		assert_eq(tile.get_picture_filter(), CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
-		assert_eq(tile.get_picture_size(), Vector2(40, 40))
+		assert_eq(tile.get_picture_size(), CharacterSelect.TILE)
 
 
 ## Silhouette portraits are off for now, but every portrait must still make a clean one.
@@ -361,20 +358,13 @@ func test_an_unlocked_character_without_a_portrait_shows_the_fighter_head() -> v
 	assert_eq(tile.get_picture_filter(), CanvasItem.TEXTURE_FILTER_NEAREST)
 
 
-func test_a_locked_slot_without_a_portrait_is_a_silhouette() -> void:
+func test_a_locked_slot_without_a_portrait_is_an_empty_card() -> void:
 	var character := CharacterData.new()
 	character.id = "mystery"
 	var tile := CharacterSelect.make_tile(character)
 	add_child_autofree(tile)
 	assert_true(tile.locked)
-	assert_eq(tile.get_child_count(), 3, "just the square, the picture and the border: no ?")
-	var image := tile.get_picture().get_image()
-	var colors := {}
-	for y in image.get_height():
-		for x in image.get_width():
-			if image.get_pixel(x, y).a > 0.0:
-				colors[image.get_pixel(x, y).to_html()] = true
-	assert_eq(colors.keys().size(), 1, "one flat color")
+	assert_null(tile.get_picture(), "no picture: the card draws a ?")
 
 
 func test_choosing_locks_in_without_leaving() -> void:
@@ -513,8 +503,8 @@ func test_a_thumbnail_per_stage_in_order() -> void:
 	assert_eq(tiles.size(), 6)
 	for i in 6:
 		assert_eq(tiles[i].stage_id, StageData.ALL_IDS[i])
-	assert_eq(tiles[0].get_global_rect(), Rect2(28, 190, 64, 36))
-	assert_eq(tiles[5].get_global_rect().position, Vector2(388, 190))
+	assert_eq(tiles[0].get_global_rect(), Rect2(33, 206, 64, 36))
+	assert_eq(tiles[5].get_global_rect().position, Vector2(383, 206))
 	assert_true(tiles[0].has_focus())
 
 
@@ -588,7 +578,7 @@ func test_title_uses_the_brush_font_when_present() -> void:
 	var font := title.get_theme_font("font")
 	assert_eq(font.resource_path, InkFont.PATH)
 	assert_eq(title.get_theme_font_size("font_size"), 24)
-	assert_eq(title.position.y, 4.0)
+	assert_eq(title.position.y, CharacterSelect.TITLE_TOP)
 	assert_eq(title.text, "CHOOSE YOUR FIGHTER")
 
 
@@ -601,7 +591,7 @@ func test_stage_title_uses_the_brush_font_when_present() -> void:
 		return
 	assert_eq(title.get_theme_font("font").resource_path, InkFont.PATH)
 	assert_eq(title.get_theme_font_size("font_size"), 24)
-	assert_eq(title.position.y, 2.0)
+	assert_eq(title.position.y, StageSelect.TITLE_TOP)
 
 
 func test_every_label_switches_to_the_ink_font_when_present() -> void:

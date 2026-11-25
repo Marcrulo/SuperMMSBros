@@ -81,52 +81,64 @@ chooses it (as Enter does). The pause menu's choices and buttons work with the m
 
 ## Character select
 
-Two players' worth of room: the grid of tiles in the middle, a **player panel** on each side with
-that player's fighter, big and animated. You pick a character (it locks in), then confirm with
-**Ready** to move on.
+A fighting-game select screen: big **player panels** with each player's character across the top
+half, a fiery background behind a chain-link fence, and two rows of slanted **character cards**
+below. You pick a character (it locks in), then confirm with **Ready** to move on.
 
-Screen layout (480×270, background `#1a1c2c`):
+Screen layout (480×270):
 
-- **Title** "CHOOSE YOUR FIGHTER", centered, `#f4f4f4`: in the **Ink Yugo** brush font at 24 px
-  (top at y 4) when `assets/fonts/ink_yugo.otf` is present; otherwise the pixel font at 16 px (top
-  at y 14).
-- **Grid:** 5 columns × 3 rows of 44×44 tiles, 4 px apart, centered (x 122…358), top at y 40
-  (bottom at y 180). A tile's picture fills its inside, 40×40 (2 px border).
-  - A character with a **portrait** shows its face: the square (0, 6), 221×221 (a square as wide
-    as the portrait, starting 6/221 of its width from the top), drawn into the picture with
-    linear filtering and mipmaps (the portraits are imported with mipmaps).
-  - **Silhouette portraits (off for now):** with `CharacterSelect.SILHOUETTE_PORTRAITS` on, every
-    portrait tile, locked or not, shows the face as a silhouette instead (for when characters are
-    unlocked over time). The silhouette is made from the face square when the screen opens (once
-    per portrait, then remembered): the background is flood-filled in from the square's top, left
-    and right edges (pixels within 40/255 RGB distance of the background color, the average of
-    its top-left 8×8 corner), cleaned up with a 3×3 majority pass so stray specks and thin leaks
-    disappear, and becomes transparent; everything else, the person, becomes flat `#29366f`. It's
-    drawn the same way as the face, with its own mipmaps.
+- **Background** (`ui/select_background.gdshader`, worked out per game pixel): a red-orange fire
+  glow, slowly turning rays, a chain-link fence, drifting embers and a vignette, in the Sweetie-16
+  colors (plum `#5d275d`, red `#b13e53`, orange `#ef7d57`, gold `#ffcd75`). A dark **title band**
+  runs across the top (to y 27, with a hot line along its bottom), and the screen darkens below
+  y 178 behind the cards.
+- **Title** "CHOOSE YOUR FIGHTER", centered, gold `#ffcd75` with a 6 px `#b13e53` outline and a
+  shadow: in the **Ink Yugo** brush font at 24 px (top at y 0) when `assets/fonts/ink_yugo.otf` is
+  present; otherwise the pixel font.
+- **Cut-out portraits:** the portraits' dark background is removed ahead of time by
+  `tools/portrait_cutouts.py` (flood fill + OpenCV GrabCut + the dark outline, the biggest piece
+  kept, holes filled; a hand hint per portrait where both fail), into
+  `assets/fighters/portraits/cutouts/slot_NN.png` (imported with mipmaps). A portrait without a
+  cut-out file gets one made by the game's own flood fill when the screen opens.
+- **Cards** (`SlantedTile`): 54×40 parallelograms leaning right (top edge 8 px right of the
+  bottom), 56 px apart, in two rows, each centered: 8 cards at y 184, 7 at y 227 (half a card in).
+  - A card has an orange-to-plum gradient and a dark edge, dimmed while not highlighted.
+  - A character with a **portrait** shows its cut-out across the card's width, from 50 portrait px
+    down (the face centered), cropped to the card's shape, linear filtering with mipmaps.
   - An **unlocked** character without a portrait shows its own fighter head (the cut used by the
-    player cards, 20×20) stretched to the picture, nearest-neighbor, on a `#333c57` square.
-  - A **locked** slot without a portrait shows the default character's head as a flat silhouette
-    in `#29366f`.
+    player cards), nearest-neighbor.
+  - A **locked** slot without a portrait is an empty card (blue-grey) with a big gold "?".
     Any locked slot can be highlighted but not chosen.
-  - The highlighted tile has a 2 px border in the P1 color `#b13e53` and a small "P1" badge on its
-    top-left corner (`#f4f4f4` pixel-font text on the P1 color).
-- No hint text on either select screen (no "move with…/choose with…" line).
-- **Player panels:** P1's on the left (x 6…116), P2's on the right (x 364…474), y 40…200, a
-  `#333c57` square with a 2 px border in the player's color (P1 `#b13e53`, P2 `#3b5dc9`).
-  - At the top a **tag** in the player's color: "P1", and "CPU" for P2.
-  - The **fighter**, drawn from its sprite strips, big: 2 game px per sprite pixel (a 64 px frame
-    is 128 px tall; in the default 1440×810 window every sprite pixel is exactly 6 screen pixels,
-    so the pixel art stays even), nearest-neighbor, clipped to the panel, feet at the panel's bottom center less 30 px (y 170), facing the
-    grid: P1 faces right, P2 left (with its own facing-left strips where it has them, as in the
-    match). It plays its **idle** loop.
-  - Below the fighter, its **name** (`display_name`), 16 px, centered on the panel; a name too
-    wide for the panel (less 3 px each side) gets the biggest smaller size that fits.
-  - **P1's panel** shows the highlighted character as the highlight moves (nothing for an empty
-    slot, named "Coming soon": no "?", the brush font can't draw it).
-  - **P2's panel** shows a flat `#29366f` silhouette of the default character idling, unnamed, until
-    P1 locks in.
-- **Ready banner:** below the grid (x 122…358, y 186…206), "READY TO FIGHT" on the P1 color,
-  shown only once P1 has locked in.
+  - The highlighted card glows, gets a white border and an inner line in the P1 color `#b13e53`,
+    and a small slanted "P1" badge sits on its top-left corner.
+  - **Arrows:** left and right wrap within a row; up and down both go to the nearest card in the
+    other row (a tie goes to the left one).
+  - **Silhouette portraits (off for now):** with `CharacterSelect.SILHOUETTE_PORTRAITS` on, every
+    portrait card shows the person as a flat `#29366f` silhouette instead (for when characters are
+    unlocked over time), made from the cut-out.
+- No hint text on either select screen.
+- **Player panels:** P1's on the left (x 0…240), P2's on the right (x 240…480), y 28…180, P2's
+  mirrored. Each has:
+  - a slanted **stripe** in the player's color (P1 `#b13e53`, P2 `#3b5dc9`) behind the portrait,
+    fading down, and a soft glow on the floor under the fighter;
+  - the character's big **cut-out portrait** (scale 0.66) at the panel's outer side, with a glowing
+    **rim** in the player's color (`ui/splash_art.gdshader`), its bottom and lower sides fading
+    out; it **slides in** from the outer edge (9 ticks) when the character changes;
+  - the **fighter**, drawn from its sprite strips at 2 game px per sprite pixel, nearest-neighbor,
+    feet at (176, 146) (mirrored for P2), facing the middle; it plays its **idle** loop;
+  - the **name** (`display_name`, shown in capitals) in the brush font, gold with a dark outline,
+    30 px, tilted, above the portrait (centered at (98, 27), mirrored for P2); a name wider than
+    150 px gets the biggest smaller size that fits (down to 12);
+  - a slanted **tag** in the player's color: "P1" on P1's panel; P2's "CPU" badge appears when P2
+    is revealed.
+  - **P1's panel** shows the highlighted character as the highlight moves (an empty slot: nothing,
+    named "Coming soon").
+  - **P2's panel** shows a flat silhouette of the default character idling and a big "?" for a
+    portrait, unnamed, until P2 is revealed.
+- **VS** in the middle between the panels (centered at (240, 92)), big and tilted, in Permanent
+  Marker.
+- **Ready banner:** a full-width slanted bar (y 190…218) "READY TO FIGHT" on orange with a gold
+  edge, sliding in (8 ticks) once P1 has locked in.
 
 ### Choosing and locking in
 
@@ -135,7 +147,7 @@ Screen layout (480×270, background `#1a1c2c`):
 2. **Choosing** an unlocked slot (Enter / J / Space, or clicking it) **locks it in**: it sets
    `Game.character_id`, gives P2 a random other character (`Game.pick_p2_character()`), and
    - P1's fighter does its **signature move** (below), then goes back to idle; its panel
-     **flashes** (border and tag in `#f4f4f4` for 12 ticks);
+     **flashes** (portrait and tag white for 12 ticks);
    - the **announcer** says its name (below);
    - P2's panel reveals P2's character when P1's announcement has finished (its length in ticks,
      plus 10), with the same pose, flash and announcement of its name.
@@ -175,13 +187,23 @@ signature move is in its spec (`docs/specs/characters/<name>.md`, "On the charac
 
 ## Stage select
 
-- **Title** "CHOOSE YOUR STAGE", centered, `#f4f4f4`: in Ink Yugo at 24 px (top at y 2) when the
-  font is present; otherwise the pixel font at 16 px (top at y 10).
-- **Preview** of the highlighted stage: its background at 240×135 (scaled down), centered, top at
-  y 32, with a 1 px `#f4f4f4` border.
-- **Name** of the highlighted stage (`display_name`), 8 px, centered, top at y 174.
-- **Thumbnails:** one per stage, in the order `mms`, `fc`, `slot_sunset`, `cafe_station`,
-  `lindevej`, `cafe_slotsbio`, each 64×36, 8 px apart, centered (x 28…452), top at y 190. The highlighted one has a 2 px `#b13e53` border.
+The same fiery background as the character select (glow centered at (240, 115), darker below
+y 200).
+
+- **Title** "CHOOSE YOUR STAGE", styled as on the character select (top at y 0).
+- **Preview** of the highlighted stage (`StagePreview`): a slanted frame (296×150 at (92, 40), top
+  edge 24 px right of the bottom) showing the middle band of the stage's background, with an
+  orange glow and a gold border. A newly highlighted stage slides in from the right and fades up
+  (8 ticks); choosing one flashes it white (14 ticks).
+- **Name** of the highlighted stage (`display_name`), in capitals in the brush font, gold with a
+  dark outline, 26 px, slightly tilted, over the top of the preview (centered at (244, 42)),
+  shrinking to fit 300 px.
+- **Fighters:** P1's and P2's cut-out portraits (with rims in their colors) on each side of the
+  preview, with small borderless "P1" / "CPU" badges.
+- **Thumbnails:** slanted cards (`SlantedTile`, 64×36) one per stage, in the order `mms`, `fc`,
+  `slot_sunset`, `cafe_station`, `lindevej`, `cafe_slotsbio`, 70 px apart, centered (x 33…447),
+  top at y 206. The highlighted one glows like a character card.
+- **Banner:** choosing a stage slides in a full-width "GET READY" bar (y 104…132, 8 ticks).
 - The first stage is highlighted when the screen opens (or the last chosen one). Choosing sets
   `Game.stage_id`, and the **announcer** says the stage's name at once (below); the screen stays
   until the name has been said (its length in ticks, plus 10), then the match starts. A stage

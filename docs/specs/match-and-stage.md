@@ -184,17 +184,22 @@ side, 44 px apart (the last one knocked out nearest the light).
 
 - **Player cards:** one 96×30 card per fighter along the bottom of the screen, 6 px from the
   bottom edge, P1 left of center and P2 right, 16 px apart. Each card shows:
-  - a dark panel (`#1a1c2c`, slightly see-through) with a 1 px border in the **player color**
-    (P1 `#b13e53` red, P2 `#3b5dc9` blue);
-  - the **portrait**: the fighter's head, cut from the first `idle` drawing (frame pixels x 14–33,
-    y 16–35; in a 64 px strip x 23–42, y 20–39) in that player's shirt colors, on a 22×22 square in a darker shade of the player color;
-  - the **name** (`P1`, `P2`; the CPU's card will say `CPU`) at the font's native 8 px, in a light
-    shade of the player color;
-  - the **damage %** at 16 px (2× the font), as a whole number (`42%`), tinting from `#f4f4f4`
-    white at 0 % toward `#f0524f` red at 150 % and above. A hit makes the number jump 2 px up for
-    6 frames.
+  - a **slanted body**: a parallelogram (top edge 7 px right of the bottom) from y 1 to 30, dark
+    `#1a1c2c`, slightly see-through, washed in the **player color** (P1 `#b13e53` red, P2
+    `#3b5dc9` blue) fading out to the right, with faint slanted streaks, a bright top edge, a dark
+    outline and a soft glow in the player color around it;
+  - the **portrait** in a slanted **window** leaning like the card (x −1…27 at its bottom, y −10…29,
+    so it sticks out above the card): the character's cut-out portrait (the one the select screens
+    use) across its full width from the top, on a gradient in the player color, with a dark and a
+    light border. A character without a portrait shows its fighter head (from the first `idle`
+    drawing: frame pixels x 14–33, y 16–35; in a 64 px strip x 23–42, y 20–39), nearest-neighbor;
+  - the **tag** (`P1`, `P2`) at 8 px on a small slanted badge in the player color, over the
+    portrait's bottom-left corner;
+  - the **damage %** in Permanent Marker, 19 px, with a 5 px dark outline, right of the portrait,
+    as a whole number (`42%`), tinting from `#f4f4f4` white at 0 % toward `#f0524f` red at 150 %
+    and above. A hit makes the number jump 2 px up for 6 frames.
   - one **stock icon** (8×8, the fighter's head in its player colors) per remaining stock, in a
-    row on the name's line, starting at x 60 of the card, 10 px apart.
+    row above the card, starting at (40, −10), 10 px apart.
   - for a fighter with **stances** (Gitte): a 9×9 badge on the portrait's bottom-right corner
     (dark `#1a1c2c` square, 1 px border in the player color) with her current stance's sign drawn
     in lines in the stance's color ([Gitte](characters/gitte.md#stance-colors): `+` red, `−` blue,

@@ -56,11 +56,12 @@ func test_card_shows_the_fighters_percent() -> void:
 	assert_eq(_hud.cards[0].get_percent_text(), "0%")
 
 
-func test_portrait_is_the_head_in_the_player_colors() -> void:
+func test_portrait_is_the_characters_cut_out_portrait() -> void:
 	var portrait := _hud.cards[1].get_portrait()
-	assert_eq(portrait.region, PlayerCard.head_region_of(portrait.atlas))
-	assert_eq(portrait.atlas, FighterVisuals.textures_for(_match.get_fighter(1).character_id)["idle"],
-			"P2's own strip")
+	var character := Game.roster().find(_match.get_fighter(1).character_id)
+	assert_eq(portrait.atlas, CharacterSelect.portrait_cutout(character.portrait), "P2's own")
+	assert_eq(portrait.region.position, Vector2.ZERO, "from the top of the picture, all across")
+	assert_eq(portrait.region.size.x, float(portrait.atlas.get_width()))
 
 
 func test_head_region_per_frame_size() -> void:
