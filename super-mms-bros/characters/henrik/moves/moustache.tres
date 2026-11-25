@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MoustacheData" format=3]
+
+[ext_resource type="Script" path="res://characters/henrik/moustache_data.gd" id="1_moustache"]
+[ext_resource type="Resource" path="res://characters/henrik/moves/moustache_hit.tres" id="2_hit"]
+
+[resource]
+script = ExtResource("1_moustache")
+strand_starts = PackedVector2Array(1, -22, 5, -22)
+wave_amplitude = 2.5
+wave_length = 20.0
+strand_width = 1.0
+outline_width = 3.0
+hair_every = 4.0
+hair_length = 2.0
+hair = Color(0.501961, 0.376471, 0.219608, 1)
+hair_light = Color(0.643137, 0.501961, 0.313725, 1)
+length = 140.0
+swing_degrees = 60.0
+swing_frames = 30
+ledge_range = 100.0
+pull_frames = 12
+grab_range = 100.0
+reel_frames = 12
+reel_to = Vector2(16, 0)
+grab_hit = ExtResource("2_hit")
+pop_speed = 260.0
+swing = false
+miss_frames = 18

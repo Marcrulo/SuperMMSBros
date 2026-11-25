@@ -46,7 +46,8 @@ func test_henrik_has_his_own_moves() -> void:
 	for name in ["down_tilt", "up_tilt", "neutral_air", "forward_air", "back_air", "up_air",
 			"down_air"]:
 		assert_ne(moves.get(name), _default_moves().get(name), name + " is swung with the guitar")
-	for name in ["down_special_dive", "side_special", "up_special"]:
+	assert_ne(moves.up_special, _default_moves().up_special, "up_special is his moustache lasso")
+	for name in ["down_special_dive", "side_special"]:
 		assert_eq(moves.get(name), _default_moves().get(name), name + " is the default")
 
 

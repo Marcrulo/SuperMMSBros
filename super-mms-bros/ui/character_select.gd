@@ -40,7 +40,9 @@ var _tiles: Array[SelectTile] = []
 ## Off until the screen has opened, so the first highlight makes no sound.
 var _sounds_on := false
 var _panels: Array[PlayerPanel] = []
-var _ready_banner := Button.new()
+## Made in _ready() (not here): skipping the menus leaves _ready() early, and a button made but
+## never added to the tree would leak at exit.
+var _ready_banner: Button
 ## The slot P1 has locked in (-1 = none yet).
 var _locked_slot := -1
 ## Ticks until P2's character is revealed (0 = not waiting).
@@ -255,6 +257,7 @@ static func reveal_delay(character_id: String) -> int:
 
 ## A bar in the P1 color with the Ready text; clicking it is Ready.
 func _make_ready_banner() -> void:
+	_ready_banner = Button.new()
 	var bar := StyleBoxFlat.new()
 	bar.bg_color = PANEL_COLORS[0]
 	for state in ["normal", "hover", "pressed", "focus", "hover_pressed"]:

@@ -5,8 +5,8 @@ and the [art guide](../art-guide.md).
 
 ## Nina — existentialism
 
-Nina's neutral special, side special and down special are her own; everything else is the
-default move set.
+Nina's specials are all her own (neutral, side, up and down); everything else is the default
+move set.
 
 **Neutral special — painting smash** (`neutral_special.tres` with `ability` → `PaintingData`):
 the charged overhead swing of [Henrik's guitar](henrik.md#henrik--guitar), with a framed painting
@@ -74,6 +74,32 @@ hands, one after the other, each flying straight ahead.
 Files: `characters/nina/moves/` (`moveset.tres`, `side_special.tres`, `letters.tres`);
 `characters/nina/letter_data.gd`, `letter_ability.gd`, `letter.gd`.
 
+## Up special — baby launch
+
+**Up special — baby launch** (`up_special.tres` with `ability` → `BabyData`): she shoots a baby
+out under her, and the push sends her up. Her recovery, and a hit on anyone below her.
+
+- **The launch is the default jump boost's** ([moves](../moves.md#up-special--jump-boost)): 4
+  frames of startup on the ground or in the air, launched on frame 5 (−360 px/s up,
+  `move_x × 80` sideways), air steering (top speed 80), `HELPLESS` once she stops rising, once
+  per stay in the air. **Her body has no hitbox** (`active` 0): the baby does the hitting.
+- **The baby** (a `Baby` entity) appears on the launch frame at `hitbox_center` (0, 6) below her
+  feet (scaled with her size) and flies straight down: it starts at `projectile_speed` 240 px/s
+  and speeds up with `gravity` (900 px/s², `BabyData`). It doesn't steer or follow her.
+- **Its hit:** hitbox 12×12 (`hitbox_size`), damage 8, base 120, growth 0.7, angle −40° (down
+  and away), AWAY from the baby's center. It hits once and is gone on a hit or a shield.
+- **On the floor** (main or pass-through, like Magnus's tears): it stops there and lies crying
+  for `cry_ticks` (30), fading over the last 12, then is gone. A lying baby can't hit anyone.
+  Also gone at the blast zone, or after `projectile_lifetime` (120) ticks in the air.
+- Removed when Nina is KO'd. Any number can be out (one per up special, so one per stay in the
+  air in practice).
+- **Data:** `BabyData`: `gravity`, `cry_ticks`. The baby's size, hit, start point and speed are
+  the move's own `hitbox_size`, `damage`, `base_knockback`, `knockback_growth`, `angle_deg`,
+  `direction`, `hitbox_center`, `projectile_speed`, `projectile_lifetime`.
+
+Files: `characters/nina/moves/up_special.tres`, `baby.tres`; `characters/nina/baby_data.gd`,
+`baby_ability.gd`, `baby.gd`.
+
 ## Down special — lullaby
 
 **Down special — lullaby** (`down_special.tres` with `ability` → `SongData`; phase `song`): she
@@ -126,6 +152,11 @@ Her own sounds ([character sounds](../sound.md#character-sounds)), in `character
   (arms thrust out front) for the whole volley, 3 for the recovery.
 - **The letters** are drawn by the game, not a sprite: the letter in white with a dark outline,
   about 10 px tall, in the engine's fallback font, centered on the hitbox. The letter never turns.
+- **The baby** (drawn by the game, over the fighters): about 10×8 game px, a round pink head
+  (closed eyes, a tuft of brown hair) and a pale blue swaddling blanket, dark outline. Falling,
+  it's upright with its arms (two pink dots) up out of the blanket; on the floor it lies on its
+  back, mouth open in a cry, two light-blue tears blinking at the eyes, and fades out.
+- **Pose:** the default up special pose for now.
 - **Singing:** her down special strip (5 drawings): 0 a breath in (hands rising to her chest,
   eyes open) for the startup, then 1, 2, 3 swaying back, upright, forward (hands clasped at her
   chest, head up, eyes shut, mouth a round "O"), shown 1, 2, 3, 2, … 10 ticks each for the active
