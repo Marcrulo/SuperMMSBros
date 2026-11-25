@@ -48,9 +48,23 @@ blasts whoever stands next to them away to the side on every beat.
   above). His own `down_special.tres`: startup 12, active 0, recovery 1 (never reached: the jam
   starts on frame 12), `dive_speed` 360 (the air dive's).
 
+**Up special — moustache lasso** (`up_special.tres` with `ability` → `MoustacheData`,
+`moustache.tres`): exactly [Sjippepigen's lasso](sjippepigen.md#sjippepigen--jump-ropes), with
+his moustache as the rope. The same move (6 / 0 / 0) and the same numbers: on frame 6 a free
+**ledge** in reach (`ledge_range` 100) → pulled to it over 12 ticks and hangs; else the nearest
+**opponent** that can be hit, within 100 px (`grab_range`) and not behind him → held and reeled in
+over 12 ticks to 16 px in front of his feet, then hit (`moustache_hit.tres`: damage 7, base 160,
+growth 1.0, angle 45°, forward), and he pops up at 260 px/s, `HELPLESS` once he stops rising;
+else **a miss**: the moustache shoots out toward 100 px at 45° up and forward and back over 18
+ticks while he falls. `MoustacheData` is a `VineData` (`length` 140, `swing_degrees` 60,
+`swing_frames` 30, `pull_frames` 12, `reel_frames` 12, `reel_to` (16, 0), `pop_speed` 260, `swing`
+false, `miss_frames` 18) plus the look below; `MoustacheAbility` is the `VineAbility` drawn as his
+moustache.
+
 Files: `characters/henrik/moves/` (`moveset.tres` + `jab.tres`, `side_tilt.tres`,
-`neutral_special.tres`, `down_special.tres`, `speakers.tres`, `speaker_blast.tres`);
-`characters/henrik/speaker_data.gd`, `speaker_ability.gd`, `speaker.gd`.
+`neutral_special.tres`, `down_special.tres`, `speakers.tres`, `speaker_blast.tres`,
+`up_special.tres`, `moustache.tres`, `moustache_hit.tres`); `characters/henrik/speaker_data.gd`,
+`speaker_ability.gd`, `speaker.gd`, `moustache_data.gd`, `moustache_ability.gd`.
 
 ### Sounds
 
@@ -75,6 +89,20 @@ played as the `speaker_jam` phase starts). The beats keep the `burst` sound.
   3 the beat — a big downstroke, leaning back, head up;
   4 lowering it (the end). In the game: drawing 0 for the startup; in the jam drawing 3 while a
   blast is out, otherwise 1 and 2 swapping every 4 ticks; drawing 4 for `end_frames`.
+
+### Henrik's moustache lasso
+
+The game draws it (no own drawings: the default `up_special` pose, its last drawing, arms up, as
+for the vine). **Two strands**, one from each corner of his moustache — (1, −22) and (5, −22)
+from his feet, facing right (`strand_starts`; on his face's moustache row, ¾ of frame px) — run
+out to the same tip (where the vine would end: the ledge corner, the caught fighter's middle, or
+the miss's reach) and twist round each other on the way: each is pushed sideways by
+`wave_amplitude` 2.5 px × sin(2π × distance / `wave_length` 20 px) × sin(π × how far along),
+the two in opposite phase, so they cross every 10 px and meet at both ends. Each strand is a 1 px
+line (`strand_width`) in his beard's brown (`hair` (128, 96, 56)) over a 3 px dark outline
+(`outline_width`, the vine's dark), and is **hairy**: every
+`hair_every` 4 px a 2 px tuft (`hair_length`) sticks out to alternating sides, slanted back toward
+his face, in `hair_light` (164, 128, 80).
 
 ### Henrik's speakers
 
