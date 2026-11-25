@@ -181,8 +181,32 @@ def flash_strip(c):
     return strip
 
 
+# --- Little sun (docs/specs/characters/michael.md#michaels-sun) -----------------------------------
+
+# Raising both hands; both held just above his head, elbows bent a little in (the sun over his
+# head, between them); the same squinting against the sun's glare (shown while it's out);
+# lowering them (out to the sides). The game draws the sun.
+RAISED = dict(fa=2.6, fe=0.3, reach=1.5, ba=-2.6, be=-0.3, back_reach=1.5)
+SUN = [pose(fa=2.3, fe=0.3, ba=-2.3, be=-0.3),
+       pose(**RAISED),
+       pose(face="shut", **RAISED),
+       pose(fa=2.0, fe=0.3, ba=-2.0, be=-0.3)]
+
+
+def sun_strip(c):
+    """The little sun drawings side by side."""
+    p = looks.palette(c)
+    heads = {face: looks.build_head(c, face) for face in ("normal", "shut", "hurt")}
+    frames = [draw_frame(ps, c, p, heads) for ps in SUN]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        strip.paste(frame, (i * w, 0))
+    return strip
+
+
 def applies(c):
-    return c.get("hand") or c.get("football") or c.get("camera")
+    return c.get("hand") or c.get("football") or c.get("camera") or c.get("sun")
 
 
 def animations(c):
@@ -201,3 +225,5 @@ def extra_files(c, out, strips):
         ball_image().save(out / "projectile.png")
     if c.get("camera"):
         flash_strip(c).save(out / "fighter_camera_flash.png")
+    if c.get("sun"):
+        sun_strip(c).save(out / "fighter_sun.png")

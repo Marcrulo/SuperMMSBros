@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SunData" format=3]
+
+[ext_resource type="Script" path="res://characters/michael/sun_data.gd" id="1_sun"]
+[ext_resource type="Resource" path="res://characters/michael/moves/sun_heat_hit.tres" id="2_heat"]
+
+[resource]
+script = ExtResource("1_sun")
+raise_frames = 10
+heat_hit = ExtResource("2_heat")
+heat_interval = 12
+burn_steps = 3

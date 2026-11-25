@@ -6,7 +6,8 @@ extends FighterAbility
 ## fighter is beside or below (`vine_pull`); else a lasso that catches the nearest fighter in
 ## reach and reels them in (`lasso_reel`); else a swing on a vine from straight above, toward the
 ## stage's middle (`vine_swing`), or a lasso that caught nothing (`lasso_miss`).
-## Used by two characters: changing it is a shared change.
+## Used by several characters (one extends it to draw it its own way): changing it is a shared
+## change.
 
 ## The vine's colors (or the character's rope colors), and where it leaves the hands (relative to
 ## the feet, facing right).
@@ -221,21 +222,33 @@ func drawing(animation: String, frame: int) -> int:
 	return frame
 
 
+## True while the vine (or lasso) is out: one of its phases is in progress.
+func is_out() -> bool:
+	return fighter.state == Fighter.State.ATTACK and fighter.move in phases()
+
+
+## Where a vine leaving from `from` ends (both relative to the feet): the ledge corner, the caught
+## fighter, on up past the anchor while swinging, or a miss's reach.
+func rope_end(from: Vector2) -> Vector2:
+	var to := vine_anchor - fighter.global_position
+	if fighter.move == &"vine_swing":
+		to += (to - from).normalized() * 400.0
+	elif fighter.move == &"lasso_miss":
+		# Out and back from `from`, 45° up and forward (moving with the thrower as it falls),
+		# reaching furthest halfway through.
+		var vine := _numbers()
+		var reach := clampf(1.0 - absf(1.0 - 2.0 * fighter.state_frame / float(vine.miss_frames)), 0.0, 1.0)
+		to = from + Vector2(fighter.facing, -1.0).normalized() * vine.grab_range * reach
+	return to
+
+
 ## The vine from the hands to where it hangs: the ledge corner, the caught fighter, or on up past
 ## the anchor.
 func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
-	if fighter.state != Fighter.State.ATTACK or fighter.move not in phases():
+	if not is_out():
 		return
 	var hands := Vector2(VINE_HANDS.x * fighter.facing, VINE_HANDS.y)
-	var to := vine_anchor - fighter.global_position
-	if fighter.move == &"vine_swing":
-		to += (to - hands).normalized() * 400.0
-	elif fighter.move == &"lasso_miss":
-		# Out and back from her hands, 45° up and forward (moving with her as she falls), reaching
-		# furthest halfway through.
-		var vine := _numbers()
-		var reach := clampf(1.0 - absf(1.0 - 2.0 * fighter.state_frame / float(vine.miss_frames)), 0.0, 1.0)
-		to = hands + Vector2(fighter.facing, -1.0).normalized() * vine.grab_range * reach
+	var to := rope_end(hands)
 	var colors := FighterVisuals.rope_colors_for(fighter.character_id)
 	visuals.draw_line(hands, to, VINE_DARK, 4.0)
 	visuals.draw_line(hands, to, colors[0] if not colors.is_empty() else VINE, 2.0)

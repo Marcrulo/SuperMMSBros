@@ -73,7 +73,55 @@ and is dazed for a second. It replaces the default down special (no dive, no bur
   (`stun_frames` 60, `stun_immunity_frames` 180). Files: `characters/michael/moves/`
   (`down_special.tres`, `flash.tres`).
 
+## Michael Bech — little sun
+
+Michael's up special raises both hands above his head, and a small sun appears over his head,
+between them, with a heat aura that burns whoever is close. It replaces the jump boost: **no lift**, so he has no recovery move (only
+his jumps). Every sun leaves his skin a little more sunburnt.
+
+- **Phase** `sun`: 50 / 0 / 14 (64) frames, no hitbox of the move's own, on the ground or in the
+  air. He raises his hands (frames 1–10, `raise_frames`); the sun is out on frames 11–50; he lowers
+  them (51–64). On the ground he slides to a stop; in the air he keeps falling and steering
+  (the default movement during a special). It never uses up `up_special_available` and gives no
+  lift; when it ends in the air he's free to act (not helpless). Usable again as soon as it ends.
+- **The heat aura** (frames 11–50): a 60×60 box centered on the sun, at (1, −44) from his feet
+  (over the middle of his head, a little above it), mirrored to his facing. Whoever it touches (not Michael) takes a
+  small hit: damage 2, base 40, growth 0.1, angle 50°, launched away from the sun (left or right of
+  its center; his facing when level with it). The same fighter can be burnt again every 12 ticks
+  (`heat_interval`, counted from each hit or block, per fighter): standing in it for the whole
+  sun is up to 4 hits (8 %). A shield blocks it (each touch chips the shield). Timers reset at
+  every spawn.
+- **A hit stops it** like any move; the sun goes with it.
+- **Sunburn** (presentation only; the count is gameplay state that only the look reads): each sun
+  that comes out (frame 11 reached) makes him one step redder, in 3 steps (`burn_steps`): ⅓, ⅔,
+  then fully burnt (very red) from the third sun on. At every spawn (a new stock) it goes back to
+  none. See
+  [the look](#michaels-sun).
+- **Data:** the special's `MoveData.ability` is a `SunData` (`sun.tres`: `raise_frames` 10,
+  `heat_hit` (`sun_heat_hit.tres`: the aura's box and hit values), `heat_interval` 12,
+  `burn_steps` 3); the `SunAbility`. Files: `characters/michael/moves/`
+  (`up_special.tres`, `sun.tres`, `sun_heat_hit.tres`).
+
 ## Look
+
+### Michael's sun
+
+His own strip, `assets/fighters/slot_05/fighter_sun.png` (4 drawings, made by
+`tools/sprites/characters/michael.py`): raising both hands; both held just above his head, elbows
+bent a little inward (the back arm reaching up as far as the front one: the shared generator's
+`back_reach`); the same with his eyes
+squeezed shut against the glare; lowering them, out to the sides. Shown:
+drawing 0 for frames 1–5, 1 for 6–10, 2 while the sun is out (11–50), 3 for 51–64.
+
+The game draws the sun itself (presentation only), centered at the aura's center: a yellow disc
+(radius 6) with a lighter core and an orange rim, 8 short rays slowly turning, growing from
+nothing over the first 6 ticks it's out and shrinking away over the first 6 ticks of the lowering.
+Behind him, a faint orange glow (radius 30) round the sun, gently pulsing, shows the heat aura.
+
+**Sunburn:** his skin colors (skin, shade, light, stubble) are shifted toward a burnt red by his
+sunburn amount (0 = as drawn, 1 = fully burnt, very red: skin (226, 56, 44), shade (168, 30, 30),
+light (244, 96, 80), stubble (196, 44, 38)), by a small shader on his visuals that changes only those
+exact colors (`characters/michael/sunburn.gdshader`). Everything else (hair, shirt, outline) stays.
 
 ### Michael's football
 
