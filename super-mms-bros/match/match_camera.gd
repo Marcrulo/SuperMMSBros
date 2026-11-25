@@ -18,10 +18,15 @@ const FOLLOW_SPEED := 4.0
 ## (docs/specs/match-and-stage.md#countdown).
 const CLOSE_ZOOM := 2.0
 const COUNTDOWN_SPEED_SCALE := 2.0
+## The shake on a KO (docs/specs/match-and-stage.md#ko-blast): ticks, and px at the start.
+const SHAKE_FRAMES := 24
+const SHAKE_STRENGTH := 8.0
 
 ## The first frame jumps straight to the framing; after that the camera glides. (In _ready() the
 ## fighters aren't at their spawn points yet: the Match places them after.)
 var _placed := false
+## Ticks of shake left (0 = still).
+var _shake_left := 0
 
 
 ## Where the camera should look and how far it should zoom to frame `points` (and the stage
@@ -77,3 +82,30 @@ func _process(delta: float) -> void:
 	position = position.lerp(target.position, weight)
 	var target_zoom: float = target.zoom
 	zoom = zoom.lerp(Vector2(target_zoom, target_zoom), weight)
+
+
+## What the camera shows right now, in world pixels (without the shake).
+func visible_rect() -> Rect2:
+	var view_size := VIEW / zoom
+	return Rect2(position - view_size / 2.0, view_size)
+
+
+## Starts shaking (a KO): SHAKE_FRAMES ticks, fading out. Only `offset` moves.
+func shake() -> void:
+	_shake_left = SHAKE_FRAMES
+	_apply_shake()
+
+
+## One tick of shake used up (called once per Match tick).
+func step_shake() -> void:
+	if _shake_left > 0:
+		_shake_left -= 1
+		_apply_shake()
+
+
+## A fixed jitter (no randomness), weaker as it runs out; zero when done.
+func _apply_shake() -> void:
+	var strength := SHAKE_STRENGTH * _shake_left / SHAKE_FRAMES
+	var x := strength if _shake_left % 2 == 0 else -strength
+	var y := strength * 0.6 if (_shake_left / 2) % 2 == 0 else -strength * 0.6
+	offset = Vector2(x, y)

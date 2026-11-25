@@ -4,7 +4,9 @@ Downloads each pack into <downloads_dir>/<pack>/ (once), unpacks it there, cuts 
 chosen file where needed, and prepares it with prepare_music.prepare_sfx (silence trimmed,
 loudness-normalized, 16-bit 44.1 kHz WAV) into <out_dir>/<name>.wav. Then rewrites the fight
 section of <out_dir>/../CREDITS.txt. Deterministic for the same packs.
-Usage: python3 -I tools/gen_fight_sfx.py <downloads_dir> super-mms-bros/assets/sfx/fight
+Some sounds (MIXES) are several files layered and compressed into one.
+Usage: python3 -I tools/gen_fight_sfx.py <downloads_dir> super-mms-bros/assets/sfx/fight [name...]
+(with names: only those sounds; the credits are rewritten in full either way)
 Needs curl, 7z, unzip and ffmpeg.
 """
 import subprocess
@@ -53,9 +55,19 @@ SOUNDS = {
     "zap": ("scifi", "Audio/laserSmall_000.ogg", None),
     "burst": ("scifi", "Audio/explosionCrunch_000.ogg", None),
     "boost": ("scifi", "Audio/thrusterFire_001.ogg", (0.0, 0.5)),
-    "ko": ("scifi", "Audio/lowFrequency_explosion_000.ogg", None),
     "shield_break": ("breaking", "bfh1_glass_breaking_01.ogg", None),
     "respawn": ("rpg80", "spell_01.ogg", None),
+}
+# name: (layers: (pack, file inside it, gain dB, extra ffmpeg filter or ""), filter on the mix,
+# loudness boost dB). The layers start together and are mixed, then the mix filter makes them one
+# dense sound; the boost makes it louder than the other fight sounds.
+MIXES = {
+    # KO: a sharp crack, a crunchy explosion and a deep boom, compressed so it hits hard.
+    "ko": ([("hits", "hits/hit33.mp3.flac", 0.0, "highpass=f=200"),
+            ("scifi", "Audio/explosionCrunch_001.ogg", -2.0, ""),
+            ("scifi", "Audio/lowFrequency_explosion_000.ogg", 2.0, "bass=g=6:f=90")],
+           "acompressor=threshold=-20dB:ratio=6:attack=2:release=200:makeup=4,"
+           "alimiter=limit=0.95", 5.0),
 }
 CREDITS_START = "# Fight sounds (tools/gen_fight_sfx.py)"
 
@@ -92,10 +104,32 @@ def find(unpacked, inner):
     return matches[0]
 
 
-def build(downloads, out):
+def mix(downloads, layers, mix_filter, target):
+    """Mixes the layers (each with its gain and filter), then runs the mix filter over them."""
+    command = ["ffmpeg", "-v", "error", "-y"]
+    chains = []
+    for i, (pack, inner, gain, extra) in enumerate(layers):
+        command += ["-i", str(find(fetch(downloads, pack), inner))]
+        filters = ",".join(f for f in [extra, f"volume={gain}dB"] if f)
+        chains.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo,{filters}[l{i}]")
+    inputs = "".join(f"[l{i}]" for i in range(len(layers)))
+    chains.append(f"{inputs}amix=inputs={len(layers)}:duration=longest:normalize=0,{mix_filter}")
+    subprocess.run(command + ["-filter_complex", ";".join(chains), str(target)], check=True)
+
+
+def build(downloads, out, only=()):
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
+        for name, (layers, mix_filter, boost) in MIXES.items():
+            if only and name not in only:
+                continue
+            mixed = Path(tmp) / f"{name}.wav"
+            mix(downloads, layers, mix_filter, mixed)
+            prepare_sfx(str(mixed), str(out / f"{name}.wav"), boost)
+            print(name)
         for name, (pack, inner, cut) in SOUNDS.items():
+            if only and name not in only:
+                continue
             source = find(fetch(downloads, pack), inner)
             if cut:
                 start, length = cut
@@ -111,9 +145,17 @@ def build(downloads, out):
 
 
 def write_credits(path):
+    """Rewrites the fight section of the credits, keeping the sections before and after it."""
     text = path.read_text() if path.exists() else ""
+    before, after = text.rstrip() + "\n", ""
     if CREDITS_START in text:
-        text = text[:text.index(CREDITS_START)].rstrip() + "\n"
+        before = text[:text.index(CREDITS_START)].rstrip() + "\n"
+        rest = text[text.index(CREDITS_START) + len(CREDITS_START):].splitlines(keepends=True)
+        # The section is its header lines, "fight/..." entries, their indented lines and blanks.
+        for i, line in enumerate(rest):
+            if line.strip() and not line.startswith((" ", "fight/", "All CC0", "Changes:")):
+                after = "\n" + "".join(rest[i:])
+                break
     lines = ["", CREDITS_START, "", "All CC0 (public domain): http://creativecommons.org/publicdomain/zero/1.0/",
              "Changes: cut where noted, silence trimmed, loudness normalized, 44.1 kHz WAV.", ""]
     for name, (pack, inner, cut) in SOUNDS.items():
@@ -121,8 +163,13 @@ def write_credits(path):
         note = f", cut to {cut[1]} s with a fade-out" if cut else ""
         lines.append(f"fight/{name}.wav")
         lines.append(f"  \"{Path(inner).name}\" from \"{title}\" by {author}, {PAGE}{page}{note}")
-    path.write_text(text + "\n".join(lines) + "\n")
+    for name, (layers, _, boost) in MIXES.items():
+        lines.append(f"fight/{name}.wav (a mix of these, compressed, {boost:+.0f} dB)")
+        for pack, inner, _, _ in layers:
+            _, page, title, author = PACKS[pack]
+            lines.append(f"  \"{Path(inner).name}\" from \"{title}\" by {author}, {PAGE}{page}")
+    path.write_text(before + "\n".join(lines) + "\n" + after)
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), Path(sys.argv[2]))
+    build(Path(sys.argv[1]), Path(sys.argv[2]), tuple(sys.argv[3:]))

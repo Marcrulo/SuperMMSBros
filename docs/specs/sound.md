@@ -115,6 +115,10 @@ data and the ability hooks, so the shared code never names a character's sound.
 - Files: `assets/sfx/fight/<name>.wav`, trimmed, at 44.1 kHz, loudness-normalized with
   `tools/prepare_music.py --sfx` (as the menu sounds), then mixed by ear so hits stand out and
   footsteps sit low.
+- **KO** is the loudest fight sound: three layers mixed together (`MIXES` in
+  `tools/gen_fight_sfx.py`): a sharp crack (`hit33`, low end cut), a crunchy explosion
+  (`explosionCrunch_001`) and a deep boom (`lowFrequency_explosion_000`, bass boosted), compressed
+  into one dense blast and normalized 5 dB above the other fight sounds.
 - **Sources:** free libraries only. CC0 first (Kenney's audio packs, CC0 sounds on freesound.org and
   OpenGameArt); CC BY is fine with a credit. A file whose license is unknown is never committed.
 - Every file gets an entry in `assets/sfx/CREDITS.txt`: name, author, source URL, license, changes.

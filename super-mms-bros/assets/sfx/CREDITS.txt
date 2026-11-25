@@ -51,12 +51,14 @@ fight/burst.wav
   "explosionCrunch_000.ogg" from "Sci-Fi Sounds" by Kenney, https://opengameart.org/content/sci-fi-sounds
 fight/boost.wav
   "thrusterFire_001.ogg" from "Sci-Fi Sounds" by Kenney, https://opengameart.org/content/sci-fi-sounds, cut to 0.5 s with a fade-out
-fight/ko.wav
-  "lowFrequency_explosion_000.ogg" from "Sci-Fi Sounds" by Kenney, https://opengameart.org/content/sci-fi-sounds
 fight/shield_break.wav
   "bfh1_glass_breaking_01.ogg" from "75 CC0 breaking / falling / hit sfx" by rubberduck, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
 fight/respawn.wav
   "spell_01.ogg" from "80 CC0 RPG SFX" by rubberduck, https://opengameart.org/content/80-cc0-rpg-sfx
+fight/ko.wav (a mix of these, compressed, +5 dB)
+  "hit33.mp3.flac" from "37 hits/punches" by qubodup, https://opengameart.org/content/37-hitspunches
+  "explosionCrunch_001.ogg" from "Sci-Fi Sounds" by Kenney, https://opengameart.org/content/sci-fi-sounds
+  "lowFrequency_explosion_000.ogg" from "Sci-Fi Sounds" by Kenney, https://opengameart.org/content/sci-fi-sounds
 
 announcer/slot_01.wav … announcer/slot_14.wav
   The user's own recording of the character names (made with fish.audio text-to-speech), cut per
