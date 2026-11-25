@@ -435,7 +435,9 @@ def draw_frame(pose, c, p, heads):
         part.update(fist(pts[2], p, dim=True, r=fist_r))
         f.part(part)
         HANDS.setdefault(k, {})["back"] = pts[2]
-    pts = arm_points((top_x + 5 - narrow, top + 2), pose["ba"], pose["be"], 0)
+    # The back arm reaches out only when a pose asks (back_reach, like reach for the front arm).
+    pts = arm_points((top_x + 5 - narrow, top + 2), pose["ba"], pose["be"],
+                     pose.get("back_reach", 0) * K)
     back_fist = None
     if pose.get("both_hands"):
         # Both hands on the weapon: the back fist just above the front one (reached by bending
