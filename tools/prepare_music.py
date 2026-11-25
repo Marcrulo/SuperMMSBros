@@ -73,7 +73,8 @@ def peak(source):
     return float(re.search(r"max_volume:\s*(-?[\d.]+) dB", report).group(1))
 
 
-def prepare_sfx(source, target):
+def prepare_sfx(source, target, boost=0.0):
+    """`boost` dB above the usual loudness (still never past the true-peak ceiling)."""
     trimmed = target + ".trimmed.wav"
     subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", source,
@@ -81,7 +82,7 @@ def prepare_sfx(source, target):
         check=True)
     try:
         loudness = max_momentary(trimmed)
-        gain = min(TARGET_LUFS - loudness, TRUE_PEAK - peak(trimmed))
+        gain = min(TARGET_LUFS + boost - loudness, TRUE_PEAK - peak(trimmed))
         subprocess.run(
             ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", trimmed,
              "-af", f"volume={gain:.2f}dB", "-c:a", "pcm_s16le", target],
