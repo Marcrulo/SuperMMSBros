@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://fighter/move_data.gd" id="1_move"]
+[ext_resource type="Resource" path="res://characters/nina/moves/baby.tres" id="2_baby"]
+
+[resource]
+script = ExtResource("1_move")
+startup = 4
+active = 0
+recovery = 0
+hitbox_center = Vector2(0, 6)
+hitbox_size = Vector2(12, 12)
+damage = 8.0
+base_knockback = 120.0
+knockback_growth = 0.7
+angle_deg = -40.0
+direction = 1
+launch_speed = 360.0
+drift_speed = 80.0
+projectile_speed = 240.0
+projectile_lifetime = 120
+ability = ExtResource("2_baby")
