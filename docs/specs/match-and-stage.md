@@ -62,6 +62,43 @@ Checked every tick after hits are resolved (see [architecture](architecture.md))
 3. Invulnerable fighters can't be hit. They can attack normally.
 4. A fighter with no stocks left stays `KO` (until the win condition in M7 ends the match).
 
+### KO blast
+
+Presentation only (`match/ko_blast.gd`, spawned by `match/ko_effects.gd` on `fighter_ko`): the
+fighter is destroyed in a smash-style explosion where it left the screen. It changes nothing in
+the game.
+
+- **Where:** the KO'd fighter's center, pulled inside the camera's visible view (4 px in from
+  its edge), so the blast always starts on screen at the edge the fighter flew out of.
+- **Which way:** from there toward the stage focus (240, 160): the blast shoots back across the
+  screen, into the stage.
+- **How long:** 50 ticks, counted on the Match's `stepped` (so it freezes with pause and speeds up
+  with `--speed`).
+- **What it looks like:** an explosion bursting out of the edge, not a beam. Hard-edged
+  polygons, no smoothing; colors are the player color (`Hud.PLAYER_COLORS`), white, a hot yellow
+  `#ffcd75` and smoke `#333c57`. Layers, back to front:
+  - **rays:** 16 spikes fanned within ±75° of the direction (the long ones near the middle),
+    each a triangle 26 px wide at the origin, 110–340 px long; player color with a white core
+    (45 % width, 70 % length). They shoot out over the first 4 ticks, flicker (each one's length
+    jitters ±15 %, new every 2 ticks), then shrink to nothing by tick 30;
+  - **shockwaves:** two rings at the origin, white then (3 ticks later) the lightened player
+    color, growing from 10 to 150 px radius over 20 ticks, 7 px thick, thinning and fading;
+  - **fireballs:** 14 overlapping puffs placed in a ±65° fan 0–70 px from the origin, each
+    starting 0–6 ticks late, growing to 22–44 px radius over 5 ticks and drifting outward 1.2 px
+    per tick. Each one cools as it ages: white (its first 3 ticks), yellow (to 7), player color
+    lightened 30 % (to 13), player color (to 19), then smoke that fades and shrinks to half until
+    its tick 40 (smoke drawn under the hot ones);
+  - **core:** a white-hot disc (radius 40, shrinking) over the fireballs' middle for 12 ticks,
+    yellow in its second half;
+  - **debris:** 24 sparks (4 px thick) flying out within ±70° of the direction at 4–10 px per
+    tick, slowing to 90 % speed each tick, white or lightened player color, gone by tick 32;
+  - **flash:** ticks 0–4, a white 14-point star (outer radius 70 → 100, inner half that) round a
+    white disc, shrinking away after tick 2.
+  All its randomness comes from the effect's own generator, seeded with the tick and the player
+  index, never the Match's RNG.
+- **Camera shake:** the camera shakes for 24 ticks, ±8 px at the start and fading to 0 (only its
+  `offset`; the framing itself is unchanged).
+
 ## Win condition
 
 After KOs are processed, count fighters with `stocks > 0` (a KO'd fighter waiting to respawn

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://match/match_camera.gd" id="4_camera"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu.tscn" id="6_pause"]
+[ext_resource type="Script" path="res://match/ko_effects.gd" id="7_ko_effects"]
 
 [node name="Match" type="Node2D"]
 script = ExtResource("1_match")
@@ -21,6 +22,9 @@ script = ExtResource("1_match")
 [node name="P2" parent="Fighters" instance=ExtResource("3_fighter")]
 
 [node name="Projectiles" type="Node2D" parent="."]
+
+[node name="KoEffects" type="Node2D" parent="."]
+script = ExtResource("7_ko_effects")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(240, 160)
