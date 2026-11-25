@@ -85,6 +85,14 @@ func test_menus_are_skipped_with_a_stage_option() -> void:
 	assert_true(Game.should_skip_menus(["--stage=fc"]))
 
 
+## Skipping the menus leaves the character select's _ready() early: nothing it would add to the tree
+## may exist before then, or it leaks at exit ("ObjectDB instances were leaked").
+func test_the_character_select_makes_its_ready_banner_only_when_ready() -> void:
+	var screen := CHARACTER_SELECT.instantiate()
+	assert_null(screen.get_ready_banner(), "not made before _ready()")
+	screen.free()
+
+
 func test_match_plays_the_chosen_stage() -> void:
 	Game.stage_id = "fc"
 	var match_node: Match = add_child_autofree(MATCH_SCENE.instantiate())
