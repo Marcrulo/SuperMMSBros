@@ -1,5 +1,5 @@
 - [Who builds what](hands-on-building.md) — Claude builds everything (no subagents); user decides big questions, playtests, judges visuals; work in ~one-milestone chunks with short updates
-- [Project status](project-status.md) — 2026-11-24: M7 match flow (countdown, GAME!, winner spotlight) merged to main; select-screen signature moves merged to main
+- [Project status](project-status.md) — 2026-11-25: Henrik Up+B moustache lasso + exit-leak fix merged to main; M7 match flow merged to main
 - [Check every frame](check-every-frame.md) — sweep all animations for stray poses before showing sprite changes
 - [Update sprite artifact](update-sprite-artifact.md) — after any sprite or game-drawn visual change, rebuild (incl. rope previews) + republish the Sprites artifact unasked; show visuals there
 - [Always push commits](always-push-commits.md) — push committed changes to origin without asking; commit still only when asked
