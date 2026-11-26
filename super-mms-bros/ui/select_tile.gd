@@ -12,8 +12,10 @@ var locked: bool = false
 ## The stage this tile stands for (stage select only).
 var stage_id: String = ""
 
-var _picture := TextureRect.new()
-var _border := Panel.new()
+# Made in setup(), not here: a subclass that draws itself (SlantedTile) never adds them to the
+# tree, and a node made but never added is never freed.
+var _picture: TextureRect
+var _border: Panel
 
 
 ## Makes up/down wrap around in each column of `tiles` (laid out `columns` per row): up from a
@@ -54,6 +56,8 @@ func setup(tile_size: Vector2, picture: Texture2D,
 	var square := ColorRect.new()
 	square.color = SQUARE
 	square.size = tile_size
+	_picture = TextureRect.new()
+	_border = Panel.new()
 	_picture.texture = picture
 	_picture.texture_filter = filter
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
