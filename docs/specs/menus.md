@@ -112,6 +112,8 @@ Screen layout (480×270):
     player cards), nearest-neighbor.
   - A **locked** slot without a portrait is an empty card (blue-grey) with a big gold "?".
     Any locked slot can be highlighted but not chosen.
+  - The **last slot**, while it's empty, is **Random** (`Roster.random_slot()`): the usual
+    orange-to-plum card with a big gold "?", and it can be chosen (see *Random* below).
   - The highlighted card glows, gets a white border and an inner line in the P1 color `#b13e53`,
     and a small slanted "P1" badge sits on its top-left corner.
   - **Arrows:** left and right wrap within a row; up and down both go to the nearest card in the
@@ -142,7 +144,8 @@ Screen layout (480×270):
   - a slanted **tag** in the player's color: "P1" on P1's panel; P2's "CPU" badge appears when P2
     is revealed.
   - **P1's panel** shows the highlighted character as the highlight moves (an empty slot: nothing,
-    named "Coming soon").
+    named "Coming soon"; Random: the default character's silhouette with a big "?", named
+    "Random").
   - **P2's panel** shows a flat silhouette of the default character idling and a big "?" for a
     portrait, unnamed, until P2 is revealed.
 - **VS** in the middle between the panels (centered at (240, 92)), big and tilted, in Permanent
@@ -167,6 +170,22 @@ Screen layout (480×270):
    announcer stops). The arrow keys do nothing until then. Clicking another tile locks that one in
    instead.
    Choosing a locked slot plays the locked sound and does nothing.
+
+### Random
+
+Choosing the Random card plays the confirm sound and starts a **roulette**: the highlight (and the
+"P1" badge and P1's panel with it) **bounces** from one random playable card to another, never the
+same card twice in a row, with the move sound on each jump. The jumps start quick and slow down:
+`ROLL_JUMPS` (12) jumps, the wait before jump k going from `ROLL_FIRST_WAIT` (3 ticks) to
+`ROLL_LAST_WAIT` (16) along a k² curve. It rests on the last card for `ROLL_SETTLE` (24) ticks,
+then **locks that character in**, exactly as if it had been chosen (signature move, announcer, P2
+revealed, Ready banner). The pick is the menus' own random, like P2's.
+
+- While rolling, Back (Esc / L) stops the roulette (back sound) and the highlight returns to the
+  Random card; every other key and the mouse do nothing.
+- Back after a random lock-in returns the highlight to the Random card (so Random can be rolled
+  again).
+- Choosing Random while locked in unlocks (quietly) and rolls.
 
 Timing on this screen is counted in ticks (60 a second) by the screen's own physics step.
 
