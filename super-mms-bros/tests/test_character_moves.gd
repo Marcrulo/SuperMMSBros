@@ -47,8 +47,9 @@ func test_henrik_has_his_own_moves() -> void:
 			"down_air"]:
 		assert_ne(moves.get(name), _default_moves().get(name), name + " is swung with the guitar")
 	assert_ne(moves.up_special, _default_moves().up_special, "up_special is his moustache lasso")
-	for name in ["down_special_dive", "side_special"]:
-		assert_eq(moves.get(name), _default_moves().get(name), name + " is the default")
+	assert_ne(moves.side_special, _default_moves().side_special, "side_special is Susanne")
+	assert_eq(moves.down_special_dive, _default_moves().down_special_dive,
+		"down_special_dive is the default")
 
 
 func test_henrik_keeps_the_shared_stats() -> void:

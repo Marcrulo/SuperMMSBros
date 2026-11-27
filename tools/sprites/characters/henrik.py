@@ -141,14 +141,94 @@ def speaker_image():
     return out
 
 
+# --- Susanne (side special): pointing, and his secretary -----------------------------------------
+# docs/specs/characters/henrik.md#pointing-and-susanne. He points with his far arm, his body twisted
+# into it like Jotaro: the far arm reaches straight out from behind his torso, the near arm pulled
+# back by his side; `finger` adds a 2 px index finger past the far fist (`twist` poses).
+NEAR_BACK = dict(fa=-0.75, fe=0.9)
+POINT = dict(ba=1.68, be=0.0, back_reach=1.3, ft=0.5, fk=0.05, bt=-0.2, bk=0.25, head_dy=-1, **NEAR_BACK)
+POINT_ANIMATIONS = {
+    "side_special": [pose(twist=True, ba=0.9, be=0.9, fa=-0.1, fe=0.6),        # raising the arm
+                     pose(twist=True, finger=True, lean=-3, **POINT),           # pointing (charging)
+                     pose(twist=True, finger=True, lean=-4,                     # the release
+                          **{**POINT, "back_reach": 1.9}),
+                     pose(twist=True, ba=0.7, be=0.5, fa=0.1, fe=0.5)],        # lowering it
+}
+
+
+def draw_pointing(ps, c, p, heads):
+    """The body's drawing (the far arm behind the torso, as usual) and an index finger past the far
+    fist, along the forearm, in the far arm's shaded skin."""
+    body_pose = {k: v for k, v in ps.items() if k not in ("finger", "twist")}
+    frame = draw_frame(body_pose, c, p, heads)
+    if not ps.get("finger"):
+        return frame
+    canvas = frame.size
+    fx, fy = HANDS[0]["back"]
+    a = ps["ba"] + ps["be"]           # the forearm's angle: 0 hanging down, pi/2 straight ahead
+    dx, dy = math.sin(a), -math.cos(a)
+    tip = {(round(fx + dx * i), round(fy + dy * i)): p["s"] for i in range(3, 6)}
+    over = Frame()
+    over.part(tip)
+    # The finger's outline doesn't cut into the fist or the sleeve it grows from.
+    ox, oy = (canvas[0] - FRAME) // 2, canvas[1] - FRAME
+    body = frame.load()
+    for (x, y) in list(over.px):
+        if (x, y) in tip or not (0 <= x + ox < canvas[0] and 0 <= y + oy < canvas[1]):
+            continue
+        under = body[x + ox, y + oy]
+        if under[3] and under[:3] != OUTLINE:
+            del over.px[(x, y)]
+    frame.alpha_composite(over.image(canvas))
+    return frame
+
+
+DRAWERS["twist"] = draw_pointing
+
+
+# Susanne, his secretary: the shared body, slim, in a skirt.
+SUSANNE = dict(name="Susanne", skin=looks.FAIR, hair=(150, 150, 156), hair_light=(190, 190, 196),
+               hair_shade=(112, 112, 120), hair_style="long", hair_length=7, mouth="soft",
+               shirt=(128, 28, 48), inner=looks.WHITE_SHIRT, legs="skirt", pants=(40, 42, 54),
+               shoes=(30, 30, 36), slim=0.6)
+SUSANNE_POSES = [
+    guard(),                                                                    # floating ready
+    pose(crouch=4, lean=2, fa=0.2, fe=1.0, ba=0.9, be=1.6,                     # the windup
+         ft=0.7, fk=1.3, bt=-0.3, bk=1.0),
+    pose(lean=2, head_dy=-1, fa=2.55, fe=0.1, reach=1.8, ba=-0.7, be=0.6,      # the uppercut
+         ft=0.3, fk=0.0, bt=-0.5, bk=0.6),
+    pose(lean=1, fa=1.6, fe=1.0, ba=-0.4, be=0.5, ft=0.15, bt=-0.2),             # after
+]
+
+
+def susanne_image():
+    """Her 4 drawings side by side (64×64 each)."""
+    p = looks.palette(SUSANNE)
+    heads = {face: looks.build_head(SUSANNE, face) for face in ("normal", "shut", "hurt")}
+    frames = [draw_frame(ps, SUSANNE, p, heads) for ps in SUSANNE_POSES]
+    w, h = frames[0].size
+    strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        strip.paste(frame, (i * w, 0))
+    return strip
+
+
 def applies(c):
-    return c.get("speakers")  # His swings come with the guitar (a weapon); this is the jam.
+    # His swings come with the guitar (a weapon); these are the jam and Susanne.
+    return c.get("speakers") or c.get("susanne")
 
 
 def animations(c):
-    return play_animations(c) if c.get("speakers") else {}
+    own = {}
+    if c.get("speakers"):
+        own.update(play_animations(c))
+    if c.get("susanne"):
+        own.update(POINT_ANIMATIONS)
+    return own
 
 
 def extra_files(c, out, strips):
     if c.get("speakers"):
         speaker_image().save(out / "speaker.png")
+    if c.get("susanne"):
+        susanne_image().save(out / "susanne.png")

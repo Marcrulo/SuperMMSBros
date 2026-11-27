@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SusanneData" format=3]
+
+[ext_resource type="Script" path="res://characters/henrik/susanne_data.gd" id="1_susanne"]
+[ext_resource type="Resource" path="res://characters/henrik/moves/susanne_uppercut.tres" id="2_uppercut"]
+
+[resource]
+script = ExtResource("1_susanne")
+charge_frames = 45
+point_frames = 18
+appear_offset = 12.0
+reach_min = 32.0
+reach_max = 112.0
+glide_frames = 10
+windup_frames = 5
+punch_frames = 4
+fade_frames = 12
+uppercut = ExtResource("2_uppercut")
