@@ -231,6 +231,28 @@ func test_a_long_name_shrinks_to_fit_its_panel() -> void:
 	assert_eq(panel.get_name_size(), usual, "a short name keeps the usual size")
 
 
+func test_every_character_has_a_difficulty_mobility_and_power() -> void:
+	var roster := Game.roster()
+	for character in roster.characters:
+		assert_between(character.difficulty, 1, 3, character.display_name)
+		assert_between(character.mobility, 1, 3, character.display_name)
+		assert_between(character.power, 1, 3, character.display_name)
+
+
+func test_panel_shows_the_characters_difficulty_mobility_and_power() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.get_tiles()[7].grab_focus()
+	var info := screen.get_panel(0).get_info()
+	var casper := Game.roster().character_in_slot(7)
+	assert_true(info.visible)
+	assert_eq(info.get_difficulty(), casper.difficulty)
+	assert_eq(info.get_mobility(), casper.mobility)
+	assert_eq(info.get_power(), casper.power)
+	screen.get_tiles()[14].grab_focus()
+	assert_false(info.visible, "no info for the Random card")
+	assert_false(screen.get_panel(1).get_info().visible, "no info for P2's silhouette")
+
+
 func test_p1_panel_is_a_silhouette_named_random_on_the_random_card() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.get_tiles()[14].grab_focus()
