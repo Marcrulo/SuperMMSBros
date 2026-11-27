@@ -2,7 +2,7 @@ class_name PotionData
 extends AbilityData
 ## Mette's potions (docs/specs/characters/mette.md#mette--potions): the flask, the smash, the
 ## puddles and the reactions. On her move set (one ability for her neutral, down and side
-## specials); the flask's hit is her side special's own MoveData.
+## specials, and the up special's flask jump); the flask's hit is her side special's own MoveData.
 
 @export_group("Flask")
 ## Where it leaves her hand (from the feet, facing right), its speed, angle upward and gravity.
@@ -23,6 +23,28 @@ extends AbilityData
 @export var smash_blue: MoveData
 @export var smash_green: MoveData
 @export var smash_stun: int
+
+@export_group("Up special")
+## The flask jump: on the up special's frame `startup` + 1 she throws her flask at her feet.
+## Red, the blast: her launch speed upward and steering speed, the blast's area (bottom center
+## `blast_drop` px below her feet where it went off) and its hit (frames from the throw).
+@export var blast_launch: float
+@export var blast_drift: float
+@export var blast_area: Vector2
+@export var blast_drop: float
+@export var up_blast: MoveData
+## Green, the bounce: her launch and steering, the rubber ball's radius, how far below her feet
+## its center is, how many ticks it lasts, and its push (its angle comes from where it touches).
+@export var bounce_launch: float
+@export var bounce_drift: float
+@export var ball_radius: float
+@export var ball_drop: float
+@export var ball_frames: int
+@export var up_ball: MoveData
+## Blue, the float: her steady speed upward, for how many ticks, and her steering.
+@export var float_speed: float
+@export var float_frames: int
+@export var float_drift: float
 
 @export_group("Puddles")
 ## Its area: width × height above the floor, bottom center at the puddle's position.

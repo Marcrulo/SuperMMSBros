@@ -150,3 +150,50 @@ static func draw_burst(canvas: CanvasItem, potion: int, age: int, ticks: int) ->
 		var a := -1.0 + i * 0.5
 		var d := Vector2(cos(a), sin(a)) * spread * 0.9
 		canvas.draw_rect(Rect2(d, Vector2(2, 1)), Color(0.9, 0.97, 1.0, fade))
+
+
+## The flask jump's rubber ball, centered on (0, 0), radius `radius`: squashed flat as it bounces
+## her (first ticks), round, then shrinking away over its last 6 ticks; green with an outline, a
+## dark underside and a light highlight.
+static func draw_ball(canvas: CanvasItem, radius: float, age: int, frames: int) -> void:
+	var squash := 1.0
+	if age < 6:
+		squash = 0.55 + 0.45 * age / 6.0
+	var shrink := clampf(float(frames - age) / 6.0, 0.0, 1.0)
+	var r := radius * shrink
+	if r < 1.0:
+		return
+	canvas.draw_set_transform(Vector2(0, r * (1.0 - squash)), 0.0, Vector2(2.0 - squash, squash))
+	var green := PotionAbility.Potion.GREEN
+	canvas.draw_circle(Vector2.ZERO, r + 1.0, OUTLINE)
+	canvas.draw_circle(Vector2.ZERO, r, color(green, 0))
+	canvas.draw_circle(Vector2(0, -r * 0.15), r * 0.85, color(green, 1))
+	canvas.draw_circle(Vector2(-r * 0.35, -r * 0.4), r * 0.28, color(green, 2))
+	canvas.draw_rect(Rect2(-r * 0.45, -r * 0.55, 2, 2), Color.WHITE)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## Under her while she floats (origin at her feet): steam puffs and small blue bubbles drifting
+## down from her feet and fading, `age` ticks into the float.
+static func draw_float(canvas: CanvasItem, age: int) -> void:
+	const DEPTH := 28.0
+	for i in 8:
+		var fall := fposmod(float(age) * 0.8 + i * DEPTH / 8.0, DEPTH)
+		var x := sin(i * 2.3 + age * 0.12) * 7.0
+		var r := 3.5 + fall / DEPTH * 2.5
+		var puff := STEAM
+		puff.a = 0.9 * (1.0 - fall / DEPTH)
+		var shade := STEAM_SHADE
+		shade.a = puff.a
+		canvas.draw_circle(Vector2(x, fall + 3.0), r, shade)
+		canvas.draw_circle(Vector2(x, fall + 2.0), r - 1.0, puff)
+	var blue := PotionAbility.Potion.BLUE
+	for i in 5:
+		var fall := fposmod(float(age) * 0.5 + i * DEPTH / 5.0, DEPTH)
+		var x := sin(i * 1.7 + age * 0.2) * 9.0
+		var bubble := color(blue, 2)
+		bubble.a = 1.0 - fall / DEPTH
+		var rim := color(blue, 0)
+		rim.a = bubble.a
+		canvas.draw_circle(Vector2(x, fall + 1.0), 2.0, rim)
+		canvas.draw_circle(Vector2(x, fall + 1.0), 1.2, bubble)
