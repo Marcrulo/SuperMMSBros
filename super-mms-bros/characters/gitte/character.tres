@@ -9,6 +9,9 @@
 script = ExtResource("1_data")
 id = "slot_02"
 display_name = "Gitte"
+difficulty = 1
+mobility = 2
+power = 3
 playable = true
 portrait = ExtResource("2_portrait")
 stats = ExtResource("3_stats")

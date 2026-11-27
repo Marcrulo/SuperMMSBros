@@ -10,8 +10,8 @@ const SIZE := Vector2(240, 152)
 const FLASH_COLOR := Color("#f4f4f4")
 const FLASH_TICKS := 12
 ## The portrait: drawn at this scale, its top-left corner here (P1; P2 is mirrored across the panel).
-const SPLASH_SCALE := 0.66
-const SPLASH_AT := Vector2(-4, 2)
+const SPLASH_SCALE := 0.54
+const SPLASH_AT := Vector2(4, -1)
 ## The portrait slides in from this far out over SLIDE_TICKS.
 const SLIDE := 46.0
 const SLIDE_TICKS := 9
@@ -33,6 +33,9 @@ const NAME_SIZE := 30
 const NAME_WIDTH := 150.0
 const NAME_MARGIN := 3.0
 const MIN_NAME_SIZE := 12
+## The info plate (difficulty and style): its bottom corner at the panel's outer side (P1; mirrored
+## for P2).
+const INFO_CORNER := Vector2(2, 150)
 ## The "?" shown in place of a portrait not chosen yet.
 const MYSTERY_SIZE := 96
 const SPLASH_SHADER := preload("res://ui/splash_art.gdshader")
@@ -45,6 +48,7 @@ var _mystery := BrushText.new()
 var _tag := Label.new()
 var _preview := FighterPreview.new()
 var _name := BrushText.new()
+var _info := CharacterInfo.new()
 ## The name as given (the panel shows it in capitals).
 var _name_text := ""
 var _flash := 0
@@ -92,6 +96,10 @@ func setup(tag: String, color: Color, facing: int) -> void:
 	_name.rotation = NAME_TILT * _side
 	add_child(_name)
 
+	_info.line_color = color
+	_info.visible = false
+	add_child(_info)
+
 	_tag.text = tag
 	_tag.add_theme_font_size_override("font_size", 8)
 	_tag.add_theme_color_override("font_color", TEXT_COLOR)
@@ -124,6 +132,7 @@ func show_character(character: CharacterData) -> void:
 	_preview.set_character(character)
 	_preview.play_idle()
 	_set_name(CharacterSelect.name_for(character))
+	_info.show_character(character)
 	var face: Texture2D = null
 	if character != null and character.portrait != null:
 		face = CharacterSelect.portrait_cutout(character.portrait)
@@ -142,6 +151,7 @@ func show_silhouette(character_id: String) -> void:
 	_preview.character_id = character_id
 	_preview.play_idle()
 	_set_name("")
+	_info.show_character(null)
 	_set_splash(null, true)
 	_place()
 
@@ -191,6 +201,9 @@ func _place() -> void:
 	_mystery.center_on(_mirror(Vector2(SPLASH_AT.x + 221 * SPLASH_SCALE / 2.0, 70)))
 	_name.center_on(_mirror(NAME_CENTER) - Vector2(out * 1.6 * _side, 0))
 	_name.modulate.a = 1.0 - t
+	var corner := INFO_CORNER if _side == 1 else Vector2(SIZE.x - INFO_CORNER.x - _info.size.x, INFO_CORNER.y)
+	_info.place_bottom_left(corner - Vector2(out * 1.6 * _side, 0))
+	_info.modulate.a = 1.0 - t
 
 
 func _draw() -> void:
@@ -234,6 +247,10 @@ func is_flashing() -> bool:
 
 func get_preview() -> FighterPreview:
 	return _preview
+
+
+func get_info() -> CharacterInfo:
+	return _info
 
 
 func get_tag_text() -> String:
