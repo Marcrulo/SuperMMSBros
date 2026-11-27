@@ -1,12 +1,14 @@
 ---
 name: project-status
-description: "Where Super MMS Bros stands: 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
+description: "Where Super MMS Bros stands: 2026-11-27 character select info plate (difficulty stars, mobility/power pips) merged to main (1146 tests), awaiting playtest; 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
 metadata:
   node_type: memory
   type: project
   originSessionId: aaefc143-0836-4f60-bdc0-9522361f8fdc
   modified: 2026-11-15T07:30:37.461Z
 ---
+
+**2026-11-27 (character select info plate, merged to main + pushed, 1146 tests; feat/select-info worktree removed; awaiting the user's playtest):** each player panel shows "DIFFICULTY:" + 3 stars and "MOBILITY ▮▮▯ POWER ▮▮▯" on a dark slanted plate pinned to the panel's outer bottom corner (ui/character_info.gd, BrushText so ":" falls back to Permanent Marker; plain Labels in the ink demo font can't draw ":" or "-"). New CharacterData fields difficulty/mobility/power (1–3), values set by the user in each character.tres. Portraits shrunk to scale 0.54 at (4, −1) to make room. The user rejected a free-text "style" field.
 
 **2026-11-27 (Mette flask jump, merged to main + pushed, 1112 tests; char/mette worktree removed; awaiting the user's playtest of feel):** her up special depends on her potion: red = blast at her feet (9 %, hits who stands next to her, launches her highest), green = RubberBall entity (only bounces her; pushes others away from its center, angle from ball center → victim), blue = slow float 70 px/s for 90 ticks with wide steering. Phases mette_blast/bounce/float on PotionAbility; no ledge grab while rising (as Mads), could need a shared hook. Previews merged into the live Sprites artifact (other sessions publish to it too: merge onto the newest version, many preview PNGs only exist in the artifact). Headless `--p1=cpu --autoquit` run hangs on main (pre-existing, not investigated).
 
