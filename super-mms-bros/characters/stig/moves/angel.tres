@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AngelData" format=3]
+
+[ext_resource type="Script" path="res://characters/stig/angel_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+flight_ticks = 60
+fly_speed = 240.0
+fly_accel = 1800.0
+cooldown_ticks = 240

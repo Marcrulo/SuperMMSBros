@@ -30,9 +30,12 @@ func draw_behind(canvas: CanvasItem, _character_id: String, facing: int, pose_ti
 	var strength := glow(pose_tick)
 	if strength <= 0.0:
 		return
-	var at := Vector2(center.x * facing, center.y)
-	# A soft glow: layers getting smaller and brighter toward the middle, and a thin bright ring.
+	draw_halo(canvas, Vector2(center.x * facing, center.y), radius, strength)
+
+
+## A soft golden halo of `r` at `at`, `strength` 0…1: layers getting smaller and brighter toward
+## the middle, and a thin bright ring (also drawn by HolyFireAbility while he prays).
+static func draw_halo(canvas: CanvasItem, at: Vector2, r: float, strength: float) -> void:
 	for k in 6:
-		var r := radius * (1.0 - k * 0.12)
-		canvas.draw_circle(at, r, Color(LIGHT, 0.14 * strength))
-	canvas.draw_arc(at, radius * 0.82, 0.0, TAU, 32, Color(CORE, 0.7 * strength), 1.0)
+		canvas.draw_circle(at, r * (1.0 - k * 0.12), Color(LIGHT, 0.14 * strength))
+	canvas.draw_arc(at, r * 0.82, 0.0, TAU, 32, Color(CORE, 0.7 * strength), 1.0)

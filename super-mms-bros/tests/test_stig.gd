@@ -47,7 +47,7 @@ func _reach(move: MoveData) -> float:
 
 
 ## The same three moves as Henrik swing the weapon; the down special is the cross smash
-## (test_stig_smash.gd); everything else is the default.
+## (test_stig_smash.gd); side and up special are his own too.
 func test_stig_swings_in_the_same_moves_as_henrik() -> void:
 	var moves := _stig().fighter_stats().moveset
 	for name in SWUNG:
@@ -58,7 +58,8 @@ func test_stig_swings_in_the_same_moves_as_henrik() -> void:
 			"down_air"]:
 		assert_ne(moves.get(name), _default_moves().get(name), name + " is swung with the cross")
 	for name in ["side_special", "up_special"]:
-		assert_eq(moves.get(name), _default_moves().get(name), name + " is the default")
+		assert_ne(moves.get(name), _default_moves().get(name),
+			name + " is his own (test_stig_holy_fire.gd, test_stig_angel.gd)")
 
 
 ## Same timing and power as Henrik's swings; only the hitboxes differ (fitted to the cross).
