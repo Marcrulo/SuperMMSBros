@@ -8,6 +8,9 @@
 script = ExtResource("1_data")
 id = "slot_08"
 display_name = "Casper"
+difficulty = 1
+mobility = 1
+power = 2
 playable = true
 portrait = ExtResource("2_portrait")
 stats = ExtResource("3_stats")

@@ -112,6 +112,151 @@ def pray_strip(c, strips):
     return strip
 
 
+# --- The angel (his up special; docs/specs/characters/stig.md#look) ---------------------------------
+
+ANGEL_FRAME = 128          # px square per drawing (drawn at 3/4 in the game)
+ANGEL_DRAWINGS = 8
+ANGEL_INK = (26, 28, 44)
+ANGEL_PAPER = ((250, 247, 236), (226, 222, 210), (196, 192, 184))      # light, mid, shade
+ANGEL_INSIDE = ((168, 168, 178), (128, 128, 142), (92, 92, 108))       # the inner side, hatched
+ANGEL_GLOW = ((255, 248, 214), (255, 232, 160), (252, 206, 110))       # middle to rim
+ANGEL_FLAME = ((150, 28, 18), (214, 52, 30), (242, 110, 36), (252, 178, 64))  # edge … core
+# Each band: its axis (the normal of its circle), radius, which way its eyes slide.
+ANGEL_BANDS = [((1.0, 0.03, 0.2), 38.0, 1), ((0.03, 1.0, 0.3), 39.0, -1),
+               ((0.74, -0.62, 0.26), 36.5, 1), ((-0.74, -0.62, 0.26), 35.5, -1)]
+ANGEL_BAND_HALF = 5.0      # half the band's width, px
+ANGEL_EYES = 9             # eyes round each band
+ANGEL_FLAMES = 24          # flame tongues round the glow
+
+
+def _angel_flames(frame, t):
+    """The glow and the ring of flame tongues behind the bands (RGBA image)."""
+    import math
+    n = ANGEL_FRAME
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    px = img.load()
+    c = n / 2 - 0.5
+    for y in range(n):
+        for x in range(n):
+            dx, dy = x - c, y - c
+            r = math.hypot(dx, dy)
+            a = math.atan2(dy, dx)
+            # Flame tongues: the edge of the fire wobbles with the angle and flickers per drawing.
+            # (Turned a little further out, so the tongues curl like the flames of a sun.)
+            k = (a + max(r - 46, 0) * 0.014) / (2 * math.pi) * ANGEL_FLAMES
+            tongue = abs((k % 1.0) - 0.5) * 2          # 1 between tongues, 0 at a tongue's middle
+            i = int(k) % ANGEL_FLAMES
+            flick = math.sin(i * 1.7 + t * 2 * math.pi * 2) * 2.5 + math.sin(i * 2.9) * 3
+            edge = 48 + (1 - tongue) ** 1.7 * (12 + flick) - tongue * 2
+            if r > edge:
+                continue
+            if r <= 44:
+                g = ANGEL_GLOW[0] if r < 34 else ANGEL_GLOW[1] if r < 40 else ANGEL_GLOW[2]
+                px[x, y] = g + (255,)
+                continue
+            depth = edge - r
+            col = ANGEL_FLAME[0] if depth < 1.2 else ANGEL_FLAME[1] if depth < 5 else \
+                ANGEL_FLAME[2] if r > 47 else ANGEL_FLAME[3]
+            px[x, y] = col + (255,)
+    return img
+
+
+def _angel_eye(du, dh):
+    """The color of an eye at (du along the band, dh across it) from its middle, or None."""
+    ew, eh = 4.8, 3.1
+    if abs(du) >= ew:
+        return None
+    half = eh * (1 - (du / ew) ** 2)
+    if half <= 0 or abs(dh) > half + 0.6:
+        return None
+    if abs(dh) > half - 0.7:
+        return ANGEL_INK
+    if du * du + dh * dh <= 1.8 ** 2:
+        if -0.9 <= du <= -0.1 and -1.3 <= dh <= -0.5:
+            return (255, 255, 255)
+        return ANGEL_INK if du * du + dh * dh <= 1.2 ** 2 else (70, 64, 84)
+    return (255, 255, 255)
+
+
+def _angel_bands(t):
+    """The interlocking bands with their eyes, nearest point wins (RGBA image)."""
+    import math
+    import numpy as np
+    n = ANGEL_FRAME
+    c = n / 2 - 0.5
+    depth = np.full((n, n), -1e9)
+    label = np.full((n, n), -1)
+    color = np.zeros((n, n, 3), dtype=np.uint8)
+    light = np.array([-0.45, -0.6, 0.66])
+    light /= np.linalg.norm(light)
+    for b, (axis, radius, way) in enumerate(ANGEL_BANDS):
+        nrm = np.array(axis, dtype=float)
+        nrm /= np.linalg.norm(nrm)
+        u = np.cross(nrm, [0.0, 0.0, 1.0])
+        if np.linalg.norm(u) < 1e-6:
+            u = np.array([1.0, 0.0, 0.0])
+        u /= np.linalg.norm(u)
+        v = np.cross(nrm, u)
+        # The eyes slide one spacing round the band over the drawings (a seamless loop).
+        shift = way * t * 2 * math.pi / ANGEL_EYES
+        steps = int(2 * math.pi * radius * 3)
+        for i in range(steps):
+            th = 2 * math.pi * i / steps
+            out = math.cos(th) * u + math.sin(th) * v
+            for j in range(int(ANGEL_BAND_HALF * 2 * 3) + 1):
+                h = -ANGEL_BAND_HALF + j / 3
+                pt = radius * out + h * nrm
+                x, y = int(round(c + pt[0])), int(round(c + pt[1]))
+                if not (0 <= x < n and 0 <= y < n) or pt[2] <= depth[y, x]:
+                    continue
+                depth[y, x] = pt[2]
+                outer = out[2] >= 0
+                label[y, x] = b * 2 + (0 if outer else 1)
+                lit = float(np.dot(out if outer else -out, light))
+                if outer:
+                    tone = ANGEL_PAPER[0] if lit > 0.35 else ANGEL_PAPER[1] if lit > -0.1 \
+                        else ANGEL_PAPER[2]
+                    k = (th - shift) / (2 * math.pi) * ANGEL_EYES
+                    du = ((k + 0.5) % 1.0 - 0.5) * 2 * math.pi * radius / ANGEL_EYES
+                    eye = _angel_eye(du, h)
+                    color[y, x] = eye if eye is not None else tone
+                else:
+                    tone = 0 if lit > 0.3 else 1 if lit > -0.2 else 2
+                    if (x + y) % 3 == 0:
+                        tone = min(tone + 1, 2)
+                    color[y, x] = ANGEL_INSIDE[tone]
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            if label[y, x] < 0:
+                continue
+            ink = False
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if not (0 <= xx < n and 0 <= yy < n) or label[yy, xx] < 0:
+                    ink = True
+                elif label[yy, xx] != label[y, x] and depth[yy, xx] < depth[y, x] - 1.2:
+                    ink = True  # This band passes in front of what's next to it.
+                elif label[yy, xx] // 2 == label[y, x] // 2 and label[yy, xx] != label[y, x] \
+                        and label[y, x] % 2 == 0:
+                    ink = True  # Where a band turns from its outside to its inside.
+            px[x, y] = (ANGEL_INK if ink else tuple(int(v) for v in color[y, x])) + (255,)
+    return img
+
+
+def angel_image():
+    """`angel.png`: the angel's drawings side by side (bands sliding, flames flickering)."""
+    n = ANGEL_FRAME
+    strip = Image.new("RGBA", (n * ANGEL_DRAWINGS, n), (0, 0, 0, 0))
+    for f in range(ANGEL_DRAWINGS):
+        t = f / ANGEL_DRAWINGS
+        frame = _angel_flames(f, t)
+        frame.alpha_composite(_angel_bands(t))
+        strip.paste(frame, (f * n, 0))
+    return strip
+
+
 def applies(c):
     return c.get("cross_smash")
 
@@ -123,3 +268,4 @@ def animations(c):
 def extra_files(c, out, strips):
     burst_image().save(out / "burst.png")
     pray_strip(c, strips).save(out / "fighter_pray.png")
+    angel_image().save(out / "angel.png")

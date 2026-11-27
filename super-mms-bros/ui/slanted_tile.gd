@@ -2,7 +2,8 @@ class_name SlantedTile
 extends SelectTile
 ## A slanted card on the select screens (docs/specs/menus.md): an orange-to-red glow behind a
 ## picture (a character's cut-out face, a stage's background), a dark edge, and while highlighted
-## a glowing border in the player's color. Without a picture it shows a big "?" (an empty slot).
+## a glowing border in the player's color. Without a picture it shows a big "?": on blue-grey for
+## an empty slot, on the usual card colors for the Random card.
 ## Draws itself (_draw); the button around it still takes the focus and the clicks.
 
 ## How far the top edge sits right of the bottom edge.
@@ -15,6 +16,8 @@ const EMPTY_BOTTOM := Color("#1a1c2c")
 const QUESTION := Color("#ffcd75")
 ## How bright a card is while not highlighted.
 const DIM := Color(0.72, 0.68, 0.72)
+## The Random card: a "?" on the usual card colors.
+var random := false
 ## The part of the picture shown across the card (picture px; empty = all of it).
 var region := Rect2()
 
@@ -57,8 +60,9 @@ func card_points(grow: float = 0.0) -> PackedVector2Array:
 func _draw() -> void:
 	var card := card_points()
 	var empty := _face == null
-	var top := EMPTY_TOP if empty else CARD_TOP
-	var bottom := EMPTY_BOTTOM if empty else CARD_BOTTOM
+	var grey := empty and not random
+	var top := EMPTY_TOP if grey else CARD_TOP
+	var bottom := EMPTY_BOTTOM if grey else CARD_BOTTOM
 	var shade := Color.WHITE if _highlighted else DIM
 	draw_polygon(card, PackedColorArray([top * shade, top * shade, bottom * shade,
 		bottom * shade]))

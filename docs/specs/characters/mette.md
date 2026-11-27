@@ -7,7 +7,7 @@ and the [art guide](../art-guide.md).
 
 Mette is a chemistry and physics teacher. She throws flasks of potion that leave **puddles** on the
 floor, and a flask of another colour thrown onto a puddle sets off a **reaction**. Puddles and
-reactions affect **everyone, Mette too**. Her neutral, down and side specials are her own; everything else
+reactions affect **everyone, Mette too**. Her neutral, down, side and up specials are her own; everything else
 is the default move set, and her neutral special smashes a flask in front of her. Every number
 below is a starting value, tuned in playtesting.
 
@@ -49,6 +49,32 @@ press does nothing (as with the default projectile).
   that close, it splashes away and nothing happens.
 - Out of the blast zone or after 120 ticks it is gone (no splash).
 
+**Up special — flask jump** (the default `up_special.tres` frames; the numbers are on
+`PotionData`, group *Up special*): 4 frames of startup on the ground or in the air, her flask
+still in her hand. On frame 5 she throws it down at her feet, and what lifts her depends on her
+potion (each is its own phase: `mette_blast`, `mette_bounce`, `mette_float`):
+
+| Potion | What happens | Lift |
+|---|---|---|
+| 🔴 red | **blast**: the flask detonates below her feet; the blast stays where it went off | vertical speed −430 px/s, then gravity; steering up to 60 px/s |
+| 🟢 green | **bounce**: a green rubber ball appears below her feet and bounces her up | −400 px/s, then gravity; steering up to 80 px/s |
+| 🔵 blue | **float**: steam and bubbles carry her up slowly | a steady −70 px/s for 90 ticks; steering up to 110 px/s |
+
+- Her horizontal speed on frame 5 is `move_x ×` her potion's steering speed.
+- 🔴 **The blast** (`up_blast.tres`): its area is 44 × 28, its bottom center 10 px below her feet
+  where she was on frame 5, for the blast's first 6 ticks: 9 %, base 120, growth 1.0, angle 80°,
+  away from her. It never hits her.
+- 🟢 **The ball** (`RubberBall`, `rubber_ball.gd`): a circle of radius 14, centered 8 px below her
+  feet where she was on frame 5. It lasts 24 ticks and doesn't move. Another fighter that touches
+  it is pushed once (`up_ball.tres`: 3 %, base 190, growth 0.9), launched **in the direction from
+  the ball's center to its center** (that direction's angle, not the hit's `angle_deg`). It
+  never pushes her.
+- When the blast's or bounce's rise stops (or the float's 90 ticks are up), she is `HELPLESS`, as
+  after the default up special: once per stay in the air, and landing ends it.
+- She keeps her potion; it leaves no puddle. Her hand is empty from frame 5 to the move's end.
+- Sounds: the blast the default `burst`, the bounce the default `boost`, the float her blue
+  splash.
+
 **Puddles:** a splash on the floor makes a puddle of its colour: 40 px wide, its bottom center on
 the floor at the splash point; its area is 40 × 6 above the floor. It lasts 480 ticks (8 s). **Up
 to 2 puddles** of hers at once: a 3rd removes her oldest (no reaction).
@@ -82,8 +108,8 @@ fighter at most once per reaction; a shield blocks them like any hit):
   hitstun), so it ends up above the pillar.
 
 Files: `characters/mette/` (`potion_data.gd`, `potion_ability.gd`, `flask.gd`, `puddle.gd`,
-`reaction.gd`, `potion_badge.gd`, `potion_look.gd`), `characters/mette/moves/` (`moveset.tres`,
-`neutral_special.tres`, `smash_red.tres`, `smash_blue.tres`, `smash_green.tres`, `down_special.tres`, `side_special.tres`, `potions.tres`, `steam_hit.tres`, `explosion_hit.tres`).
+`reaction.gd`, `rubber_ball.gd`, `potion_badge.gd`, `potion_look.gd`), `characters/mette/moves/` (`moveset.tres`,
+`neutral_special.tres`, `smash_red.tres`, `smash_blue.tres`, `smash_green.tres`, `down_special.tres`, `side_special.tres`, `potions.tres`, `steam_hit.tres`, `explosion_hit.tres`, `up_blast.tres`, `up_ball.tres`).
 
 ### Sounds
 
@@ -119,6 +145,11 @@ uses the default poses.
   white glint, glue has a few drips at its edges.
 - **Steam:** grey-white puffs rising up the column, fading out. **Explosion:** an orange-yellow
   ball that grows and fades. **Foam:** a white pillar with a pale blue-green tint, bubbly edges.
+- **Flask jump:** her body uses the default up special drawings. 🔴 The blast is an
+  orange-yellow ball (as the explosion's) that grows and fades where it went off. 🟢 The ball is a
+  shiny green rubber ball (her green's shades, an outline and a light highlight) that squashes
+  flat as it bounces her, rounds out, then shrinks away in its last 6 ticks. 🔵 Under her while
+  she floats, grey-white steam puffs and small blue bubbles drift down and fade.
 - **HUD badge:** on the portrait's bottom-right corner, a small dark square with a flask of the
   colour she holds.
 

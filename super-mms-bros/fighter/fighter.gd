@@ -474,6 +474,12 @@ func stop_fast_fall() -> void:
 	_fast_falling = false
 
 
+## The held down press was used by the move (an ability steering with it): it doesn't fast-fall
+## until down is pressed again.
+func use_down_press() -> void:
+	_down_press_used = true
+
+
 ## Tells the abilities this fighter's own hit landed on `victim`.
 func hit_dealt(victim: Fighter) -> void:
 	for a in abilities:

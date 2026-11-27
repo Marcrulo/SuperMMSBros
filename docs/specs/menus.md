@@ -48,7 +48,10 @@ chooses it (as Enter does). The pause menu's choices and buttons work with the m
   `FighterStats`, which holds its move set; empty for a character that isn't playable yet), and
   optionally `moveset` (its own move set, used instead of the one in `stats`; see
   [moves](moves.md#character-move-sets)) and `charge_glow` (where the neutral special's charge
-  glow is drawn, relative to the feet, facing right; default the fists at (7, −14)). Its sprites are in `assets/fighters/<id>/` (see [art guide](art-guide.md#export)).
+  glow is drawn, relative to the feet, facing right; default the fists at (7, −14)), and the
+  select screen's info about it, each 1–3: `difficulty` (1 easy to pick up, 3 hard),
+  `mobility` (how well it moves around: ground speed, jumps, recovery) and `power` (how hard it
+  hits). Set by hand per character, not worked out from its stats. Its sprites are in `assets/fighters/<id>/` (see [art guide](art-guide.md#export)).
 - The **`Roster`** resource (`fighter/roster.tres`) lists the characters in
   select-screen order and the number of slots: **15**. A slot holding a character that isn't
   `playable`, or past the list, is **locked**.
@@ -109,6 +112,8 @@ Screen layout (480×270):
     player cards), nearest-neighbor.
   - A **locked** slot without a portrait is an empty card (blue-grey) with a big gold "?".
     Any locked slot can be highlighted but not chosen.
+  - The **last slot**, while it's empty, is **Random** (`Roster.random_slot()`): the usual
+    orange-to-plum card with a big gold "?", and it can be chosen (see *Random* below).
   - The highlighted card glows, gets a white border and an inner line in the P1 color `#b13e53`,
     and a small slanted "P1" badge sits on its top-left corner.
   - **Arrows:** left and right wrap within a row; up and down both go to the nearest card in the
@@ -121,7 +126,7 @@ Screen layout (480×270):
   mirrored. Each has:
   - a slanted **stripe** in the player's color (P1 `#b13e53`, P2 `#3b5dc9`) behind the portrait,
     fading down, and a soft glow on the floor under the fighter;
-  - the character's big **cut-out portrait** (scale 0.66) at the panel's outer side, with a glowing
+  - the character's big **cut-out portrait** (scale 0.54, top-left corner at (4, −1), mirrored for P2) at the panel's outer side, with a glowing
     **rim** in the player's color (`ui/splash_art.gdshader`), its bottom and lower sides fading
     out; it **slides in** from the outer edge (9 ticks) when the character changes;
   - the **fighter**, drawn from its sprite strips at 2 game px per sprite pixel, nearest-neighbor,
@@ -129,10 +134,18 @@ Screen layout (480×270):
   - the **name** (`display_name`, shown in capitals) in the brush font, gold with a dark outline,
     30 px, tilted, above the portrait (centered at (98, 27), mirrored for P2); a name wider than
     150 px gets the biggest smaller size that fits (down to 12);
+  - an **info plate** over the portrait's shoulders (its bottom-left corner at (2, 150), on the
+    outer side; mirrored for P2), not tilted: a dark slanted plate with a line in the player's color along its bottom and two
+    lines, the headings in gold in the brush fonts (as `BrushText`, so signs like ":" fall back
+    to Permanent Marker): "DIFFICULTY:" followed by three stars (gold for each point, dim for the
+    rest), and below it "MOBILITY" and "POWER" side by side, each followed by three slanted pips
+    (white for each point, dim for the rest);
+    hidden for an empty slot and a silhouette;
   - a slanted **tag** in the player's color: "P1" on P1's panel; P2's "CPU" badge appears when P2
     is revealed.
   - **P1's panel** shows the highlighted character as the highlight moves (an empty slot: nothing,
-    named "Coming soon").
+    named "Coming soon"; Random: the default character's silhouette with a big "?", named
+    "Random").
   - **P2's panel** shows a flat silhouette of the default character idling and a big "?" for a
     portrait, unnamed, until P2 is revealed.
 - **VS** in the middle between the panels (centered at (240, 92)), big and tilted, in Permanent
@@ -157,6 +170,22 @@ Screen layout (480×270):
    announcer stops). The arrow keys do nothing until then. Clicking another tile locks that one in
    instead.
    Choosing a locked slot plays the locked sound and does nothing.
+
+### Random
+
+Choosing the Random card plays the confirm sound and starts a **roulette**: the highlight (and the
+"P1" badge and P1's panel with it) **bounces** from one random playable card to another, never the
+same card twice in a row, with the move sound on each jump. The jumps start quick and slow down:
+`ROLL_JUMPS` (12) jumps, the wait before jump k going from `ROLL_FIRST_WAIT` (3 ticks) to
+`ROLL_LAST_WAIT` (16) along a k² curve. It rests on the last card for `ROLL_SETTLE` (24) ticks,
+then **locks that character in**, exactly as if it had been chosen (signature move, announcer, P2
+revealed, Ready banner). The pick is the menus' own random, like P2's.
+
+- While rolling, Back (Esc / L) stops the roulette (back sound) and the highlight returns to the
+  Random card; every other key and the mouse do nothing.
+- Back after a random lock-in returns the highlight to the Random card (so Random can be rolled
+  again).
+- Choosing Random while locked in unlocks (quietly) and rolls.
 
 Timing on this screen is counted in ticks (60 a second) by the screen's own physics step.
 
