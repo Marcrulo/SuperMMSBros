@@ -106,7 +106,7 @@ stages, menus, CPU, milestones) happens on `main` or its own feature branch.
   cd ../SuperMMSBros-<name>
   M=../SuperMMSBros/super-mms-bros; W=super-mms-bros   # link the gitignored assets
   ln -s "$(realpath $M/assets/music)" $W/assets/music
-  for f in fonts/ink_yugo.otf sfx/menu_confirm.wav; do ln -s "$(realpath $M/assets/$f)" $W/assets/$f; done
+  for f in fonts/ink_yugo.otf sfx/menu_confirm.wav fighters/slot_06/menacing.png; do ln -s "$(realpath $M/assets/$f)" $W/assets/$f; done
   godot --headless --path super-mms-bros --import
   ```
   Each worktree has its own `.godot/` cache, so importing in one is safe while the editor is

@@ -13,3 +13,7 @@
 # (docs/specs/controls-and-display.md#text).
 /assets/fonts/ink_yugo.otf
 /assets/fonts/ink_yugo.otf.import
+# Henrik's menace effect, made from the user's own GIF; license unknown
+# (docs/specs/characters/henrik.md#pointing-and-susanne).
+/assets/fighters/slot_06/menacing.png
+/assets/fighters/slot_06/menacing.png.import
