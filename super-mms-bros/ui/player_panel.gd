@@ -133,15 +133,15 @@ func show_character(character: CharacterData) -> void:
 	_place()
 
 
-## Shows `character_id` idling as a flat silhouette with a "?" for a portrait, unnamed (a choice
-## not made yet).
-func show_silhouette(character_id: String) -> void:
+## Shows `character_id` idling as a flat silhouette with a "?" for a portrait, named `title` (none:
+## a choice not made yet; "Random" for the Random card).
+func show_silhouette(character_id: String, title: String = "") -> void:
 	_pose_left = 0
 	_preview.silhouette = true
 	_preview.set_character(null)
 	_preview.character_id = character_id
 	_preview.play_idle()
-	_set_name("")
+	_set_name(title)
 	_set_splash(null, true)
 	_place()
 

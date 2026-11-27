@@ -4,7 +4,8 @@ extends Control
 ## two rows along the bottom, under the two players' halves (big portrait, fighter, name) with a
 ## "VS" between them. Each tile shows the character's portrait (or the fighter's
 ## head); locked ones can't be chosen. Choosing locks a character in (pose, announcer, P2 revealed);
-## Ready then goes on to the stage select.
+## Ready then goes on to the stage select. The Random card (the last slot, while empty) bounces the
+## highlight around the playable cards, then locks in where it stops.
 
 const TILE := Vector2(54, 40)
 ## A card shows its portrait from this far down (portrait px), so the face is in the middle.
@@ -41,6 +42,15 @@ const SILHOUETTE := Color("#29366f")
 const SILHOUETTE_PORTRAITS := false
 ## The name shown for an empty slot (only letters and spaces: the brush font has no "?").
 const EMPTY_NAME := "Coming soon"
+## The name shown for the Random card (letters only, as above).
+const RANDOM_NAME := "Random"
+## The Random roulette (docs/specs/menus.md#random): this many jumps, the wait before each going from
+## ROLL_FIRST_WAIT to ROLL_LAST_WAIT ticks (along a k² curve), then ROLL_SETTLE ticks on the last
+## card before it locks in.
+const ROLL_JUMPS := 12
+const ROLL_FIRST_WAIT := 3
+const ROLL_LAST_WAIT := 16
+const ROLL_SETTLE := 24
 ## Where the title's top goes in the brush font.
 const TITLE_TOP := 0.0
 ## A tile shows a square of the portrait as wide as it, this far down (as a share of the width).
@@ -71,6 +81,14 @@ var _p2_tag: Label
 var _locked_slot := -1
 ## Ticks until P2's character is revealed (0 = not waiting).
 var _reveal_in := 0
+## The Random roulette: running, how many jumps are done, ticks to the next jump (or to locking in,
+## after the last), and the slot the highlight is on.
+var _rolling := false
+var _roll_jump := 0
+var _roll_wait_left := 0
+var _roll_at := -1
+## True when the lock-in came from Random (Back then returns to the Random card).
+var _random_locked := false
 
 @onready var _cards := $Cards as Control
 @onready var _tag := $Tag as Label
@@ -129,8 +147,8 @@ func _ready() -> void:
 	var start := 0
 	for i in roster.slots:
 		var character := roster.character_in_slot(i)
-		var tile := make_tile(character)
-		if not tile.locked and character.id == Game.character_id:
+		var tile := make_random_tile() if i == roster.random_slot() else make_tile(character)
+		if not tile.locked and character != null and character.id == Game.character_id:
 			start = i
 		tile.focus_entered.connect(_on_tile_focused.bind(i))
 		tile.pressed.connect(choose.bind(i))
@@ -168,6 +186,14 @@ static func make_tile(character: CharacterData) -> SelectTile:
 		tile.setup(TILE, null)
 	else:
 		tile.setup(TILE, portrait(character.id), CanvasItem.TEXTURE_FILTER_NEAREST)
+	return tile
+
+
+## The Random card: a "?" on the usual card colors, and it can be chosen.
+static func make_random_tile() -> SlantedTile:
+	var tile := SlantedTile.new()
+	tile.random = true
+	tile.setup(TILE, null)
 	return tile
 
 
@@ -393,6 +419,24 @@ func is_locked_in() -> bool:
 	return _locked_slot >= 0
 
 
+func is_rolling() -> bool:
+	return _rolling
+
+
+## The wait (ticks) before the Random roulette's jump `k` (0-based): quick at first, slowing down.
+static func roll_wait(k: int) -> int:
+	var t := float(k) / (ROLL_JUMPS - 1)
+	return roundi(lerpf(ROLL_FIRST_WAIT, ROLL_LAST_WAIT, t * t))
+
+
+## Ticks from choosing Random to the lock-in.
+static func roll_ticks() -> int:
+	var total := ROLL_SETTLE
+	for k in ROLL_JUMPS:
+		total += roll_wait(k)
+	return total
+
+
 ## Ticks to wait after locking in before P2 is revealed: P1's announcement, then REVEAL_GAP.
 static func reveal_delay(character_id: String) -> int:
 	var voice := Game.announcer_stream(character_id)
@@ -433,10 +477,15 @@ func _make_ready_banner() -> void:
 
 
 ## Picks slot `index`: an unlocked character locks in (P1 poses and is announced, P2 gets a random
-## other character, revealed after the announcement; the Ready banner shows). A locked slot does
-## nothing.
+## other character, revealed after the announcement; the Ready banner shows). The Random card starts
+## the roulette. A locked slot does nothing; so does anything while the roulette runs.
 func choose(index: int) -> void:
+	if _rolling:
+		return
 	var roster := Game.roster()
+	if index == roster.random_slot():
+		_start_roll()
+		return
 	if roster.is_locked(index):
 		Game.play_sfx("menu_locked")
 		return
@@ -445,6 +494,7 @@ func choose(index: int) -> void:
 	Game.character_id = character.id
 	Game.pick_p2_character()
 	_locked_slot = index
+	_random_locked = false
 	# Locked in first, so the highlight moving to the chosen tile changes nothing else.
 	_tiles[index].grab_focus()
 	_panels[0].lock_in(character)
@@ -465,20 +515,77 @@ func confirm() -> void:
 	Game.go_to(Game.STAGE_SELECT_PATH)
 
 
-## Back to choosing: P2 hidden again, the banner gone, the announcer quiet.
+## Back to choosing: P2 hidden again, the banner gone, the announcer quiet. While rolling: the
+## roulette stops and the highlight goes back to the Random card.
 func unlock() -> void:
+	if _rolling:
+		_rolling = false
+		_focus_quietly(Game.roster().random_slot())
+		Game.play_sfx("menu_back")
+		return
 	if not is_locked_in():
 		return
 	Game.play_sfx("menu_back")
+	# Still locked while the highlight goes back to the chosen tile: no move sound.
+	if _random_locked:
+		_tiles[Game.roster().random_slot()].grab_focus()
+		_panels[0].show_silhouette(CharacterData.DEFAULT_ID, RANDOM_NAME)
+	else:
+		_tiles[_locked_slot].grab_focus()
+		_panels[0].show_character(Game.roster().character_in_slot(_locked_slot))
+	_release()
+
+
+## Not locked in any more: P2 hidden again, the banner gone, the announcer quiet.
+func _release() -> void:
 	Game.stop_announcer()
 	_reveal_in = 0
 	_panels[1].show_silhouette(CharacterData.DEFAULT_ID)
 	_ready_banner.visible = false
 	_p2_tag.visible = false
-	# Still locked while the highlight goes back to the chosen tile: no move sound.
-	_tiles[_locked_slot].grab_focus()
-	_panels[0].show_character(Game.roster().character_in_slot(_locked_slot))
 	_locked_slot = -1
+	_random_locked = false
+
+
+## Moves the highlight to slot `index` without the move sound.
+func _focus_quietly(index: int) -> void:
+	var sounds := _sounds_on
+	_sounds_on = false
+	_tiles[index].grab_focus()
+	_sounds_on = sounds
+
+
+## The Random card was chosen: (quietly unlocked if need be) the roulette starts from it.
+func _start_roll() -> void:
+	var random := Game.roster().random_slot()
+	if is_locked_in():
+		_focus_quietly(random)
+		_release()
+		_panels[0].show_silhouette(CharacterData.DEFAULT_ID, RANDOM_NAME)
+	Game.play_sfx("menu_confirm")
+	_rolling = true
+	_roll_jump = 0
+	_roll_wait_left = roll_wait(0)
+	_roll_at = random
+
+
+## One tick of the roulette: count down to the next jump (to another random playable card), or,
+## after the last, to locking in that card.
+func _roll_tick() -> void:
+	_roll_wait_left -= 1
+	if _roll_wait_left > 0:
+		return
+	if _roll_jump < ROLL_JUMPS:
+		var choices := Game.roster().playable_slots()
+		choices.erase(_roll_at)
+		_roll_at = choices.pick_random()
+		_tiles[_roll_at].grab_focus()
+		_roll_jump += 1
+		_roll_wait_left = roll_wait(_roll_jump) if _roll_jump < ROLL_JUMPS else ROLL_SETTLE
+	else:
+		_rolling = false
+		choose(_roll_at)
+		_random_locked = true
 
 
 ## The screen's own tick (60 a second): the panels' animations and P2's reveal.
@@ -491,6 +598,8 @@ func advance(ticks: int) -> void:
 	for i in ticks:
 		for panel in _panels:
 			panel.tick()
+		if _rolling:
+			_roll_tick()
 		if _ready_slide > 0:
 			_ready_slide -= 1
 			_place_ready_banner()
@@ -518,8 +627,14 @@ func _show_p2_tag() -> void:
 	_p2_tag.visible = true
 
 
-## Locked in, Ready / Back come here before the tiles see them, and the arrows do nothing.
+## Locked in, Ready / Back come here before the tiles see them, and the arrows do nothing. While
+## rolling, only Back works (keys and mouse alike stop here).
 func _input(event: InputEvent) -> void:
+	if _rolling:
+		if event.is_action_pressed("ui_cancel"):
+			unlock()
+		get_viewport().set_input_as_handled()
+		return
 	if not is_locked_in() or event is InputEventMouse:
 		return
 	if event.is_action_pressed("ui_accept"):
@@ -539,7 +654,10 @@ func _on_tile_focused(index: int) -> void:
 		return
 	if _sounds_on:
 		Game.play_sfx("menu_move")
-	_panels[0].show_character(Game.roster().character_in_slot(index))
+	if index == Game.roster().random_slot():
+		_panels[0].show_silhouette(CharacterData.DEFAULT_ID, RANDOM_NAME)
+	else:
+		_panels[0].show_character(Game.roster().character_in_slot(index))
 
 
 ## Where the "P1" badge goes for slot `index`: on that card's top-left corner.

@@ -98,10 +98,15 @@ func test_moving_the_highlight_ticks() -> void:
 func test_choosing_sounds() -> void:
 	var characters: CharacterSelect = add_child_autofree(CHARACTER_SELECT.instantiate())
 	await wait_process_frames(1)
-	characters.choose(14)
-	assert_eq(Game.last_sfx, "menu_locked", "the empty slot buzzes")
+	var locked := Game.roster().character_in_slot(3)
+	locked.playable = false
+	characters.choose(3)
+	locked.playable = true
+	assert_eq(Game.last_sfx, "menu_locked", "a locked slot buzzes")
 	characters.choose(0)
 	assert_eq(Game.last_sfx, "menu_confirm", "locking in a character")
+	characters.choose(14)
+	assert_eq(Game.last_sfx, "menu_confirm", "Random starts rolling")
 	var stages: StageSelect = add_child_autofree(STAGE_SELECT.instantiate())
 	await wait_process_frames(1)
 	stages.get_tiles()[1].grab_focus()

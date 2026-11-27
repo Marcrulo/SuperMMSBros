@@ -122,13 +122,16 @@ func _character_select() -> CharacterSelect:
 	return screen
 
 
-func test_fourteen_tiles_unlocked_the_last_locked() -> void:
+func test_fourteen_tiles_unlocked_the_last_random() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var tiles := screen.get_tiles()
 	assert_eq(tiles.size(), 15)
 	for i in range(0, 14):
 		assert_false(tiles[i].locked, "slot %d unlocked" % (i + 1))
-	assert_true(tiles[14].locked, "slot 15 is empty")
+	assert_eq(Game.roster().random_slot(), 14, "slot 15 is Random")
+	assert_false(tiles[14].locked, "Random can be chosen")
+	assert_null(tiles[14].get_picture(), "no picture: the card draws a ?")
+	assert_true((tiles[14] as SlantedTile).random)
 
 
 func test_cards_are_two_centered_rows_of_8_and_7() -> void:
@@ -228,11 +231,12 @@ func test_a_long_name_shrinks_to_fit_its_panel() -> void:
 	assert_eq(panel.get_name_size(), usual, "a short name keeps the usual size")
 
 
-func test_p1_panel_is_empty_for_an_empty_slot() -> void:
+func test_p1_panel_is_a_silhouette_named_random_on_the_random_card() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.get_tiles()[14].grab_focus()
-	assert_eq(screen.get_panel(0).get_preview().character_id, "")
-	assert_eq(screen.get_panel(0).get_name_text(), "Coming soon")
+	assert_true(screen.get_panel(0).get_preview().silhouette)
+	assert_eq(screen.get_panel(0).get_name_text(), "Random")
+	assert_true(InkFont.can_draw(CharacterSelect.RANDOM_NAME))
 
 
 func test_p2_panel_is_a_silhouette_until_p1_locks_in() -> void:
@@ -264,14 +268,21 @@ func test_an_empty_slot_is_named_in_words_the_brush_font_draws() -> void:
 	assert_eq(CharacterSelect.name_for(Game.roster().character_in_slot(11)), "Sjippepigen")
 
 
-func test_magnus_is_slot_14_and_the_last_is_coming_soon() -> void:
+func test_magnus_is_slot_14() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.get_tiles()[13].grab_focus()
 	assert_eq(screen.get_name_text(), "Magnus")
 	assert_false(screen.get_tiles()[13].locked)
-	screen.get_tiles()[14].grab_focus()
-	assert_eq(screen.get_name_text(), "Coming soon")
-	assert_true(screen.get_tiles()[14].locked)
+
+
+func test_random_is_only_the_last_slot_while_its_empty() -> void:
+	var roster := Roster.new()
+	roster.slots = 3
+	roster.characters = [Game.roster().characters[0]] as Array[CharacterData]
+	assert_eq(roster.random_slot(), 2)
+	assert_true(roster.is_locked(1), "other empty slots stay locked")
+	roster.characters = Game.roster().characters.slice(0, 3) as Array[CharacterData]
+	assert_eq(roster.random_slot(), -1, "a character in the last slot: no Random")
 
 
 func test_tiles_show_the_portraits_faces() -> void:
@@ -482,10 +493,137 @@ func test_choosing_gives_p2_a_different_character() -> void:
 
 func test_choosing_a_locked_slot_does_nothing() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.choose(14)
+	var character := Game.roster().character_in_slot(3)
+	character.playable = false
+	screen.choose(3)
+	character.playable = true
 	assert_false(screen.is_locked_in())
 	assert_eq(Game.last_sfx, "menu_locked")
 	assert_eq(Game.requested_scene, "")
+
+
+# --- Random --------------------------------------------------------------------------------------
+
+
+func test_roll_ticks_add_up_the_waits_and_the_settle() -> void:
+	var total := CharacterSelect.ROLL_SETTLE
+	for k in CharacterSelect.ROLL_JUMPS:
+		total += CharacterSelect.roll_wait(k)
+	assert_eq(CharacterSelect.roll_ticks(), total)
+	assert_eq(CharacterSelect.roll_wait(0), CharacterSelect.ROLL_FIRST_WAIT)
+	assert_eq(CharacterSelect.roll_wait(CharacterSelect.ROLL_JUMPS - 1), CharacterSelect.ROLL_LAST_WAIT)
+	for k in range(1, CharacterSelect.ROLL_JUMPS):
+		assert_gte(CharacterSelect.roll_wait(k), CharacterSelect.roll_wait(k - 1), "slowing down")
+
+
+func test_random_bounces_then_locks_in_a_playable_character() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.get_tiles()[14].grab_focus()
+	screen.choose(14)
+	assert_eq(Game.last_sfx, "menu_confirm")
+	assert_true(screen.is_rolling())
+	assert_false(screen.is_locked_in(), "not locked in while rolling")
+	var visited: Array[int] = []
+	var at := 14
+	for t in CharacterSelect.roll_ticks() - 1:
+		screen.advance(1)
+		var now := _focused_slot(screen)
+		if now != at:
+			assert_false(Game.roster().is_locked(now), "only playable cards")
+			assert_ne(now, 14)
+			assert_eq(screen.get_node("Tag").position, screen.tag_position(now), "the badge follows")
+			assert_eq(screen.get_name_text(), Game.roster().character_in_slot(now).display_name)
+			visited.append(now)
+			at = now
+	assert_eq(visited.size(), CharacterSelect.ROLL_JUMPS, "every jump goes to another card")
+	assert_false(screen.is_locked_in(), "resting on the last card")
+	screen.advance(1)
+	assert_false(screen.is_rolling())
+	assert_true(screen.is_locked_in())
+	assert_eq(Game.character_id, Game.roster().character_in_slot(at).id, "the last card is the pick")
+	assert_true(screen.get_tiles()[at].has_focus())
+	assert_true(screen.get_ready_banner().visible)
+
+
+func test_random_picks_vary() -> void:
+	var screen: CharacterSelect = await _character_select()
+	var seen := {}
+	for i in 12:
+		screen.choose(14)
+		screen.advance(CharacterSelect.roll_ticks())
+		seen[Game.character_id] = true
+		screen.unlock()
+	assert_gt(seen.size(), 3, "the pick varies")
+
+
+func test_back_stops_the_roll() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(14)
+	screen.advance(20)
+	screen.unlock()
+	assert_false(screen.is_rolling())
+	assert_eq(Game.last_sfx, "menu_back")
+	assert_true(screen.get_tiles()[14].has_focus(), "back on the Random card")
+	assert_eq(screen.get_name_text(), "Random")
+	screen.advance(CharacterSelect.roll_ticks())
+	assert_false(screen.is_locked_in(), "the roll doesn't carry on")
+	assert_true(screen.get_tiles()[14].has_focus())
+
+
+func test_choosing_while_rolling_does_nothing() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(14)
+	screen.choose(4)
+	assert_true(screen.is_rolling())
+	assert_false(screen.is_locked_in())
+
+
+func test_keys_do_nothing_while_rolling() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.set_physics_process(false)  # only the arrow could move the highlight now
+	screen.choose(14)
+	screen.advance(CharacterSelect.ROLL_FIRST_WAIT)
+	var at := _focused_slot(screen)
+	for action: StringName in [&"ui_right", &"ui_down", &"ui_accept"]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = true
+		Input.parse_input_event(event)
+		await wait_process_frames(2)
+	assert_eq(_focused_slot(screen), at, "the highlight stays where the roll put it")
+	assert_true(screen.is_rolling())
+	assert_false(screen.is_locked_in())
+
+
+func test_back_after_a_random_lock_in_returns_to_the_random_card() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(14)
+	screen.advance(CharacterSelect.roll_ticks())
+	assert_true(screen.is_locked_in())
+	screen.unlock()
+	assert_false(screen.is_locked_in())
+	assert_true(screen.get_tiles()[14].has_focus())
+	assert_eq(screen.get_name_text(), "Random")
+
+
+func test_choosing_random_while_locked_in_rolls_again() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(4)
+	screen.choose(14)
+	assert_false(screen.is_locked_in())
+	assert_true(screen.is_rolling())
+	assert_false(screen.get_ready_banner().visible)
+	assert_true(screen.get_panel(1).get_preview().silhouette, "P2 hidden again")
+	screen.advance(CharacterSelect.roll_ticks())
+	assert_true(screen.is_locked_in())
+
+
+func _focused_slot(screen: CharacterSelect) -> int:
+	var tiles := screen.get_tiles()
+	for i in tiles.size():
+		if tiles[i].has_focus():
+			return i
+	return -1
 
 
 # --- Stage select ----------------------------------------------------------------------------------

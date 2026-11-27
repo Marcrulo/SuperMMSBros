@@ -25,3 +25,18 @@ func find(character_id: String) -> CharacterData:
 		if character.id == character_id:
 			return character
 	return null
+
+
+## The Random slot: the last one while it's empty (-1 when a character fills it). It can be chosen
+## (docs/specs/menus.md#random).
+func random_slot() -> int:
+	return slots - 1 if slots > 0 and character_in_slot(slots - 1) == null else -1
+
+
+## The slots that can be chosen as a character (not locked, not Random).
+func playable_slots() -> Array[int]:
+	var found: Array[int] = []
+	for i in slots:
+		if not is_locked(i):
+			found.append(i)
+	return found
