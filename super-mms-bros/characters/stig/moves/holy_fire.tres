@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="HolyFireData" format=3]
+
+[ext_resource type="Script" path="res://characters/stig/holy_fire_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://fighter/move_data.gd" id="2_move"]
+
+[sub_resource type="Resource" id="weak"]
+script = ExtResource("2_move")
+hitbox_size = Vector2(40, 40)
+damage = 5.0
+base_knockback = 50.0
+knockback_growth = 0.8
+angle_deg = 50.0
+direction = 0
+
+[sub_resource type="Resource" id="strong"]
+script = ExtResource("2_move")
+hitbox_size = Vector2(40, 40)
+damage = 13.0
+base_knockback = 80.0
+knockback_growth = 0.9
+angle_deg = 50.0
+direction = 0
+
+[resource]
+script = ExtResource("1_data")
+spawn_at = Vector2(18, -28)
+ball_size = Vector2(10, 10)
+ball_speed = 180.0
+steer_speed = 150.0
+steer_accel = 900.0
+min_ticks = 8
+max_ticks = 48
+explosion_ticks = 8
+recovery_ticks = 18
+air_fall_speed = 40.0
+weak = SubResource("weak")
+strong = SubResource("strong")

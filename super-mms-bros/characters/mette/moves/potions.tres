@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://characters/mette/moves/smash_red.tres" id="4_red"]
 [ext_resource type="Resource" path="res://characters/mette/moves/smash_blue.tres" id="5_blue"]
 [ext_resource type="Resource" path="res://characters/mette/moves/smash_green.tres" id="6_green"]
+[ext_resource type="Resource" path="res://characters/mette/moves/up_blast.tres" id="7_up_blast"]
+[ext_resource type="Resource" path="res://characters/mette/moves/up_ball.tres" id="8_up_ball"]
 [ext_resource type="AudioStream" uid="uid://bdojvjtvhqlg" path="res://characters/mette/sounds/glass.wav" id="s_glass"]
 [ext_resource type="AudioStream" uid="uid://inpnvctpautu" path="res://characters/mette/sounds/throw.wav" id="s_throw"]
 [ext_resource type="AudioStream" uid="uid://c8gyd4cmr7bio" path="res://characters/mette/sounds/splash_red.wav" id="s_splash_red"]
@@ -25,6 +27,20 @@ smash_red = ExtResource("4_red")
 smash_blue = ExtResource("5_blue")
 smash_green = ExtResource("6_green")
 smash_stun = 60
+blast_launch = 430.0
+blast_drift = 60.0
+blast_area = Vector2(44, 28)
+blast_drop = 10.0
+up_blast = ExtResource("7_up_blast")
+bounce_launch = 400.0
+bounce_drift = 80.0
+ball_radius = 14.0
+ball_drop = 8.0
+ball_frames = 24
+up_ball = ExtResource("8_up_ball")
+float_speed = 70.0
+float_frames = 90
+float_drift = 110.0
 puddle_width = 40.0
 puddle_height = 6.0
 puddle_lifetime = 480
