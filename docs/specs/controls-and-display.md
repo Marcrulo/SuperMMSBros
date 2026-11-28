@@ -10,15 +10,17 @@ Gameplay and UI code refer only to these action names, never to specific keys or
 | `move_right` | D | left stick right, d-pad right |
 | `up` | W | left stick up, d-pad up |
 | `down` | S | left stick down, d-pad down |
-| `jump` | Space | A / Cross (bottom face button), Y / Triangle (top face button) |
+| `jump` | Space | A / Cross (bottom face button) |
 | `attack` | J | X / Square (left face button) |
-| `special` | K | B / Circle (right face button) |
-| `shield` | L | right shoulder (RB / R1), left shoulder (LB / L1) |
+| `special` | K | Y / Triangle (top face button) |
+| `shield` | L | B / Circle (right face button), right shoulder (RB / R1), left shoulder (LB / L1) |
 | `pause` | Esc | Start |
 
 - Keyboard play uses one layout: WASD to move and aim, Space to jump, J attack ("A"), K special
   ("B"), L shield. W does **not** jump, so up + attack is an up tilt, not a jump. The arrow keys are
   left free (e.g. for a second player if local multiplayer is added).
+- Gamepad buttons use Godot's standard (SDL) names, so any known pad works; on a PS4 / PS5 pad
+  that is Cross jump, Square attack ("A"), Triangle special ("B"), Circle shield.
 - Stick actions use a dead zone of 0.5 for `up` and `down` and 0.2 for `move_left`/`move_right`.
 - Menus use Godot's built-in `ui_*` actions (arrows / d-pad to move focus, Enter / Space / A to
   press), which already support keyboard and gamepad; the game keys are added to them at startup

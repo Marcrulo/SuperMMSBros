@@ -1,7 +1,8 @@
 - [Who builds what](hands-on-building.md) — Claude builds everything (no subagents); user decides big questions, playtests, judges visuals; work in ~one-milestone chunks with short updates
-- [Project status](project-status.md) — 2026-11-27: Henrik Side+B Susanne merged (1171 tests, awaiting playtest); Random card, select info plate, Stig holy fire, Mette flask jump merged
+- [Project status](project-status.md) — 2026-11-28: Kim tool swings + air axe merged (1174 tests, awaiting playtest); PS4 gamepad layout merged (1172 tests, awaiting playtest); Fidusen faster + B=book, Side+B=pounce on char/fidusen (uncommitted, awaiting playtest); Henrik Susanne, Random card, Stig, Mette merged
 - [Check every frame](check-every-frame.md) — sweep all animations for stray poses before showing sprite changes
 - [Update sprite artifact](update-sprite-artifact.md) — after any sprite or game-drawn visual change, rebuild (incl. rope previews) + republish the Sprites artifact unasked; show visuals there
 - [Always push commits](always-push-commits.md) — push committed changes to origin without asking; commit still only when asked
 - [Merge worktrees fully](merge-worktrees-fully.md) — merging worktrees includes committing their uncommitted work; then --import + test in the MAIN checkout
 - [Feel focus: Casper](feel-focus-casper.md) — current focus: movement/attack feel, tested as Casper via --char=casper
+- [Import after sprites](import-after-sprites.md) — run --import after regenerating sprite PNGs, before playtest or frame captures

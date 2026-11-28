@@ -5,11 +5,5 @@
 [resource]
 script = ExtResource("1_swing")
 tool = &"axe"
-rest_angle = 75.0
-rest_pivot = Vector2(5, -16)
-wind_angle = -122.0
-wind_pivot = Vector2(3, -23)
-hit_from_angle = -55.0
-hit_from_pivot = Vector2(6, -24)
-hit_to_angle = 40.0
-hit_to_pivot = Vector2(9, -16)
+hands = PackedVector2Array(7, -28.5, -9.5, -29, 12, -10.5, 7, -7.5, 4, -9)
+angles = PackedFloat32Array(-166, -115, -5, -8, -70)
