@@ -1,5 +1,9 @@
 # CPU Opponent
 
+> **Superseded for v1 by the [trained CPU](trained-cpu.md)** (M8): the game's CPU is a neural
+> network trained by self-play. These hand-written rules are kept as a possible extra sparring
+> partner or a fallback, and are not built.
+
 A hand-written, beatable AI. It is also meant to be the first sparring partner for a trained AI
 later, so it plays by the same rules a trained agent would.
 

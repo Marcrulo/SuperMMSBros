@@ -26,7 +26,7 @@ def _info(own_p, own_s, opp_p, opp_s, done=0, result=0, timeout=0):
 
 def test_damage_rewards():
     r, _ = rewards.compute(_info(0, 3, 0, 3), _info(5, 3, 12, 3))
-    expected = 12 * 0.01 - 5 * 0.01 + config.REWARD["alive_penalty"]
+    expected = 12 * config.REWARD["damage_dealt"] + 5 * config.REWARD["damage_taken"] + config.REWARD["alive_penalty"]
     assert r[0] == pytest.approx(expected)
 
 
@@ -45,7 +45,7 @@ def test_win_and_loss():
 
 def test_timeout_is_punished():
     r, _ = rewards.compute(_info(0, 3, 0, 3), _info(0, 3, 0, 3, done=1, timeout=1))
-    assert r[0] == pytest.approx(-2.0 + config.REWARD["alive_penalty"])
+    assert r[0] == pytest.approx(config.REWARD["timeout"] + config.REWARD["alive_penalty"])
 
 
 def test_next_prev_resets_finished():
@@ -75,3 +75,18 @@ def test_smoke_runner_random_actions():
         assert info[:, 7].max() > 0
     finally:
         env.close()
+
+
+@pytest.mark.slow
+def test_headless_cpu_vs_cpu_match_ends():
+    import subprocess
+    if not (config.MODELS_DIR / "level_5.json").exists():
+        pytest.skip("no exported model")
+    out = subprocess.run(
+        [config.GODOT, "--headless", "--path", str(config.GAME_DIR), "--", "--stage=fc",
+         "--char=casper", "--p2char=casper", "--p1=cpu", "--seed=3", "--autoquit", "--speed=10",
+         "--max-ticks=3000"], capture_output=True, text=True, timeout=300)
+    line = next(l for l in out.stdout.splitlines() if l.startswith("RESULT:"))
+    kind = line.split()[1]
+    assert kind in ("P1_WIN", "P2_WIN", "DRAW", "TIMEOUT")
+    assert out.returncode == (1 if kind == "TIMEOUT" else 0)

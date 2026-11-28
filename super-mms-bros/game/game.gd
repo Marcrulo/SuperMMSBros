@@ -138,25 +138,29 @@ static func should_skip_menus(args: PackedStringArray) -> bool:
 	return false
 
 
-## `--char=<name>` (docs/specs/architecture.md#command-line-options): P1 plays that character.
+## `--char=<name>` (docs/specs/architecture.md#command-line-options): P1 plays that character;
+## `--p2char=<name>`: P2 does, when the menus are skipped.
 func apply_character_option(args: PackedStringArray) -> void:
 	var id := character_from_args(args)
 	if id != "":
 		character_id = id
+	var p2_id := character_from_args(args, "--p2char=")
+	if p2_id != "":
+		p2_character_id = p2_id
 
 
-## The id of the playable character `--char=` names (its first name in any case, or its id), or ""
-## for none or an unknown name.
-func character_from_args(args: PackedStringArray) -> String:
+## The id of the playable character `--char=` (or `prefix`) names (its first name in any case, or
+## its id), or "" for none or an unknown name.
+func character_from_args(args: PackedStringArray, prefix: String = "--char=") -> String:
 	for arg in args:
-		if not arg.begins_with("--char="):
+		if not arg.begins_with(prefix):
 			continue
-		var wanted := arg.trim_prefix("--char=").to_lower()
+		var wanted := arg.trim_prefix(prefix).to_lower()
 		for candidate in roster().characters:
 			var first_name := candidate.display_name.get_slice(" ", 0).to_lower()
 			if candidate.playable and (wanted == first_name or wanted == candidate.id):
 				return candidate.id
-		push_warning("--char=%s: no playable character by that name" % wanted)
+		push_warning("%s%s: no playable character by that name" % [prefix, wanted])
 	return ""
 
 

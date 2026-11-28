@@ -102,3 +102,10 @@ func test_test_matches_keep_the_dummy() -> void:
 	add_child_autofree(m)
 	assert_false(Game.options_match)
 	assert_true(m.get_controller(1) is ScriptedController)
+
+
+func test_p2char_option_sets_p2() -> void:
+	var before := Game.p2_character_id
+	Game.apply_character_option(PackedStringArray(["--p2char=casper"]))
+	assert_eq(Game.p2_character_id, "slot_08")
+	Game.p2_character_id = before

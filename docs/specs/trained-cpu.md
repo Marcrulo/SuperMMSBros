@@ -106,10 +106,13 @@ The network is a multilayer perceptron (MLP): `SIZE` inputs → 128 → 128 → 
 
 ## Levels and models
 
-`super-mms-bros/ai/models/level_1.json` … `level_5.json`, committed to git (they are small,
-~100 KB each). `AgentController.model_path(level)` finds them. `--p2=cpu` (the default) plays the
+`super-mms-bros/ai/models/level_1.json` … `level_5.json`, committed to git (~220 KB each: the
+weights are base64 little-endian float32, `w64`/`b64` per layer; plain `w`/`b` lists also load).
+Each file also records its `level`, `run`, `update` and `rating`. `AgentController.model_path(level)` finds them. `--p2=cpu` (the default) plays the
 level from `--level=N` (default 5); if that file is missing it falls back to the highest level
-present, and with no model at all P2 is the dummy. `--p2=dummy` gives the do-nothing dummy.
+present, and with no model at all P2 is the dummy. `--p2=dummy` gives the do-nothing dummy. `--p2char=<name>` picks P2's character when the menus are
+skipped (until other characters are trained, play Casper vs Casper:
+`--stage=fc --char=casper --p2char=casper`).
 
 Levels are picked by strength after training: every saved checkpoint gets an Elo rating from
 matches against the pool; level 5 is the strongest checkpoint, level 1 one that barely fights back,
@@ -156,11 +159,11 @@ to.
 
 | Event | Reward |
 |---|---|
-| damage dealt / taken | +0.01 / −0.01 per % |
+| damage dealt / taken | +0.02 / −0.01 per % (attacking pays more than it risks) |
 | KO of the opponent / own stock lost (including falling off) | +1 / −1 |
 | match won / lost | +2 / −2 |
-| opponent still alive: every decision | −0.001 (a full 5-minute match: −4.5) |
-| timeout | −2 (counted as a loss for both) |
+| opponent still alive: every decision | −0.003 (a full 5-minute match: −13.5) |
+| timeout | −3 (worse than a loss for both) |
 
 The time penalty and the timeout penalty push the agent to finish matches instead of stalling.
 

@@ -36,13 +36,23 @@ godot --path super-mms-bros -- --stage=fc            # skip the menus, straight 
 godot --path super-mms-bros -- --stage=fc --char=casper --hitboxes   # ...as Casper with hitboxes (for movement/attack feel)
 godot --path super-mms-bros --editor                 # open the editor
 godot --headless --path super-mms-bros --import      # import new/changed assets and new class_name scripts (needed before headless runs)
-godot --path super-mms-bros -- --p1=cpu              # CPU vs CPU (from M8)
-godot --headless --path super-mms-bros -- --p1=cpu --autoquit --speed=10 --max-ticks=36000   # headless end-to-end (from M8)
+godot --path super-mms-bros -- --p1=cpu              # CPU vs CPU (the trained CPU, M8)
+godot --path super-mms-bros -- --stage=fc --p2=dummy   # P2 the do-nothing dummy; --level=1..5 picks the CPU's level
+godot --headless --path super-mms-bros -- --stage=fc --p1=cpu --autoquit --speed=10 --max-ticks=36000   # headless end-to-end
 ```
 
 Don't run `--import` while the editor is open: two Godot processes writing `.godot/` at once can
 corrupt `.godot/uid_cache.bin` (symptom: `Unrecognized UID` / the game can't find its main scene).
 Fix: close the editor, delete that file, run `--import`.
+
+Train the CPU (`training/`, a uv project; docs/specs/trained-cpu.md). Ctrl+C saves and stops;
+the same command again resumes:
+
+```bash
+cd training && uv run train.py --run casper1      # train (5 headless runners + the GPU)
+cd training && uv run export.py --run casper1     # rate the saved snapshots, write ai/models/level_1..5.json
+cd training && uv run pytest -q tests             # the Python tests
+```
 
 Run the tests (headless; exit code 0 = all passed):
 

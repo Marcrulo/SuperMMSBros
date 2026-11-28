@@ -21,7 +21,7 @@ The parked `m3-attack` branch (one attack, fixed knockback, dummy) is reused ins
 | M6c | Select screens | pick your fighter (nine more slots locked) and a stage before the match | [menus](specs/menus.md) |
 | M6e | Playable roster | pick any of the 14 characters, each with its own generated sprites; P2 gets a random other one | [menus](specs/menus.md), [art guide](specs/art-guide.md) |
 | M7 | Match rules | play a full match against the dummy: countdown, KOs, stocks, respawn, damage HUD, win/draw, results, pause, restart | [match & stage](specs/match-and-stage.md) |
-| M8 | CPU opponent | play a real match against the CPU; watch CPU vs CPU; run a headless CPU vs CPU match to completion | [cpu](specs/cpu.md), [architecture](specs/architecture.md) |
+| M8 | Trained CPU opponent | play a real match against the trained CPU; watch CPU vs CPU; run a headless CPU vs CPU match to completion; train it further from the terminal | [trained CPU](specs/trained-cpu.md), [architecture](specs/architecture.md) |
 | M9 | Tuning and polish | play a match that feels good — **v1 done** | all |
 
 ## Milestone details
@@ -74,9 +74,10 @@ The parked `m3-attack` branch (one attack, fixed knockback, dummy) is reused ins
 - Phases, countdown, `reset()`, seeded RNG, game-state snapshot.
 - HUD: damage % and stock icons, countdown, off-screen arrows, result screen, pause menu.
 
-### M8 — CPU opponent
-- `CpuController` and `CpuSettings`, using the move set.
-- Command-line options (`--p1`, `--p2`, `--seed`, `--autoquit`, `--speed`, `--max-ticks`).
+### M8 — Trained CPU opponent
+- `Match.get_state()` snapshot; `AgentController` running a small neural network in GDScript.
+- Headless training runner + Python PPO self-play trainer (`training/`); five saved levels.
+- Command-line options (`--p1`, `--p2`, `--level`, `--seed`, `--autoquit`, `--speed`, `--max-ticks`).
 - Headless end-to-end test.
 
 ### M9 — Tuning and polish

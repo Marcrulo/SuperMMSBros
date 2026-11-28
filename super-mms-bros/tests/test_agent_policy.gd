@@ -2,12 +2,21 @@ extends GutTest
 ## The trained CPU's network in GDScript (docs/specs/trained-cpu.md#policy).
 
 const FIXTURE := "res://tests/fixtures/tiny_policy.json"
+const FIXTURE_B64 := "res://tests/fixtures/tiny_policy_b64.json"
 
 
 func test_scores_match_python() -> void:
-	var policy := AgentPolicy.load_file(FIXTURE, 0)
+	_check_fixture(FIXTURE)
+
+
+func test_compact_weights_match_python() -> void:
+	_check_fixture(FIXTURE_B64)
+
+
+func _check_fixture(path: String) -> void:
+	var policy := AgentPolicy.load_file(path, 0)
 	assert_not_null(policy)
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FIXTURE))
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var scores := policy.scores(PackedFloat32Array(data.test_input))
 	var expected: Array = data.test_scores
 	assert_eq(scores.size(), expected.size())

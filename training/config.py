@@ -42,14 +42,14 @@ POOL_RECENT_WEIGHT = 2.0     # newer snapshots are picked more often
 
 # Rewards (per decision)
 REWARD = {
-    "damage_dealt": 0.01,     # per %
+    "damage_dealt": 0.02,     # per % (more than taken: attacking pays)
     "damage_taken": -0.01,    # per %
     "ko": 1.0,
     "stock_lost": -1.0,
     "win": 2.0,
     "loss": -2.0,
-    "alive_penalty": -0.001,  # per decision while the opponent still has stocks
-    "timeout": -2.0,
+    "alive_penalty": -0.003,  # per decision while the opponent still has stocks (5 min: -13.5)
+    "timeout": -3.0,
 }
 
 # Character curriculum: phase -> characters both sides are drawn from (ids, roster order).

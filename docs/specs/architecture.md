@@ -60,7 +60,7 @@ the Match and assigned one per fighter.
 | `FighterInput` | `RefCounted` | One tick of input (see [fighter](fighter.md#input)). |
 | `Controller` | `RefCounted` (base class) | `get_input(state) -> FighterInput`, `reset()`. |
 | `KeyboardController` | `Controller` | Reads Input Map actions (keyboard and gamepad). |
-| `CpuController` | `Controller` | Hand-written AI; see [cpu](cpu.md). |
+| `AgentController` | `Controller` | The trained CPU: runs `AgentPolicy` (an MLP) on `AgentObservation`, plays through `AgentGamepad`; see [trained CPU](trained-cpu.md). |
 | `ScriptedController` | `Controller` | Plays back a fixed list of inputs; with an empty list it does nothing (the training dummy). Used in tests. |
 | `MatchSnapshot` / `FighterSnapshot` | `RefCounted` | Plain read-only copy of the game state; see [Game state snapshot](#game-state-snapshot). |
 | `Stage` | `Node2D` | Collision geometry, spawn points, ledges, blast zone rectangle; applies a `StageData`. |
@@ -184,15 +184,19 @@ Dropping through a platform temporarily removes layer 2 from the fighter's mask.
 
 ## Command-line options
 
-Read from `OS.get_cmdline_user_args()` (arguments after `--`):
+Read from `OS.get_cmdline_user_args()` (arguments after `--`). The controller and run options
+apply to matches the game starts itself (`Game.options_match`); matches built by tests keep the
+keyboard for P1 and the dummy for P2.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--stage=<id>` | `mms` | Stage to play (`mms`, `fc`, `slot_sunset`, `cafe_station`, `lindevej`, `cafe_slotsbio`) |
 | `--char=<name>` | `slot_01` (Pia) | P1's character: a playable character's first name in lower case (`casper`, `mads`, …) or its id (`slot_08`). Skipping the menus, P1 plays it; on the character select it starts highlighted. An unknown name prints a warning and is ignored |
+| `--p2char=<name>` | `slot_02` (Gitte) | P2's character when the menus are skipped (same names as `--char`) |
 | `--hitboxes` | off | Start with the hitbox debug view on (F1 toggles it) |
-| `--p1=human\|cpu` | `human` | Controller for P1 |
-| `--p2=human\|cpu` | `cpu` | Controller for P2 |
+| `--p1=human\|cpu\|dummy` | `human` | Controller for P1 |
+| `--p2=human\|cpu\|dummy` | `cpu` | Controller for P2. `cpu` is the trained CPU ([trained CPU](trained-cpu.md)); with no model file it falls back to `dummy` (does nothing) |
+| `--level=1..5` | `5` | The trained CPU's level (the highest present if that one is missing) |
 | `--seed=N` | random | RNG seed (printed at match start; used by Michael's random football kicks) |
 | `--autoquit` | off | When the match ends, print the result and quit |
 | `--speed=N` | 1 | Run N× faster than real time (sets `Engine.physics_ticks_per_second = 60·N` and `Engine.time_scale = N`, so each tick is still 1/60 s of game time) |
@@ -222,8 +226,9 @@ super-mms-bros/
 ├── characters/    <name>/ for each character: character.tres (its CharacterData), moves/*.tres
 │                  (its own moves and ability data), and the scripts of its mechanics (abilities,
 │                  their data, entities, HUD badges)
-├── controllers/   controller.gd, fighter_input.gd, keyboard_controller.gd, cpu_controller.gd,
-│                  cpu_settings.gd, default_cpu.tres, scripted_controller.gd
+├── controllers/   controller.gd, fighter_input.gd, keyboard_controller.gd, scripted_controller.gd
+├── ai/            the trained CPU: agent_controller.gd, agent_policy.gd, agent_observation.gd,
+│                  agent_gamepad.gd, training_runner.tscn/.gd, models/level_N.json
 ├── stage/         battlefield.tscn, stage.gd, platform_look.gd, background.gdshader,
 │                  stage_data.gd, platform_style.gd, ledge.gd, stages/*.tres, styles/*.tres
 ├── game/          game.gd (the Game autoload: choices, scene changes, menu keys)
@@ -235,7 +240,8 @@ super-mms-bros/
 └── addons/gut/    test framework
 ```
 
-Outside the Godot project, `tools/` holds helper scripts that aren't part of the game, such as
+Outside the Godot project, `training/` is the Python (uv) project that trains the CPU (see
+[trained CPU](trained-cpu.md)), and `tools/` holds helper scripts that aren't part of the game, such as
 `tools/gen_fighter_sprites64.py` (generates every character's sprite strips: the shared body in
 `tools/sprites/body.py`, each character's weapon, props and own poses in
 `tools/sprites/characters/<name>.py`, the heads and colors in `tools/fighter64_looks.py`).

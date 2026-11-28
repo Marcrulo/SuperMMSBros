@@ -1,0 +1,38 @@
+{
+ "format": 1,
+ "obs_size": 6,
+ "hidden": [
+  5,
+  3
+ ],
+ "actions": 4,
+ "activation": "tanh",
+ "layers": [
+  {
+   "w64": "ALU3PThX5D7QYvU9UjEAvyClEz84Xx0/wGJtvTAd/L2Go2g/6MZfP3wlEb+cd3o/cGl9PgANKr86Iww/gh8/v5aGbD+6kyS/1M6QPnTnmz4IkXM+BFVUP7Co1L60Jti+oNddv0AZKL2Ai/K+oB8kPSDrUb7c4Kk+",
+   "b64": "pHVdP3wUlz6Q76S+iDz7vmxFX78="
+  },
+  {
+   "w64": "EGlXP5j8Qb4Ys04+AIQXPfAjI7+oLBA/mncPP0BGTj1iexG/XI3ZvgCgYTwoQxK/WtYOv0C/GL48bpO+",
+   "b64": "UF97PrCThr6gvge+"
+  },
+  {
+   "w64": "xGvDvsTyab+2Q18/cFxDPubrZD9oByW+FKyAvsyqcL9UXMK+rOAnP/K8er90FLO+",
+   "b64": "avgbP16LEz+4Db0+ILJKvg=="
+  }
+ ],
+ "test_input": [
+  0.5,
+  -1.0,
+  0.25,
+  2.0,
+  0.0,
+  -0.75
+ ],
+ "test_scores": [
+  0.6157996654510498,
+  0.3585020899772644,
+  0.7719728946685791,
+  0.17915433645248413
+ ]
+}

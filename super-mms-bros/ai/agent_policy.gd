@@ -45,8 +45,8 @@ static func from_dict(data: Dictionary, expected_obs_size: int, source: String =
 		push_error("AgentPolicy: %s has the wrong number of layers" % source)
 		return null
 	for i in layers.size():
-		var w := PackedFloat32Array(layers[i].w)
-		var b := PackedFloat32Array(layers[i].b)
+		var w := _floats(layers[i], "w")
+		var b := _floats(layers[i], "b")
 		if w.size() != sizes[i] * sizes[i + 1] or b.size() != sizes[i + 1]:
 			push_error("AgentPolicy: %s layer %d has the wrong size" % [source, i])
 			return null
@@ -55,6 +55,13 @@ static func from_dict(data: Dictionary, expected_obs_size: int, source: String =
 		policy._ins.append(sizes[i])
 		policy._outs.append(sizes[i + 1])
 	return policy
+
+
+## A layer's weights ("w") or biases ("b"): a plain list, or base64 little-endian float32 ("w64").
+static func _floats(layer: Dictionary, key: String) -> PackedFloat32Array:
+	if layer.has(key + "64"):
+		return Marshalls.base64_to_raw(layer[key + "64"]).to_float32_array()
+	return PackedFloat32Array(layer.get(key, []))
 
 
 ## One score per action for observation `obs` (higher = more likely).

@@ -3,6 +3,7 @@
 The actor (exported to the game) is obs -> 128 -> 128 -> 45 with tanh; the critic (value, only
 for training) is a separate, wider MLP.
 """
+import base64
 import json
 
 import torch
@@ -42,15 +43,23 @@ class ActorCritic(nn.Module):
         return self.critic(obs).squeeze(-1)
 
 
-def actor_to_json(model: ActorCritic) -> dict:
-    """The actor's weights in the game's model format (row-major [out][in])."""
+def _b64(t: torch.Tensor) -> str:
+    return base64.b64encode(t.detach().cpu().numpy().astype("<f4").tobytes()).decode("ascii")
+
+
+def actor_to_json(model: ActorCritic, compact: bool = True) -> dict:
+    """The actor's weights in the game's model format (row-major [out][in]): base64 little-endian
+    float32 ("w64"/"b64"), or plain lists ("w"/"b") with compact=False."""
     layers = []
     for module in model.actor:
         if isinstance(module, nn.Linear):
-            layers.append({
-                "w": module.weight.detach().cpu().flatten().tolist(),
-                "b": module.bias.detach().cpu().tolist(),
-            })
+            if compact:
+                layers.append({"w64": _b64(module.weight.flatten()), "b64": _b64(module.bias)})
+            else:
+                layers.append({
+                    "w": module.weight.detach().cpu().flatten().tolist(),
+                    "b": module.bias.detach().cpu().tolist(),
+                })
     return {
         "format": 1,
         "obs_size": model.obs_size,
