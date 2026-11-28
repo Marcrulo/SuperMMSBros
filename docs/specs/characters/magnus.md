@@ -47,8 +47,8 @@ below is a starting value, tuned in playtesting.
   `head_from_top` (0.15) of the hurtbox's height down from its top (standing: 4 px below the top,
   the middle of the drawn head). It aims where the head is on that tick and keeps that line. With
   nobody in range it flies straight ahead.
-- It flies at 260 px/s for at most 90 ticks; hitbox 12×10, damage 7, base 120,
-  growth 0.9, angle 30°, launched toward the side it flies to. Gone on a hit, a shield, the blast zone
+- It flies at 260 px/s for at most 90 ticks; hitbox 12×10, damage 6, base 105,
+  growth 0.75, angle 30°, launched toward the side it flies to. Gone on a hit, a shield, the blast zone
   or its time; it flies through the stage.
 - **One fireball at a time:** while his fireball is out, Side+B does nothing.
 
@@ -72,7 +72,7 @@ below is a starting value, tuned in playtesting.
 `down_special_dive.tres`: the default down special (in the air a dive that spikes, then the burst
 on landing) with his numbers. He's furious through all of it (the look is below).
 
-- The burst: hitbox (0, −10), 64×20 (wider than the default 56×18), damage 11, base 230, growth
+- The burst: hitbox (0, −10), 58×18 (a little wider than the default 56×18), damage 11, base 215, growth
   1.5, angle 80°, AWAY. The dive is the default one.
 
 ### The elements on his card

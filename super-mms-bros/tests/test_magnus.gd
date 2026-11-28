@@ -83,9 +83,9 @@ func test_up_and_down_special_numbers() -> void:
 	assert_eq(up.direction, MoveData.Direction.AWAY)
 	var down := _p1.stats.moveset.down_special
 	assert_eq([down.startup, down.active, down.recovery], [10, 6, 12])
-	assert_eq([down.hitbox_center, down.hitbox_size], [Vector2(0, -10), Vector2(64, 20)])
+	assert_eq([down.hitbox_center, down.hitbox_size], [Vector2(0, -10), Vector2(58, 18)])
 	assert_eq([down.damage, down.base_knockback, down.knockback_growth, down.angle_deg],
-		[11.0, 230.0, 1.5, 80.0])
+		[11.0, 215.0, 1.5, 80.0])
 
 
 func test_crying_numbers() -> void:
@@ -265,7 +265,7 @@ func test_fireball_aims_at_the_head_of_a_foe_in_front_and_hits_for_seven() -> vo
 	_steps(1)
 	assert_almost_eq(ball.global_position, at + ball.velocity / 60.0, Vector2(0.01, 0.01))
 	_steps(40)
-	assert_eq(_p2.percent, 7.0)
+	assert_eq(_p2.percent, 6.0)
 	assert_eq(_match.get_entities(Fireball, 0).size(), 0, "gone on the hit")
 
 
