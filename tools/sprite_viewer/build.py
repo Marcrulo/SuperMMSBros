@@ -36,6 +36,8 @@ STRIKE = {"jab": [2], "down_tilt": [2], "up_tilt": [2], "side_tilt": [2], "neutr
           "neutral_special": [1], "down_special": [2], "up_special": [1]}
 # Pictures a character has besides its strips, shown as extra tiles: file, ticks per drawing, loop.
 EXTRAS = {
+    "fighter_pounce.png": ("pounce", [8, 22, 10, 6, 8], False,
+                           "Fidusen's side special: crouch, leap (aimed at the opponent ahead), cling (the caught fighter is held), strike on cling frame 10, kick off backward."),
     "rope_preview_short.png": ("ropes (short)", [1] * 30, True,
                                "Preview at game scale: the game draws her ropes itself. Short ropes: one turn (30 ticks), 3 % a hit; only the tips hurt."),
     "rope_preview_long.png": ("ropes (long)", [1] * 48, True,
