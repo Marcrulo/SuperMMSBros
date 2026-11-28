@@ -1,5 +1,5 @@
 - [Who builds what](hands-on-building.md) — Claude builds everything (no subagents); user decides big questions, playtests, judges visuals; work in ~one-milestone chunks with short updates
-- [Project status](project-status.md) — 2026-11-28: Kim tool swings + air axe merged (1174 tests, awaiting playtest); PS4 gamepad layout merged (1172 tests, awaiting playtest); Fidusen faster + B=book, Side+B=pounce on char/fidusen (uncommitted, awaiting playtest); Henrik Susanne, Random card, Stig, Mette merged
+- [Project status](project-status.md) — 2026-11-28: Kim tool swings + air axe merged (1174 tests, awaiting playtest); PS4 gamepad layout merged (1172 tests, awaiting playtest); Fidusen faster + B=book, Side+B=pounce merged (1187 tests, awaiting playtest); Henrik Susanne, Random card, Stig, Mette merged
 - [Check every frame](check-every-frame.md) — sweep all animations for stray poses before showing sprite changes
 - [Update sprite artifact](update-sprite-artifact.md) — after any sprite or game-drawn visual change, rebuild (incl. rope previews) + republish the Sprites artifact unasked; show visuals there
 - [Always push commits](always-push-commits.md) — push committed changes to origin without asking; commit still only when asked
