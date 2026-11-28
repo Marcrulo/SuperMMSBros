@@ -18,6 +18,12 @@ metadata:
 - First run stalled (56% timeouts) → rewards changed at update 175 (dealt 0.02, alive −0.003, timeout −3).
 - Shared-file changes (match.gd snapshot/options/max_ticks, game.gd options_match + --p2char, stage.gd tops,
   fighter.gd hitstun getter) — list them before merging to main.
+- 2026-11-28 later: obs v2 (229, append-only; migrate.py), run all1 = all characters (phase 1), all 5 levels = same model
+  (user: variety over difficulty). Balance report: training/balance.py (runners write stats_*.jsonl, read-only MatchStats).
+- User asked Claude to balance characters (small tweaks only, no reworks; side tilt must not be smash-strong).
+  Branch feat/balance (worktree ../SuperMMSBros-balance, off feat/trained-cpu), one `balance(<name>):` commit per
+  character (cherry-pickable onto char/<name>); measured with run bal1 in that worktree. Round 1: nerf Magnus, Pia,
+  Henrik (speakers; his neutral B is shared by design with Stig/Nina), Kim axe; buff Fidusen, Mette, Trine.
 - Harness quirk: `uv run` prints nothing in Claude's shell unless piped; Claude uses training/.venv/bin/python.
 
 
