@@ -48,9 +48,26 @@ func replaces(move: StringName) -> bool:
 	return move == slot
 
 
+## Who this splash has already set burning.
+var _burned: Array[int] = []
+
+
 func on_move_started(move: StringName) -> void:
 	if move == PHASE:
 		fighter.up_special_available = false  # Once per stay in the air.
+		_burned.clear()
+
+
+## Everyone the splash hit this tick starts burning (the hit itself is the move's own).
+func end_step(match_: Match) -> void:
+	var burn := (data as SplashData).burn
+	if fighter.move != PHASE or burn == null:
+		return
+	for other in match_.get_fighters():
+		if other != fighter and fighter.has_hit(other.player_index) \
+				and not other.player_index in _burned:
+			_burned.append(other.player_index)
+			Burn.ignite(match_, fighter.player_index, other, burn)
 
 
 func move_tick(_input: FighterInput) -> bool:

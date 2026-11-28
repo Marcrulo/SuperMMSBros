@@ -42,7 +42,7 @@ lies there as a trap, exactly like [Fidusen's peel](fidusen.md#fidusen--banana-b
   700 px/s² (`projectile_gravity`), spinning; on flat ground it comes down about 60 px in front of
   her. Rising it passes through everything; falling, it lands on the first floor it reaches (the
   main platform or a pass-through platform).
-- **A hit in flight:** hitbox 10×8, damage 5, base 90, growth 0.6, angle 30°, launched in its
+- **A hit in flight:** hitbox 10×8, damage 9, base 90, growth 0.6, angle 30°, launched in its
   flying direction (a normal hit, no trip). A hit or a shield uses the peel up (no trap).
 - **Landing:** where it lands it becomes a trap peel (a `Peel`, Fidusen's): lasts 600 ticks,
   trips the first other fighter on the ground who touches it (3 %, `TRIPPED` 45 ticks), never
@@ -82,7 +82,9 @@ down.
 **Up special — coffee splash** (`up_special.tres` with `ability` → `SplashData`; phase
 `coffee_splash`): she flings her coffee straight up out of the mug and it splashes above her
 head. It replaces the jump boost and **doesn't lift her at all**, so it's an anti-air attack, not
-a recovery.
+a recovery. The coffee is hot: whoever it hits **starts burning** (Kim's burn,
+`characters/kim/burn.gd`, with the splash's own `burn` numbers: 1.5 % every 30 ticks for 180
+ticks, 9 % in all; `SplashData.burn`).
 
 - **On the ground or in the air**, once per stay in the air like the default up special (landing,
   being hit or the move ending on the floor gives it back). On the ground she slides to a stop; in
