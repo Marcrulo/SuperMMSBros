@@ -35,7 +35,8 @@ drawing 0 (inflating) for `inflate_ticks` ticks, then 1 (fully round) while she'
 then 2 (deflating) for `deflate_ticks` ticks once she starts falling; after that her usual `fall`
 drawings. Another air jump starts it again from drawing 0. It stops at once when she leaves the
 `AIR` state (an attack, an air dodge, a hit, landing, the ledge) and at every spawn. A ground jump
-doesn't puff her up.
+doesn't puff her up. **While puffed up she is lighter:** her weight is ×0.6 (`puffed_weight` in `PuffData`, through
+the `weight_scale()` ability hook), so a hit launches a balloon much further.
 
 ### Neutral special — cake
 

@@ -2,8 +2,8 @@ class_name PuffAbility
 extends FighterAbility
 ## Pia puffs herself up like a balloon on every air jump
 ## (docs/specs/characters/pia.md#movement--a-balloon-floaty-with-many-jumps). Only what she looks
-## like: it counts the ticks since her last air jump and gives the `puff` strip; it changes no
-## gameplay (her hurtbox stays the usual one).
+## like: it counts the ticks since her last air jump and gives the `puff` strip. While puffed up
+## she is lighter (`puffed_weight`); her hurtbox stays the usual one.
 
 const STRIP := "puff"
 const DRAWINGS := 3
@@ -47,6 +47,10 @@ func after_tick(_input: FighterInput) -> void:
 		_fall_tick += 1
 		if _fall_tick >= _numbers().deflate_ticks:
 			_puff_tick = -1
+
+
+func weight_scale() -> float:
+	return _numbers().puffed_weight if drawing_now() != -1 else 1.0
 
 
 ## The balloon drawing to show now (INFLATING, ROUND, DEFLATING), or -1 for her usual drawings.

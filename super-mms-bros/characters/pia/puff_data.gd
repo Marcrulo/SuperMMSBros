@@ -6,6 +6,8 @@ extends AbilityData
 
 @export var inflate_ticks: int
 @export var deflate_ticks: int
+## Her weight while puffed up (a factor on her stats' weight): a balloon is launched further.
+@export var puffed_weight: float = 0.6
 
 
 func create_ability() -> FighterAbility:
