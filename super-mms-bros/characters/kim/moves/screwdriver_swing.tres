@@ -5,11 +5,5 @@
 [resource]
 script = ExtResource("1_swing")
 tool = &"screwdriver"
-rest_angle = 60.0
-rest_pivot = Vector2(5, -10)
-wind_angle = 8.0
-wind_pivot = Vector2(0, -9)
-hit_from_angle = -4.0
-hit_from_pivot = Vector2(8, -9)
-hit_to_angle = 6.0
-hit_to_pivot = Vector2(14, -7)
+hands = PackedVector2Array(2.5, -5.5, 2.5, -5, 7.5, -6.5, 3.5, -5.5, 3.5, -6.5)
+angles = PackedFloat32Array(10, 5, 2, 10, 30)
