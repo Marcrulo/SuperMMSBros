@@ -80,7 +80,7 @@ func test_speaker_data() -> void:
 		d.sink_frames], [26.0, 72, 12, 6, 18, 4, 8])
 	var b := d.blast
 	assert_eq([b.hitbox_center, b.hitbox_size, b.damage, b.base_knockback, b.knockback_growth,
-		b.angle_deg], [Vector2(20, -12), Vector2(52, 24), 3.0, 260.0, 0.6, 15.0])
+		b.angle_deg], [Vector2(20, -12), Vector2(52, 24), 3.0, 230.0, 0.6, 15.0])
 
 
 func test_beats() -> void:

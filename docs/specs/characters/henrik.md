@@ -37,7 +37,7 @@ blasts whoever stands next to them away to the side on every beat.
   under `jam_frames`) each speaker blasts for 4 ticks (`blast_frames`): a hitbox from the
   speaker outward (center (20, −12) from the speaker's foot, 52×24, mirrored for the left speaker,
   so it starts 6 px inside the speaker: someone touching Henrik is hit). The hit (`blast`, a
-  `MoveData`): damage 3, base 260, growth 0.6, angle 15°, always launched away from Henrik (the
+  `MoveData`): damage 3, base 230, growth 0.6, angle 15°, always launched away from Henrik (the
   speaker's side). Each blast hits each fighter at most once; a shield blocks it. Each beat makes
   the `burst` sound (`Match.owner_sound`).
 - **The speakers go:** once the jam's 72 ticks are over, or as soon as his jam ends early (hit,
