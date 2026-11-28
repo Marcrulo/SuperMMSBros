@@ -64,7 +64,7 @@ and comes down on it, and the impact hits everyone near her on both sides.
 - **In the air:** the dive starts at once (no hop).
 - **The dive** (`belly_dive`): flat on her belly, she drops straight down at 400 px/s
   (`dive_speed`, no steering) until she lands. Her belly hits whoever is under her
-  (`dive_hit`): hitbox (0, −7), 36×14, damage 7, base 150, growth 1.1, angle −70°, AWAY — it
+  (`dive_hit`): hitbox (0, −7), 36×14, damage 7, base 135, growth 1.1, angle −70°, AWAY — it
   drives the victim down (a victim standing on the ground bounces up instead, like the default
   dive).
 - **The flop** (`belly_flop`, on landing, from frame 1; the down special's own data):
@@ -74,7 +74,7 @@ and comes down on it, and the impact hits everyone near her on both sides.
   her. It can hit someone the belly already hit. A shield blocks both.
 - **The longer the dive, the harder the flop:** the flop's damage goes up by 1 for every 5 ticks
   she spent diving, the landing tick included (`dive_ticks_per_damage`; 5 ticks ≈ 33 px at the
-  dive speed), up to +10 (`max_dive_damage`, reached after 50 ticks ≈ 333 px, about a drop from
+  dive speed), up to +7 (`max_dive_damage`, reached after 35 ticks ≈ 233 px, about a drop from
   the top of the screen). After the ground hop the dive lasts about 7 ticks, so a flop from the
   ground does 12; one from the top does 21. Only the flop
   grows, not the belly's hit; the knockback grows with it through the victim's new damage %.
