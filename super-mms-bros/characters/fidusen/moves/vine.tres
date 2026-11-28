@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_vine")
-length = 140.0
+length = 170.0
 swing_degrees = 60.0
 swing_frames = 30
-ledge_range = 100.0
+ledge_range = 150.0
 pull_frames = 12

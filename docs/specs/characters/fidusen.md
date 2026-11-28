@@ -61,13 +61,13 @@ book is out.
 - **Catch:** while leaping (frames 9 … 8 + 28, `leap_frames`: a whole leap from the ground lasts ≈ 25 ticks; not after landing) his grab box
   (center (10, −16), 20×24) catches the first other fighter it touches who can be hit — through a
   shield (a grab). → `pounce_cling`.
-- **Miss:** landing during the leap: he stops and stays crouched 10 ticks (`landing_frames`),
+- **Miss:** landing during the leap: he stops and stays crouched 24 ticks (`landing_frames`: a miss is punishable),
   then is free. Still in the air after `leap_frames`: the move ends and he falls freely (not
   helpless).
 - **Cling** (`pounce_cling`, 24 frames, `cling_frames`): the caught fighter is held (`HELD`, as
   by a grab) where they are; Fidusen hangs on their near side, his feet at (−8 × facing, −10)
   from theirs. Neither can be hit. On cling frame 10 (`strike_frame`) he hits them
-  (`strike_hit`: damage 11, base 170, growth 1.3, angle 40°, launched the way he faces) and kicks
+  (`strike_hit`: damage 11, base 230, growth 1.9, angle 40°: it can KO, launched the way he faces) and kicks
   off backward at (−110 × facing, −200) px/s, then moves like any airborne move (steering,
   gravity) until the 24 frames are over.
 
@@ -76,15 +76,15 @@ book is out.
 - 6 frames of startup (no launch), on the ground or in the air; once per stay in the air like the
   default up special.
 - On frame 6 the Match picks: the nearest **ledge** that nobody holds, whose corner is at most
-  100 px from his center, that he's beside or below (feet at most 4 px above the corner, not more
+  150 px from his center (`ledge_range`), that he's beside or below (feet at most 4 px above the corner, not more
   than 4 px on the stage side of it) → **pull**: over 12 ticks he moves in a straight line to the
   ledge's hang position (no physics), then grabs it (as a normal ledge grab).
-- Otherwise → **swing**: a vine hangs from an anchor 140 px straight above his feet. He swings
+- Otherwise → **swing**: a vine hangs from an anchor 170 px (`length`) straight above his feet. He swings
   **toward the middle of the stage** (the x halfway between its two ledges), whichever way he was
   facing: he turns to face that way first (exactly at the middle he keeps his facing). He swings
-  at a constant 2.09 rad/s: 60° in 30 ticks, his feet at `anchor + 140 × (sin φ × facing, cos φ)`
+  at a constant 2.09 rad/s: 60° in 30 ticks, his feet at `anchor + 170 × (sin φ × facing, cos φ)`
   (moved with physics, so floors and walls stop him). Then he lets go with the swing's speed
-  (140 × 2.09 px/s along the arc's tangent: about (146 × facing, −254) px/s) and carries on like a launched up special: air steering, gravity,
+  (170 × 2.09 px/s along the arc's tangent: about (176 × facing, −308) px/s) and carries on like a launched up special: air steering, gravity,
   `HELPLESS` once he stops rising, ledges can be grabbed while rising.
 - Getting hit ends the vine.
 

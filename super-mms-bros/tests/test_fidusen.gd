@@ -98,13 +98,13 @@ func test_fidusen_has_his_own_specials() -> void:
 	assert_eq([pounce.leap_speed, pounce.min_speed, pounce.max_speed, pounce.aim_range],
 			[210.0, 100.0, 240.0, 110.0])
 	assert_eq([pounce.leap_frames, pounce.landing_frames, pounce.cling_frames, pounce.strike_frame],
-			[28, 10, 24, 10])
+			[28, 24, 24, 10])
 	var strike := pounce.strike_hit
 	assert_eq([strike.damage, strike.base_knockback, strike.knockback_growth, strike.angle_deg],
-			[11.0, 170.0, 1.3, 40.0])
+			[11.0, 230.0, 1.9, 40.0])
 	var vine := moves.up_special.ability as VineData
-	assert_eq([vine.length, vine.swing_degrees, vine.swing_frames], [140.0, 60.0, 30])
-	assert_eq([vine.ledge_range, vine.pull_frames], [100.0, 12])
+	assert_eq([vine.length, vine.swing_degrees, vine.swing_frames], [170.0, 60.0, 30])
+	assert_eq([vine.ledge_range, vine.pull_frames], [150.0, 12])
 
 
 func test_fidusen_is_light_and_quick() -> void:
@@ -306,7 +306,7 @@ func test_pounce_with_no_one_ahead_leaps_and_lands() -> void:
 	var moved := _p1.global_position.x - 150.0
 	assert_between(moved, 75.0, 100.0, "about an 85 px leap")
 	assert_eq(_p1.move, &"pounce", "landing lag")
-	_steps(11)
+	_steps(25)
 	assert_eq(_p1.state, Fighter.State.IDLE)
 	assert_eq(_match.get_projectiles().size(), 0, "no projectile")
 	assert_eq(_p2.percent, 0.0)
@@ -389,14 +389,14 @@ func test_vine_swings_forward_and_flings() -> void:
 	_steps(7)
 	assert_eq(_p1.move, &"vine_swing")
 	var start := _p1.global_position
-	assert_almost_eq((_p1.ability(VineAbility) as VineAbility).vine_anchor, start + Vector2(0, -140), Vector2(0.5, 0.5))
+	assert_almost_eq((_p1.ability(VineAbility) as VineAbility).vine_anchor, start + Vector2(0, -170), Vector2(0.5, 0.5))
 	assert_false(_p1.up_special_available)
 	_steps(15)
 	assert_gt(_p1.global_position.x, start.x + 20.0, "forward")
 	assert_lt(_p1.global_position.y, start.y - 5.0, "and up")
 	_steps(16)
 	assert_eq(_p1.move, &"up_special", "let go")
-	assert_almost_eq(_p1.velocity.x, 146.0, 20.0)
+	assert_almost_eq(_p1.velocity.x, 176.0, 20.0)
 	assert_lt(_p1.velocity.y, -200.0)
 	for i in 60:
 		_match.step()
@@ -416,12 +416,12 @@ func test_vine_swings_toward_the_middle_whichever_way_he_faces() -> void:
 	assert_lt(_p1.global_position.x, start.x - 20.0, "toward the middle")
 	_steps(16)
 	assert_eq(_p1.move, &"up_special", "let go")
-	assert_almost_eq(_p1.velocity.x, -146.0, 20.0)
+	assert_almost_eq(_p1.velocity.x, -176.0, 20.0)
 
 
 func test_vine_swings_back_toward_the_stage_from_off_it() -> void:
 	# Far off the right side, facing away from the stage (right): swings back toward it.
-	await _place(Vector2(480, 270), Vector2(150, 192), _special("up"))
+	await _place(Vector2(530, 270), Vector2(150, 192), _special("up"))
 	_steps(7)
 	assert_eq(_p1.move, &"vine_swing")
 	assert_eq(_p1.facing, -1)
@@ -437,7 +437,7 @@ func test_vine_pulls_to_a_nearby_ledge() -> void:
 
 
 func test_a_ledge_too_far_means_a_swing() -> void:
-	await _place(Vector2(480, 270), Vector2(150, 192), _special("up"))
+	await _place(Vector2(530, 270), Vector2(150, 192), _special("up"))
 	_steps(7)
 	assert_eq(_p1.move, &"vine_swing")
 
