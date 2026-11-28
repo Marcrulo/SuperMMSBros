@@ -43,7 +43,7 @@ press does nothing (as with the default projectile).
 - **It shatters** when it lands on a floor (the main platform or a pass-through platform, coming
   down onto its top), when it touches another fighter, or a shield. Its own thrower can't be hit
   by her flask in flight.
-- **Hitting a fighter:** 3 % damage, base 60, growth 0.3, angle 40°, launched in its direction.
+- **Hitting a fighter:** 4 % damage, base 80, growth 0.5, angle 40°, launched in its direction.
 - **Splash:** where it shatters, its potion falls onto the floor below (the floor it landed on, or
   the floor under where it hit a fighter or shield, if that is at most 48 px below). With no floor
   that close, it splashes away and nothing happens.

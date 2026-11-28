@@ -123,7 +123,7 @@ func test_mette_has_her_own_down_and_side_special() -> void:
 	var side := moves.side_special
 	assert_eq([side.startup, side.active, side.recovery], [10, 0, 14])
 	assert_eq([side.damage, side.base_knockback, side.knockback_growth, side.angle_deg],
-		[3.0, 60.0, 0.3, 40.0])
+		[4.0, 80.0, 0.5, 40.0])
 	var data := moves.ability as PotionData
 	assert_eq([data.flask_speed, data.flask_angle_deg, data.flask_gravity, data.flask_spawn],
 		[230.0, 40.0, 700.0, Vector2(12, -18)])
@@ -293,7 +293,7 @@ func test_flask_landing_leaves_a_puddle() -> void:
 func test_flask_hits_a_fighter_and_splashes_below() -> void:
 	await _place(Vector2(150, 192), Vector2(180, 192), _specials(["side"], 30))
 	_steps(16)
-	assert_almost_eq(_p2.percent, 3.0, 0.01)
+	assert_almost_eq(_p2.percent, 4.0, 0.01)
 	assert_eq(_flasks().size(), 0, "shattered")
 	assert_eq(_puddles().size(), 1, "its potion fell to the floor")
 	assert_eq(_puddles()[0].global_position.y, 192.0)
