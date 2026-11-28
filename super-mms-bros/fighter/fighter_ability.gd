@@ -127,6 +127,11 @@ func speed_scale() -> float:
 	return 1.0
 
 
+## Weight factor: below 1 the fighter is launched further by the same hit.
+func weight_scale() -> float:
+	return 1.0
+
+
 ## A move's hit values as this fighter deals them (`special`: a special move, not a normal).
 func modify_hit(move_data: MoveData, _special: bool) -> MoveData:
 	return move_data

@@ -131,7 +131,7 @@ files (see the character branches in `CLAUDE.md`).
   `allows_normals`, `replaces` (takes over a default move's behaviour: the up special's boost,
   the side special's projectile, the charge glow), `on_move_started`, `on_charge_released`,
   `move_tick`, `phase_*`, `left_floor_in_move`, `on_floor_in_move`, `places_fighter`/`place`,
-  `can_be_hit`, `size_scale`, `speed_scale`, `modify_hit`, `modify_projectile`, `lifesteal`,
+  `can_be_hit`, `size_scale`, `speed_scale`, `weight_scale` (a factor on the knockback weight), `modify_hit`, `modify_projectile`, `lifesteal`,
   `is_grab_box`, `after_tick`, `on_hit_dealt`; on the Match's step — `advance_held`,
   `after_ledges`, `spawn_entities`, `resolve_contacts`, `collect_hits`, `end_step` (see
   [Tick order](#tick-order)); presentation, only reading — `phase_animation`, `drawing`, `strip`,
