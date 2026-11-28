@@ -88,9 +88,9 @@ func _shield(ticks: int) -> Array[FighterInput]:
 func test_the_flop_matches_the_spec() -> void:
 	var flop := _p1.stats.moveset.down_special
 	assert_eq([flop.startup, flop.active, flop.recovery], [0, 6, 22])
-	assert_eq([flop.hitbox_center, flop.hitbox_size], [Vector2(0, -8), Vector2(80, 16)])
+	assert_eq([flop.hitbox_center, flop.hitbox_size], [Vector2(0, -8), Vector2(70, 16)])
 	assert_eq([flop.damage, flop.base_knockback, flop.knockback_growth, flop.angle_deg],
-		[11.0, 200.0, 1.4, 70.0])
+		[11.0, 185.0, 1.4, 70.0])
 	assert_eq(flop.direction, MoveData.Direction.AWAY)
 	assert_eq([(flop.ability as FlopData).hop_speed, flop.dive_speed], [208.0, 400.0])
 	assert_eq([(flop.ability as FlopData).dive_ticks_per_damage, (flop.ability as FlopData).max_dive_damage],

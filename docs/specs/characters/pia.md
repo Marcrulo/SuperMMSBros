@@ -69,8 +69,8 @@ and comes down on it, and the impact hits everyone near her on both sides.
   dive).
 - **The flop** (`belly_flop`, on landing, from frame 1; the down special's own data):
   0 / 6 / 22 (28) frames — the impact is on the landing tick itself (no startup), then she lies
-  flat and gets up. The shockwave hits on both sides: hitbox (0, −8), 80×16 (40 px each side of
-  her feet, up to 16 px high), damage 11 (plus the dive's bonus, below), base 200, growth 1.4, angle 70°, AWAY: up and away from
+  flat and gets up. The shockwave hits on both sides: hitbox (0, −8), 70×16 (35 px each side of
+  her feet, up to 16 px high), damage 11 (plus the dive's bonus, below), base 185, growth 1.4, angle 70°, AWAY: up and away from
   her. It can hit someone the belly already hit. A shield blocks both.
 - **The longer the dive, the harder the flop:** the flop's damage goes up by 1 for every 5 ticks
   she spent diving, the landing tick included (`dive_ticks_per_damage`; 5 ticks ≈ 33 px at the
