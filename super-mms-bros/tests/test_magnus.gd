@@ -265,7 +265,7 @@ func test_fireball_aims_at_the_head_of_a_foe_in_front_and_hits_for_seven() -> vo
 	_steps(1)
 	assert_almost_eq(ball.global_position, at + ball.velocity / 60.0, Vector2(0.01, 0.01))
 	_steps(40)
-	assert_eq(_p2.percent, 6.0)
+	assert_eq(_p2.percent, 5.0)
 	assert_eq(_match.get_entities(Fireball, 0).size(), 0, "gone on the hit")
 
 

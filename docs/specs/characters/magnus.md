@@ -47,7 +47,7 @@ below is a starting value, tuned in playtesting.
   `head_from_top` (0.15) of the hurtbox's height down from its top (standing: 4 px below the top,
   the middle of the drawn head). It aims where the head is on that tick and keeps that line. With
   nobody in range it flies straight ahead.
-- It flies at 260 px/s for at most 90 ticks; hitbox 12×10, damage 6, base 105,
+- It flies at 260 px/s for at most 90 ticks; hitbox 12×10, damage 5, base 95,
   growth 0.75, angle 30°, launched toward the side it flies to. Gone on a hit, a shield, the blast zone
   or its time; it flies through the stage.
 - **One fireball at a time:** while his fireball is out, Side+B does nothing.
