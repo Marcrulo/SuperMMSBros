@@ -119,7 +119,7 @@ func test_her_specials_match_the_spec() -> void:
 	assert_eq([(pitch.ability as BunData).speed_min, (pitch.ability as BunData).speed_max],
 		[200.0, 520.0])
 	assert_eq([pitch.damage, pitch.charge_damage, pitch.base_knockback, pitch.charge_knockback],
-		[4.0, 12.0, 60.0, 200.0])
+		[4.0, 12.0, 90.0, 170.0])
 	var toss := _p1.stats.moveset.side_special
 	assert_true(toss.ability is PeelThrowData, "side special: the peel throw")
 	assert_eq([toss.startup, toss.active, toss.recovery], [10, 0, 12])
