@@ -85,7 +85,7 @@ func test_up_and_down_special_numbers() -> void:
 	assert_eq([down.startup, down.active, down.recovery], [10, 6, 12])
 	assert_eq([down.hitbox_center, down.hitbox_size], [Vector2(0, -10), Vector2(58, 18)])
 	assert_eq([down.damage, down.base_knockback, down.knockback_growth, down.angle_deg],
-		[11.0, 215.0, 1.5, 80.0])
+		[10.0, 200.0, 1.5, 80.0])
 
 
 func test_crying_numbers() -> void:
@@ -375,7 +375,7 @@ func test_the_fart_burst_farts() -> void:
 func test_earth_smash_hits_on_both_sides() -> void:
 	await _place(Vector2(200, 192), Vector2(172, 192), _special(0.0, false, true))
 	_steps(12)  # Frame 11: the burst.
-	assert_eq(_p2.percent, 11.0)
+	assert_eq(_p2.percent, 10.0)
 	assert_lt(_p2.velocity.x, 0.0)
 
 

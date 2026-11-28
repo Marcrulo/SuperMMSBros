@@ -72,7 +72,7 @@ below is a starting value, tuned in playtesting.
 `down_special_dive.tres`: the default down special (in the air a dive that spikes, then the burst
 on landing) with his numbers. He's furious through all of it (the look is below).
 
-- The burst: hitbox (0, −10), 58×18 (a little wider than the default 56×18), damage 11, base 215, growth
+- The burst: hitbox (0, −10), 58×18 (a little wider than the default 56×18), damage 10, base 200, growth
   1.5, angle 80°, AWAY. The dive is the default one.
 
 ### The elements on his card
