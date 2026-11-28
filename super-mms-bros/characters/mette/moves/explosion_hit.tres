@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1_move")
-damage = 14.0
-base_knockback = 200.0
-knockback_growth = 1.6
+damage = 18.0
+base_knockback = 240.0
+knockback_growth = 2.0
 angle_deg = 50.0
 direction = 1

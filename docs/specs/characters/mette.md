@@ -26,9 +26,9 @@ the ground or in the air. She smashes the flask she holds in front of her: hitbo
 
 | Potion | Effect | Hit |
 |---|---|---|
-| 🔴 red | **damage** | 12 %, base 140, growth 1.0, angle 40° |
-| 🔵 blue | **knockback** | 4 %, base 150, growth 1.8, angle 40° |
-| 🟢 green | **stun** | 4 %, base 30, growth 0, angle 40°, then the victim is stunned (dizzy, as after a shield break) for 60 ticks (`smash_stun`) |
+| 🔴 red | **damage** | 15 %, base 110, growth 0.9, angle 40° |
+| 🔵 blue | **knockback** | 6 %, base 180, growth 2.2, angle 40° |
+| 🟢 green | **stun** | 6 %, base 50, growth 0, angle 40°, then the victim is stunned (dizzy, as after a shield break) for 90 ticks (`smash_stun`) |
 
 - A shield blocks it (no stun). It leaves no puddle. She keeps her potion.
 - The stun comes through `Fighter.stun()` ([fighter](../fighter.md#shield)).
@@ -62,7 +62,7 @@ potion (each is its own phase: `mette_blast`, `mette_bounce`, `mette_float`):
 
 - Her horizontal speed on frame 5 is `move_x ×` her potion's steering speed.
 - 🔴 **The blast** (`up_blast.tres`): its area is 44 × 28, its bottom center 10 px below her feet
-  where she was on frame 5, for the blast's first 6 ticks: 9 %, base 120, growth 1.0, angle 80°,
+  where she was on frame 5, for the blast's first 6 ticks: 11 %, base 150, growth 1.2, angle 80°,
   away from her. It never hits her.
 - 🟢 **The ball** (`RubberBall`, `rubber_ball.gd`): a circle of radius 14, centered 8 px below her
   feet where she was on frame 5. It lasts 24 ticks and doesn't move. Another fighter that touches
@@ -75,19 +75,19 @@ potion (each is its own phase: `mette_blast`, `mette_bounce`, `mette_float`):
 - Sounds: the blast the default `burst`, the bounce the default `boost`, the float her blue
   splash.
 
-**Puddles:** a splash on the floor makes a puddle of its colour: 40 px wide, its bottom center on
-the floor at the splash point; its area is 40 × 6 above the floor. It lasts 480 ticks (8 s). **Up
+**Puddles:** a splash on the floor makes a puddle of its colour: 56 px wide, its bottom center on
+the floor at the splash point; its area is 56 × 6 above the floor. It lasts 720 ticks (12 s). **Up
 to 2 puddles** of hers at once: a 3rd removes her oldest (no reaction).
 
 - A splash that lands on a puddle (its point within the puddle's width, on the same floor):
-  - **same colour:** the puddle is refilled (its 480 ticks start over); no new puddle.
+  - **same colour:** the puddle is refilled (its 720 ticks start over); no new puddle.
   - **another colour:** a **reaction** at the puddle's center; the puddle is gone.
 - A fighter **stands in** a puddle when it is on the floor (not hanging from a ledge, climbing,
   KO'd or held) and its hurtbox touches the puddle's area. Standing in a puddle:
-  - 🔴 **acid:** 1 % damage every 15 ticks it stands in it (4 % a second), only while it can be
+  - 🔴 **acid:** 2 % damage every 10 ticks it stands in it (12 % a second), only while it can be
     hit. No hitstun.
-  - 🔵 **ice:** slippery: its ground acceleration and friction are ×0.1, so it slides.
-  - 🟢 **glue:** sticky: its run speed is ×0.4 and its jump speed ×0.7.
+  - 🔵 **ice:** slippery: its ground acceleration and friction are ×0.03, so it slides far.
+  - 🟢 **glue:** sticky: its run speed is ×0.2 and its jump speed ×0.45.
 - The effects come through the fighter's **ground modifiers** (`Fighter.ground_grip`,
   `ground_speed`, `ground_jump`, see [fighter](../fighter.md#ground-modifiers)), set by the
   puddle for the fighter's next tick.
@@ -97,14 +97,14 @@ fighter at most once per reaction; a shield blocks them like any hit):
 
 | Colours | Reaction | Area (bottom center on the floor) | Lasts | Hit |
 |---|---|---|---|---|
-| 🔴 + 🔵 | **steam**: a column that blows fighters upward | 24 × 96 | 40 ticks | 3 %, base 230, growth 0.3, angle 90° |
-| 🔴 + 🟢 | **explosion** | 64 × 48 | 6 ticks | 14 %, base 200, growth 1.6, angle 50°, away from its center |
+| 🔴 + 🔵 | **steam**: a column that blows fighters upward | 32 × 128 | 40 ticks | 5 %, base 300, growth 0.6, angle 90° |
+| 🔴 + 🟢 | **explosion** | 84 × 60 | 6 ticks | 18 %, base 240, growth 2.0, angle 50°, away from its center |
 | 🔵 + 🟢 | **elephant toothpaste**: a foam pillar | 32 wide, rising to 56 high | see below | none |
 
-- **The foam pillar** rises out of the floor over 12 ticks, stands for 300 ticks (5 s), then
+- **The foam pillar** rises out of the floor over 12 ticks, stands for 420 ticks (7 s), then
   shrinks back into the floor over 20 ticks and is gone. Once fully risen, its top is a
   **pass-through platform** (stand on it, jump up through it, drop down through it). While it
-  rises, a fighter standing in it is popped up once (vertical speed −320 px/s, no damage, no
+  rises, a fighter standing in it is popped up once (vertical speed −440 px/s, no damage, no
   hitstun), so it ends up above the pillar.
 
 Files: `characters/mette/` (`potion_data.gd`, `potion_ability.gd`, `flask.gd`, `puddle.gd`,

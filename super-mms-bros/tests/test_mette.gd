@@ -127,13 +127,13 @@ func test_mette_has_her_own_down_and_side_special() -> void:
 	var data := moves.ability as PotionData
 	assert_eq([data.flask_speed, data.flask_angle_deg, data.flask_gravity, data.flask_spawn],
 		[230.0, 40.0, 700.0, Vector2(12, -18)])
-	assert_eq([data.puddle_width, data.puddle_lifetime, data.max_puddles], [40.0, 480, 2])
+	assert_eq([data.puddle_width, data.puddle_lifetime, data.max_puddles], [56.0, 720, 2])
 	var hits := [data.smash_red, data.smash_blue, data.smash_green]
 	var values: Array = []
 	for hit: MoveData in hits:
 		values.append([hit.damage, hit.base_knockback, hit.knockback_growth, hit.angle_deg])
-	assert_eq(values, [[12.0, 70.0, 0.5, 40.0], [4.0, 150.0, 1.8, 40.0], [4.0, 30.0, 0.0, 40.0]])
-	assert_eq(data.smash_stun, 60)
+	assert_eq(values, [[15.0, 110.0, 0.9, 40.0], [6.0, 180.0, 2.2, 40.0], [6.0, 50.0, 0.0, 40.0]])
+	assert_eq(data.smash_stun, 90)
 
 
 # --- Down special: picking a potion ---------------------------------------------------------------
@@ -206,7 +206,7 @@ func test_smash_starts_without_a_charge() -> void:
 
 func test_red_smash_deals_damage() -> void:
 	await _smash(RED)
-	assert_almost_eq(_p2.percent, 12.0, 0.01)
+	assert_almost_eq(_p2.percent, 15.0, 0.01)
 	assert_eq(_p2.state, Fighter.State.HITSTUN)
 	assert_gt(_p2.velocity.x, 0.0, "launched toward her facing side")
 
@@ -215,18 +215,18 @@ func test_blue_smash_knocks_back_hard() -> void:
 	await _smash(RED)
 	var red_speed := _p2.velocity.length()
 	await _smash(BLUE)
-	assert_almost_eq(_p2.percent, 4.0, 0.01, "a fresh P2: 4 %")
+	assert_almost_eq(_p2.percent, 6.0, 0.01, "a fresh P2: 6 %")
 	assert_gt(_p2.velocity.length(), red_speed * 1.8, "much further than red")
 
 
 func test_green_smash_stuns() -> void:
 	await _smash(GREEN)
-	assert_almost_eq(_p2.percent, 4.0, 0.01)
+	assert_almost_eq(_p2.percent, 6.0, 0.01)
 	assert_eq(_p2.state, Fighter.State.SHIELD_BREAK, "dizzy")
-	_steps(55)
+	_steps(85)
 	assert_eq(_p2.state, Fighter.State.SHIELD_BREAK, "still dizzy")
 	_steps(10)
-	assert_ne(_p2.state, Fighter.State.SHIELD_BREAK, "over after 60 ticks")
+	assert_ne(_p2.state, Fighter.State.SHIELD_BREAK, "over after 90 ticks")
 
 
 func test_green_smash_on_a_shield_doesnt_stun() -> void:
@@ -322,7 +322,7 @@ func test_splash_makes_a_puddle_there() -> void:
 	var puddle := _puddles()[0] as Puddle
 	assert_eq(puddle.global_position, Vector2(240, 192))
 	assert_eq(puddle.potion, GREEN)
-	assert_eq(puddle.get_area_rect(), Rect2(220, 186, 40, 6))
+	assert_eq(puddle.get_area_rect(), Rect2(212, 186, 56, 6))
 
 
 func test_at_most_two_puddles_the_oldest_goes() -> void:
@@ -335,10 +335,10 @@ func test_at_most_two_puddles_the_oldest_goes() -> void:
 	assert_eq(_reactions().size(), 0, "no reaction")
 
 
-func test_puddle_dries_after_480_ticks() -> void:
+func test_puddle_dries_after_720_ticks() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192))
 	_splash(240, RED)
-	_steps(479)
+	_steps(719)
 	assert_eq(_puddles().size(), 1)
 	_steps(1)
 	assert_eq(_puddles().size(), 0)
@@ -388,13 +388,13 @@ func test_reaction_table() -> void:
 func test_acid_burns_everyone_standing_in_it() -> void:
 	await _place(Vector2(232, 192), Vector2(248, 192))
 	_splash(240, RED)
-	_steps(14)
+	_steps(9)
 	assert_eq(_p2.percent, 0.0)
 	_steps(1)
-	assert_almost_eq(_p2.percent, 1.0, 0.01, "1 % every 15 ticks")
-	_steps(45)
-	assert_almost_eq(_p2.percent, 4.0, 0.01)
-	assert_almost_eq(_p1.percent, 4.0, 0.01, "Mette too")
+	assert_almost_eq(_p2.percent, 2.0, 0.01, "2 % every 10 ticks")
+	_steps(50)
+	assert_almost_eq(_p2.percent, 12.0, 0.01)
+	assert_almost_eq(_p1.percent, 12.0, 0.01, "Mette too")
 	assert_eq(_p2.state, Fighter.State.IDLE, "no hitstun")
 
 
@@ -410,7 +410,7 @@ func test_ice_makes_the_floor_slippery() -> void:
 	await _place(Vector2(150, 192), Vector2(240, 192))
 	_splash(240, BLUE)
 	_steps(1)
-	assert_almost_eq(_p2.ground_grip, 0.1, 0.001)
+	assert_almost_eq(_p2.ground_grip, 0.03, 0.001)
 	assert_eq(_p1.ground_grip, 1.0, "not standing in it")
 
 
@@ -418,8 +418,8 @@ func test_glue_makes_it_sticky() -> void:
 	await _place(Vector2(240, 192), Vector2(380, 192))
 	_splash(240, GREEN)
 	_steps(1)
-	assert_almost_eq(_p1.ground_speed, 0.4, 0.001, "Mette too")
-	assert_almost_eq(_p1.ground_jump, 0.7, 0.001)
+	assert_almost_eq(_p1.ground_speed, 0.2, 0.001, "Mette too")
+	assert_almost_eq(_p1.ground_jump, 0.45, 0.001)
 
 
 func test_puddles_dont_touch_fighters_in_the_air() -> void:
@@ -438,12 +438,12 @@ func test_steam_blows_everyone_upward_once() -> void:
 	_splash(240, BLUE)
 	_steps(1)
 	for f in [_p1, _p2]:
-		assert_almost_eq(f.percent, 3.0, 0.01)
+		assert_almost_eq(f.percent, 5.0, 0.01)
 		assert_eq(f.state, Fighter.State.HITSTUN)
 		assert_lt(f.velocity.y, -100.0, "blown up")
 		assert_almost_eq(f.velocity.x, 0.0, 0.01, "straight up")
 	_steps(39)
-	assert_almost_eq(_p2.percent, 3.0, 0.01, "one hit per steam")
+	assert_almost_eq(_p2.percent, 5.0, 0.01, "one hit per steam")
 	_steps(1)
 	assert_eq(_reactions().size(), 0, "gone after 40 ticks")
 
@@ -453,8 +453,8 @@ func test_explosion_launches_away_from_its_center() -> void:
 	_splash(240, RED)
 	_splash(240, GREEN)
 	_steps(1)
-	assert_almost_eq(_p1.percent, 14.0, 0.01, "Mette too")
-	assert_almost_eq(_p2.percent, 14.0, 0.01)
+	assert_almost_eq(_p1.percent, 18.0, 0.01, "Mette too")
+	assert_almost_eq(_p2.percent, 18.0, 0.01)
 	assert_lt(_p1.velocity.x, 0.0, "left of it: launched left")
 	assert_gt(_p2.velocity.x, 0.0, "right of it: launched right")
 	_steps(6)
@@ -487,12 +487,12 @@ func test_foam_pillar_becomes_a_platform() -> void:
 	assert_almost_eq(_p2.global_position.y, 136.0, 1.0, "standing on the foam")
 
 
-func test_foam_shrinks_away_after_five_seconds() -> void:
+func test_foam_shrinks_away_after_seven_seconds() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192))
 	_splash(FOAM_X, GREEN)
 	_splash(FOAM_X, BLUE)
 	var foam := _reactions()[0] as Reaction
-	_steps(12 + 300)
+	_steps(12 + 420)
 	assert_true(foam.is_platform_solid())
 	_steps(1)
 	assert_false(foam.is_platform_solid(), "shrinking")
@@ -508,7 +508,7 @@ func test_rising_foam_pops_a_fighter_on_top() -> void:
 	assert_lt(_p2.velocity.y, -200.0, "popped up")
 	assert_eq(_p2.percent, 0.0, "no damage")
 	assert_ne(_p2.state, Fighter.State.HITSTUN, "no hitstun")
-	_steps(80)
+	_steps(120)
 	assert_true(_p2.is_on_floor())
 	assert_almost_eq(_p2.global_position.y, 136.0, 1.0, "lands on top")
 

@@ -97,7 +97,7 @@ func test_flask_jump_numbers() -> void:
 	var blast := data.up_blast
 	assert_eq([blast.startup, blast.active, blast.damage, blast.base_knockback,
 			blast.knockback_growth, blast.angle_deg, blast.direction],
-		[0, 6, 9.0, 120.0, 1.0, 80.0, MoveData.Direction.AWAY])
+		[0, 6, 11.0, 150.0, 1.2, 80.0, MoveData.Direction.AWAY])
 	assert_eq([data.bounce_launch, data.bounce_drift, data.ball_radius, data.ball_drop,
 			data.ball_frames], [400.0, 80.0, 14.0, 8.0, 24])
 	var ball := data.up_ball
@@ -133,7 +133,7 @@ func test_red_blasts_her_up_on_frame_five() -> void:
 func test_red_blast_hits_who_stands_next_to_her_not_her() -> void:
 	await _up_special(RED, NEXT_TO)
 	_steps(8)
-	assert_eq(_p2.percent, 9.0)
+	assert_eq(_p2.percent, 11.0)
 	assert_eq(_p2.state, Fighter.State.HITSTUN)
 	assert_lt(_p2.velocity.y, 0.0, "launched upward")
 	assert_gt(_p2.velocity.x, 0.0, "away from her")
