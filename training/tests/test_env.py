@@ -99,3 +99,16 @@ def test_headless_cpu_vs_cpu_match_ends():
     kind = line.split()[1]
     assert kind in ("P1_WIN", "P2_WIN", "DRAW", "TIMEOUT")
     assert out.returncode == (1 if kind == "TIMEOUT" else 0)
+
+
+def test_migrate_widen_keeps_behaviour():
+    import torch
+    from migrate import widen
+    from model import ActorCritic
+    old = ActorCritic(obs_size=config.OBS_V1_SIZE)
+    new = ActorCritic()
+    new.load_state_dict(widen(old.state_dict()))
+    x = torch.randn(3, config.OBS_V1_SIZE)
+    x_new = torch.cat([x, torch.randn(3, config.OBS_SIZE - config.OBS_V1_SIZE)], dim=1)
+    assert torch.allclose(old.logits(x), new.logits(x_new), atol=1e-6)
+    assert torch.allclose(old.value(x), new.value(x_new), atol=1e-6)

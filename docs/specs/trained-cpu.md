@@ -74,9 +74,19 @@ Then, shared:
 | nearest projectile not owned by self: present, dx, dy, direction | 4 |
 | match time: tick / max_ticks | 1 |
 
-`AgentObservation.SIZE` is the total (2 × 67 + 9 = 143). Changing the observation changes `SIZE` and makes
-older models unusable (the model file records its `obs_size`; a mismatch is refused with an
-error).
+That is version 1 (`V1_SIZE` = 2 × 67 + 9 = 143, the Casper-only model). Version 2 appends what
+the other characters bring, without naming any of them:
+
+| Feature | Size |
+|---|---|
+| self's and the opponent's move, one-hot over 16 buckets by name hash (`String.hash()`), so an ability's own phases get an identity too | 2 × 16 |
+| self's and the opponent's size (`size_scale − 1`), held, holding | 2 × 3 |
+| the 4 entities nearest to self (a hand, a book, a puddle…): present, dx, dy, owned by self, kind one-hot over 8 buckets (hash of its script path) | 4 × 12 |
+
+`AgentObservation.SIZE` = 229. The model file records its `obs_size`; a mismatch is refused with
+an error. **Features are only ever appended**, never moved: `training/migrate.py` widens an older
+model's first layer with zero weights for the new inputs, so it plays exactly as before and
+training then teaches it to use them.
 
 ## Actions
 
@@ -114,7 +124,8 @@ present, and with no model at all P2 is the dummy. `--p2=dummy` gives the do-not
 skipped (until other characters are trained, play Casper vs Casper:
 `--stage=fc --char=casper --p2char=casper`).
 
-Levels are picked by strength after training: every saved checkpoint gets an Elo rating from
+For now every level is the same, the latest model (`uv run export.py --run all1 --same`); playing
+every character matters more than difficulty steps. Later, levels can be picked by strength: every saved checkpoint gets an Elo rating from
 matches against the pool (the untrained update-0 network is rated but never a level); level 5 is the strongest checkpoint, level 1 one that barely fights back,
 and 2–4 sit evenly in between by Elo.
 
@@ -170,8 +181,16 @@ The time penalty and the timeout penalty push the agent to finish matches instea
 loser also pays the time penalty for the rest of the 5 minutes when the match ends, so losing
 quickly (jumping off) is never a way out of the penalty; only winning quickly is.
 
-**Characters.** A curriculum in `config.py`: phase 1 Casper vs Casper; later phases add characters
-(both sides drawn from the phase's list).
+**Characters.** A curriculum in `config.py` (`--phase N`): phase 0 Casper vs Casper (run
+`casper1`); phase 1 every character on both sides, each match drawn at random (run `all1`, started
+from `casper1` with `migrate.py`).
+
+**When a character changes** (new moves, new numbers, a new ability): nothing in the trainer names
+a character, so just keep training (`uv run train.py --run all1 --phase 1`); the model adapts to
+the new behaviour. If the change needs something the observation doesn't show, append features
+(bump `SIZE`, `config.OBS_SIZE`), then `migrate.py` into a new run. A new character: add it to the
+roster and `config.ROSTER`; the character one-hot has 14 slots, so a 15th character means
+appending a second character one-hot block (again append-only).
 
 **Saving.** Every 10 updates (and on Ctrl+C) it saves `training/runs/<name>/latest.pt` (model,
 optimiser, pool, Elo, step counts) and keeps every pool snapshot as

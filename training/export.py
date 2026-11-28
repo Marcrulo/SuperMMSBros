@@ -65,6 +65,18 @@ def tournament(pool: OpponentPool, ids: list[int], games: int, workers: int, mat
     return results
 
 
+def write_same(run_dir, run: str) -> None:
+    """Every level is the run's latest model."""
+    state = torch.load(run_dir / "latest.pt", map_location="cpu", weights_only=False)
+    model = ActorCritic()
+    model.load_state_dict(state["model"])
+    config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    for level in range(1, 6):
+        write_actor(model, str(config.MODELS_DIR / f"level_{level}.json"),
+                    {"level": level, "run": run, "update": state["update"], "rating": None})
+    print(f"levels 1-5: {run} update {state['update']}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", default="casper1")
@@ -75,9 +87,14 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=config.BASE_PORT + 50)
     parser.add_argument("--phase", type=int, default=0)
     parser.add_argument("--latest", action="store_true", help="also rate the run's latest model")
+    parser.add_argument("--same", action="store_true",
+                        help="no rating: the run's latest model becomes every level")
     args = parser.parse_args()
 
     run_dir = config.RUNS_DIR / args.run
+    if args.same:
+        write_same(run_dir, args.run)
+        return
     pool = OpponentPool(run_dir / "pool", DEVICE)
     pool.updates = sorted(int(p.stem) for p in (run_dir / "pool").glob("*.pt"))
     if args.latest and (run_dir / "latest.pt").exists():

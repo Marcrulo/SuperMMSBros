@@ -19,3 +19,6 @@ var blast_zone := Rect2()
 var fighters: Array[FighterSnapshot] = []
 ## Each: {"owner": int, "position": Vector2, "direction": int}.
 var projectiles: Array[Dictionary] = []
+## The abilities' entities (a hand, a peel, a book…), in the order they were added. Each:
+## {"owner": int, "position": Vector2, "kind": String (its script's path)}.
+var entities: Array[Dictionary] = []

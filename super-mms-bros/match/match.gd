@@ -266,6 +266,13 @@ func get_state() -> MatchSnapshot:
 			"position": projectile.global_position,
 			"direction": projectile.direction,
 		})
+	for entity in _entities:
+		var script := entity.get_script() as Script
+		s.entities.append({
+			"owner": entity.owner_index,
+			"position": entity.global_position,
+			"kind": script.resource_path if script != null else "",
+		})
 	return s
 
 

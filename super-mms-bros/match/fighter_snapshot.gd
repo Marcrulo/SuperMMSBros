@@ -25,6 +25,11 @@ var intangible: bool = false
 ## Ticks of hitstun left (0 when not in HITSTUN).
 var hitstun_frames: int = 0
 var has_projectile: bool = false
+## Its size (an ability can grow or shrink it; 1 = normal).
+var size_scale: float = 1.0
+## Being held (thrown, reeled) by the other fighter / holding someone.
+var held: bool = false
+var holding: bool = false
 
 
 static func of(fighter: Fighter) -> FighterSnapshot:
@@ -49,4 +54,7 @@ static func of(fighter: Fighter) -> FighterSnapshot:
 	s.intangible = fighter.is_intangible()
 	s.hitstun_frames = fighter.hitstun_frames_left()
 	s.has_projectile = fighter.has_projectile
+	s.size_scale = fighter.size_scale()
+	s.held = fighter.held_by != null
+	s.holding = fighter.throwing != null
 	return s

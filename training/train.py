@@ -56,7 +56,8 @@ class Trainer:
             return
         state = torch.load(path, map_location=DEVICE, weights_only=False)
         self.model.load_state_dict(state["model"])
-        self.optimizer.load_state_dict(state["optimizer"])
+        if "optimizer" in state:  # (a migrated run starts with a fresh optimiser)
+            self.optimizer.load_state_dict(state["optimizer"])
         self.update = state["update"]
         self.total_steps = state["total_steps"]
         self.pool.load_state(state["pool"])

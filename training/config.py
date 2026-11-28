@@ -8,7 +8,8 @@ MODELS_DIR = GAME_DIR / "ai" / "models"
 GODOT = "godot"
 
 # Must match the game (AgentObservation.SIZE, AgentGamepad.ACTIONS, the info row).
-OBS_SIZE = 143
+OBS_SIZE = 229
+OBS_V1_SIZE = 143  # the Casper-only observation (models from before the all-character one)
 ACTIONS = 45
 INFO_SIZE = 8
 TICKS_PER_ACTION = 4

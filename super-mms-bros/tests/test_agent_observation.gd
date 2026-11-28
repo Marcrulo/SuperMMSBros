@@ -17,7 +17,9 @@ func before_each() -> void:
 func test_size() -> void:
 	var obs := AgentObservation.build(_match.get_state(), 0)
 	assert_eq(obs.size(), AgentObservation.SIZE)
-	assert_eq(AgentObservation.SIZE, 2 * AgentObservation.PER_FIGHTER + 9)
+	assert_eq(AgentObservation.V1_SIZE, 2 * AgentObservation.PER_FIGHTER + 9)
+	assert_eq(AgentObservation.SIZE, AgentObservation.V1_SIZE + 2 * AgentObservation.MOVE_BUCKETS
+			+ 6 + AgentObservation.ENTITIES * AgentObservation.PER_ENTITY)
 
 
 func test_self_block_comes_first() -> void:
@@ -60,3 +62,40 @@ func test_character_one_hot_at_roster_index() -> void:
 	for i in AgentObservation.CHARACTERS:
 		total += obs[start + i]
 	assert_eq(total, 1.0)
+
+
+func test_move_bucket_is_set_for_any_move() -> void:
+	var p1 := _match.get_fighter(0)
+	p1.move = &"some_ability_phase"
+	var obs := AgentObservation.build(_match.get_state(), 0)
+	var at := AgentObservation.V1_SIZE + AgentObservation.bucket("some_ability_phase",
+			AgentObservation.MOVE_BUCKETS)
+	assert_eq(obs[at], 1.0)
+	# The old "any other move" slot is still set too (older features keep their meaning).
+	var other_slot := 5 + AgentObservation.STATES + AgentObservation.MOVES.size()
+	assert_eq(obs[other_slot], 1.0)
+	p1.move = Fighter.NO_MOVE
+
+
+func test_entities_are_seen() -> void:
+	var entity := MatchEntity.new()
+	entity.owner_index = 1
+	_match.add_entity(entity)
+	entity.global_position = _match.get_fighter(0).global_position + Vector2(20, 0)
+	var state := _match.get_state()
+	assert_eq(state.entities.size(), 1)
+	assert_eq(state.entities[0].owner, 1)
+	var obs := AgentObservation.build(state, 0)
+	var base := AgentObservation.SIZE - AgentObservation.ENTITIES * AgentObservation.PER_ENTITY
+	assert_eq(obs[base], 1.0, "present")
+	assert_gt(obs[base + 1], 0.0, "to the right")
+	assert_eq(obs[base + 3], 0.0, "not mine")
+	assert_eq(obs[base + AgentObservation.PER_ENTITY], 0.0, "only one entity")
+	_match.remove_entity(entity)
+
+
+func test_size_and_holding_flags() -> void:
+	var obs := AgentObservation.build(_match.get_state(), 0)
+	var at := AgentObservation.V1_SIZE + 2 * AgentObservation.MOVE_BUCKETS
+	assert_eq(obs[at], 0.0, "normal size")
+	assert_eq(obs[at + 1], 0.0, "not held")

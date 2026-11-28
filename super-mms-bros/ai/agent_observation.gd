@@ -3,8 +3,17 @@ extends RefCounted
 ## Turns a MatchSnapshot into the trained CPU's fixed-length input, seen from one fighter: self
 ## first, then the opponent (docs/specs/trained-cpu.md#observation).
 
-const SIZE := 143
+## Version 1 (Casper) ended at V1_SIZE; later features are appended after it, so older models
+## can be widened without changing what they already know (training/migrate.py).
+const V1_SIZE := 143
+const SIZE := 229
 const PER_FIGHTER := 67
+## Every move, the abilities' own phases too, also lands in one of these buckets by name hash.
+const MOVE_BUCKETS := 16
+## The nearest entities seen, and the buckets their kind (script path) hashes into.
+const ENTITIES := 4
+const ENTITY_KINDS := 8
+const PER_ENTITY := 4 + ENTITY_KINDS
 ## Default moves and phases with their own slot; anything else (an ability's phase) is the last.
 const MOVES: Array[StringName] = [&"jab", &"down_tilt", &"up_tilt", &"side_tilt", &"neutral_air",
 		&"forward_air", &"back_air", &"up_air", &"down_air", &"neutral_special_charge",
@@ -52,7 +61,38 @@ static func build(state: MatchSnapshot, self_index: int) -> PackedFloat32Array:
 	at += 4
 	var limit := state.max_ticks if state.max_ticks > 0 else DEFAULT_MAX_TICKS
 	obs[at] = minf(float(state.tick) / limit, 1.0)
+	at += 1
+	# --- Version 2: every character's own moves and things. ---
+	for f in [me, other]:
+		if f.move != &"":
+			obs[at + bucket(String(f.move), MOVE_BUCKETS)] = 1.0
+		at += MOVE_BUCKETS
+	for f in [me, other]:
+		obs[at] = f.size_scale - 1.0
+		obs[at + 1] = 1.0 if f.held else 0.0
+		obs[at + 2] = 1.0 if f.holding else 0.0
+		at += 3
+	var nearest := state.entities.duplicate()
+	nearest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a.position as Vector2).distance_squared_to(me.position) \
+				< (b.position as Vector2).distance_squared_to(me.position))
+	for i in mini(nearest.size(), ENTITIES):
+		var e: Dictionary = nearest[i]
+		var to: Vector2 = (e.position as Vector2) - me.position
+		var base := at + i * PER_ENTITY
+		obs[base] = 1.0
+		obs[base + 1] = clampf(to.x / half, -4.0, 4.0)
+		obs[base + 2] = clampf(to.y / half, -4.0, 4.0)
+		obs[base + 3] = 1.0 if int(e.owner) == self_index else 0.0
+		obs[base + 4 + bucket(String(e.kind), ENTITY_KINDS)] = 1.0
+	at += ENTITIES * PER_ENTITY
+	assert(at == SIZE)
 	return obs
+
+
+## A name's bucket among `count` (the same in every run: String.hash()).
+static func bucket(name: String, count: int) -> int:
+	return posmod(name.hash(), count)
 
 
 static func _write_fighter(obs: PackedFloat32Array, at: int, f: FighterSnapshot, center: Vector2,
