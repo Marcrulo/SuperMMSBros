@@ -97,7 +97,9 @@ def main() -> None:
     ratings = elo.fit(len(ids), games)
     for i, u in enumerate(ids):
         print(f"  update {u:6d}: {ratings[i]:7.1f}")
-    levels = elo.pick_levels(ratings)
+    # The untrained network (update 0) only shows how weak "random" is; it's never a level.
+    allowed = [i for i, u in enumerate(ids) if u != 0] or list(range(len(ids)))
+    levels = elo.pick_levels(ratings, allowed=allowed)
     config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
     summary = []
     for level, i in enumerate(levels, start=1):

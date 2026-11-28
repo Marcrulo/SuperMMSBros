@@ -24,3 +24,10 @@ def test_pick_levels_ends_at_best():
     assert len(levels) == 5 and len(set(levels)) == 5
     assert levels[-1] == 6
     assert r[levels[0]] < r[levels[2]] < r[levels[4]]
+
+
+def test_pick_levels_skips_disallowed():
+    import numpy as np
+    r = np.array([400, 800, 830, 950, 1180, 1370])
+    levels = elo.pick_levels(r, allowed=[1, 2, 3, 4, 5])
+    assert 0 not in levels and levels[-1] == 5

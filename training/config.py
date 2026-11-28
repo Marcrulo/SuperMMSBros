@@ -36,6 +36,7 @@ MAX_GRAD_NORM = 0.5
 
 # Self-play
 SELF_PLAY_FRACTION = 0.5     # matches where P2 is the learner too
+DUMMY_FRACTION = 0.05        # matches where P2 is the do-nothing dummy (finish off idle players)
 POOL_EVERY = 50              # updates between pool snapshots
 SAVE_EVERY = 10              # updates between latest.pt saves
 POOL_RECENT_WEIGHT = 2.0     # newer snapshots are picked more often

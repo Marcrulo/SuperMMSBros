@@ -115,7 +115,7 @@ skipped (until other characters are trained, play Casper vs Casper:
 `--stage=fc --char=casper --p2char=casper`).
 
 Levels are picked by strength after training: every saved checkpoint gets an Elo rating from
-matches against the pool; level 5 is the strongest checkpoint, level 1 one that barely fights back,
+matches against the pool (the untrained update-0 network is rated but never a level); level 5 is the strongest checkpoint, level 1 one that barely fights back,
 and 2–4 sit evenly in between by Elo.
 
 ## Training runner (Godot side)
@@ -151,7 +151,8 @@ optimisation) on the GPU.
 
 **Self-play.** In each match, P1 is always the learner. P2 is the learner too (half the
 matches; both sides' experience is used) or a frozen older version from the **opponent pool**
-(the other half, only P1's experience is used). A snapshot of the learner joins the pool every
+(most of the other half, only P1's experience is used), or, in 5% of matches, the do-nothing
+dummy, so it also learns to finish off a player who stands still. A snapshot of the learner joins the pool every
 50 updates. Pool opponents are picked weighted towards recent ones and ones the learner still loses
 to.
 

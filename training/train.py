@@ -23,6 +23,7 @@ from model import ActorCritic
 from pool import OpponentPool
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DUMMY = -1
 
 
 class Trainer:
@@ -43,7 +44,7 @@ class Trainer:
                                seed=int(time.time()) % 100000, log_dir=str(self.run_dir))
         self.n = self.env.n
         self.n_matches = self.n // 2
-        # Per match: None = self-play, else the pool snapshot playing P2.
+        # Per match: None = self-play, DUMMY = the do-nothing dummy, else the pool snapshot playing P2.
         self.opponent: list[int | None] = [None] * self.n_matches
         self.stop = False
         self.recent = deque(maxlen=400)  # finished-episode stats
@@ -78,8 +79,11 @@ class Trainer:
         return self.rng.choice(chars, size=self.n)
 
     def _pick_opponent(self) -> int | None:
-        if self.rng.random() < config.SELF_PLAY_FRACTION:
+        roll = self.rng.random()
+        if roll < config.SELF_PLAY_FRACTION:
             return None
+        if roll < config.SELF_PLAY_FRACTION + config.DUMMY_FRACTION:
+            return DUMMY
         return self.pool.sample(self.rng)
 
     def _learner_mask(self) -> np.ndarray:
@@ -103,6 +107,9 @@ class Trainer:
                 by_snapshot.setdefault(opp, []).append(2 * m + 1)
         for snap, idx in by_snapshot.items():
             idx_t = torch.as_tensor(idx, device=DEVICE)
+            if snap == DUMMY:
+                actions[idx_t] = 0
+                continue
             opp_logits = self.pool.actor(snap)(obs_t[idx_t])
             actions[idx_t] = torch.distributions.Categorical(logits=opp_logits).sample()
         return actions, logp, values
@@ -159,7 +166,7 @@ class Trainer:
                             "pool": self.opponent[m], "timeout": bool(stats["timeout"][2 * m]),
                             "kos": ep_kos[2 * m], "lost": ep_lost[2 * m],
                         })
-                        if self.opponent[m] is not None:
+                        if self.opponent[m] is not None and self.opponent[m] != DUMMY:
                             self.pool.record(self.opponent[m], stats["result"][2 * m])
                         ep_kos[2 * m:2 * m + 2] = 0
                         ep_lost[2 * m:2 * m + 2] = 0
@@ -237,7 +244,7 @@ class Trainer:
 
     def _log_row(self, sps: float, losses: dict) -> list:
         eps = list(self.recent)
-        vs_pool = [e["result"] for e in eps if e["pool"] is not None]
+        vs_pool = [e["result"] for e in eps if e["pool"] is not None and e["pool"] != DUMMY]
         self_play = [e["result"] for e in eps if e["pool"] is None]
         mean = lambda xs: float(np.mean(xs)) if xs else float("nan")  # noqa: E731
         return [self.update, self.total_steps, round(sps), len(eps),

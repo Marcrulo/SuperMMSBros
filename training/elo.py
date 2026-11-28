@@ -30,16 +30,20 @@ def fit(n: int, games: list[tuple[int, int, float]], iters: int = 500, prior: fl
     return 1000.0 + 400.0 * np.log10(np.maximum(strength, 1e-12))
 
 
-def pick_levels(ratings: np.ndarray, levels: int = 5, low_fraction: float = 0.2) -> list[int]:
+def pick_levels(ratings: np.ndarray, levels: int = 5, low_fraction: float = 0.2,
+                allowed: list[int] | None = None) -> list[int]:
     """Indices for levels 1..levels: the strongest is the top level, the lowest sits
-    `low_fraction` of the way up from the weakest, the others evenly in between by rating."""
+    `low_fraction` of the way up from the weakest, the others evenly in between by rating.
+    Only indices in `allowed` (default: all) are picked; the weakest is measured over all."""
     lo, hi = float(ratings.min()), float(ratings.max())
+    allowed_set = set(range(len(ratings)) if allowed is None else allowed)
     start = lo + low_fraction * (hi - lo)
     targets = np.linspace(start, hi, levels)
     chosen: list[int] = []
     for t in targets:
         order = np.argsort(np.abs(ratings - t))
-        pick = next((int(i) for i in order if int(i) not in chosen), int(order[0]))
+        order = [int(i) for i in order if int(i) in allowed_set]
+        pick = next((i for i in order if i not in chosen), order[0])
         chosen.append(pick)
-    chosen[-1] = int(np.argmax(ratings))
+    chosen[-1] = max(allowed_set, key=lambda i: ratings[i])
     return chosen
