@@ -5,22 +5,27 @@ Kim's own moves and drawings. The shared rules are in [moves](../moves.md) and t
 
 ## Kim — handyman
 
-All four of Kim's specials and three of his normals are tools; everything else (up tilt, the air attacks) is the default move set. Every number
+All four of Kim's specials and four of his normals are tools; everything else (up tilt, the other air attacks) is the default move set. Every number
 below is a starting value, tuned in playtesting.
 
-**Normal attacks** (`jab.tres`, `side_tilt.tres`, `down_tilt.tres`, each with `ability` → `ToolSwingData`):
+**Normal attacks** (`jab.tres`, `side_tilt.tres`, `forward_air.tres`, `down_tilt.tres`, each with `ability` → `ToolSwingData`):
 
 | Move | Frames | Hitbox center, size | Damage | Base, growth | Angle | Direction | Idea |
 |---|---|---|---|---|---|---|---|
 | A — hammer | 4 / 3 / 7 (14) | (17, −14), 18×12 | 4 | 110, 0.8 | 35° | FACING | Quick hammer blow, a little more reach and bite than a punch |
 | Side+A — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 14 | 220, 2.0 | 38° | FACING | Slow, big overhead chop: strong, and reaches 43 px, further than any other normal |
+| Side+A in the air (forward air) — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 14 | 220, 2.0 | 38° | FACING | The same chop in the air; like any aerial it ends on landing. Back + A in the air stays the default back air |
 | Down+A — screwdriver | 5 / 4 / 8 (17) | (22, −4), 30×6 | 5 | 90, 0.5 | 70° | FACING | A low stab that sweeps along the floor, 37 px of reach, pops them up a little for combos |
 
-The body keeps the default attack drawings, but a move with other frame counts than the default
-plays them stretched to its own frames: the first two drawings over the startup, the strike
-drawing (3rd) over the active frames, the last two over the recovery. The tool in his hand
-(see [Look](#look)) swings over the same frames. The screwdriver's sweep is only drawn: its
-hitbox stays where it is for the 4 active frames.
+His own attack drawings (`tools/sprites/characters/kim.py`) give the hammer and the axe a real
+arm swing: the arm is raised in front, cocked behind his head, swung down in front for the
+strike, then follows through and comes back to the hold (the forward air has the same arms with
+air legs). The screwdriver keeps the default down tilt drawings. A move with other frame counts
+than the default plays its five drawings stretched to its own frames: the first two over the
+startup, the strike drawing (3rd) over the active frames, the last two over the recovery. The
+tool in his hand (see [Look](#look)) moves with the arm: for each drawing `ToolSwingData` has
+where his fist is (`hands`) and which way the tool points (`angles`), so the tool only moves when
+the drawing changes.
 
 **Neutral special — hammer** (`neutral_special.tres` with `ability` → `HammerData`): like
 [Fidusen's book](fidusen.md#fidusen--banana-book-vine) but on the neutral special, so there is no
@@ -67,7 +72,7 @@ hitstun (skipped while they can't be hit). It **doesn't stack**: a fighter burns
 time, and catching fire again while burning restarts the 3 s. A KO puts it out. The burn is a
 `Burn` entity (`burn.gd`); the numbers are on `TorchData`.
 
-Files: `characters/kim/moves/` (`moveset.tres`, `jab.tres`, `side_tilt.tres`, `down_tilt.tres`, `hammer_swing.tres`, `axe_swing.tres`, `screwdriver_swing.tres`, `neutral_special.tres`, `hammer.tres`,
+Files: `characters/kim/moves/` (`moveset.tres`, `jab.tres`, `side_tilt.tres`, `forward_air.tres`, `down_tilt.tres`, `hammer_swing.tres`, `axe_swing.tres`, `axe_air_swing.tres`, `screwdriver_swing.tres`, `neutral_special.tres`, `hammer.tres`,
 `up_special.tres`, `ladder.tres`, `down_special.tres`, `blower.tres`, `side_special.tres`,
 `torch.tres`); scripts `hammer_ability.gd`, `hammer_data.gd`, `hammer.gd`, `ladder_ability.gd`,
 `ladder_data.gd`, `ladder.gd`, `blower_ability.gd`, `blower_data.gd`, `torch_ability.gd`,
@@ -81,7 +86,8 @@ His own sounds ([character sounds](../sound.md#character-sounds)), in `character
   `neutral_special.tres`, the throw's data).
 - **Torch:** a flamethrower roar when the flame comes out (`flame.wav`, `active_sound` on
   `side_special.tres`).
-- **Axe:** a chop when the axe comes down (`chop.wav`, `active_sound` on `side_tilt.tres`; the
+- **Axe:** a chop when the axe comes down (`chop.wav`, `active_sound` on `side_tilt.tres` and
+  `forward_air.tres`; the
   swing sound still plays at its start).
 
 ## Look
@@ -91,11 +97,12 @@ same pixel style, kept slim and small next to his body (1 px handles and shafts 
 outline, heads and tanks no bigger than his hand to his shoulder), over the body (`FighterAbility.draw()` and the entities' own `_draw()`), so the
 shared sprite generator isn't touched:
 
-- **Tools in hand (normals):** drawn by the game over the body for the move's frames, swinging
-  from a resting hold, raised for the windup, through the strike and back: a claw hammer (jab),
-  a long-handled axe with a steel blade (side tilt: raised high behind him, then chopped down in
-  front), a screwdriver with a yellow handle, red stripe and steel shaft (down tilt: drawn back,
-  then thrust forward along the floor).
+- **Tools in hand (normals):** drawn by the game in his fist for the move's frames, turning with
+  his arm drawing by drawing (over the body; behind it while the fist is behind his head): a claw
+  hammer (jab), a long-handled axe (side tilt and forward air: raised high behind him, then
+  chopped down in front) whose head has a short blunt poll on the back and a blade on the chopping
+  side that flares out to a curved, bright cutting edge, a screwdriver with a yellow handle, red
+  stripe and steel shaft (down tilt: thrust forward along the floor).
 - **Hammer:** a small claw hammer (wooden handle, grey head) that spins while it flies (a turn
   every 24 ticks); a hammer in his hand during the throw's startup.
 - **Ladder:** a wooden ladder (two rails, rungs every 8 px) standing at his feet; he draws in

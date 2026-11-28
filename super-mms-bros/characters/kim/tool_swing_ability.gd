@@ -2,7 +2,7 @@ class_name ToolSwingAbility
 extends FighterAbility
 ## Kim's tool normals (docs/specs/characters/kim.md#kim--handyman): the move's hitbox and hit are
 ## the move's own (default pipeline); this stretches the body's five attack drawings over the move's
-## own frames (a slow axe) and draws the tool swinging in his hand. Presentation only.
+## own frames (a slow axe) and draws the tool in his fist, turning with his arm. Presentation only.
 
 const OUTLINE := Color(0.1, 0.11, 0.17)
 const WOOD := Color(0.62, 0.4, 0.2)
@@ -34,8 +34,12 @@ func _swinging() -> bool:
 func drawing(_animation: String, frame: int) -> int:
 	if not _swinging():
 		return frame
+	return drawing_at(fighter.state_frame)
+
+
+## The attack drawing shown on frame `f` of the move.
+func drawing_at(f: int) -> int:
 	var move_data := _move_data()
-	var f := fighter.state_frame
 	if f <= move_data.startup:
 		return clampi(int(float(f - 1) / maxi(move_data.startup, 1) * PRE_DRAWINGS), 0, PRE_DRAWINGS - 1)
 	if f <= move_data.startup + move_data.active:
@@ -45,24 +49,30 @@ func drawing(_animation: String, frame: int) -> int:
 		0, POST_DRAWINGS - 1)
 
 
-## Where the tool is and how it points on frame `f`: [angle, pivot].
+## Where the tool is and how it points on frame `f`: [angle, pivot], in the fist of that frame's
+## drawing.
 func pose(f: int) -> Array:
 	var tool := _numbers()
-	var move_data := _move_data()
-	if f <= move_data.startup:
-		var u := clampf(float(f) / maxi(move_data.startup, 1), 0.0, 1.0)
-		u = u * u * (3.0 - 2.0 * u)
-		return [lerpf(tool.rest_angle, tool.wind_angle, u), tool.rest_pivot.lerp(tool.wind_pivot, u)]
-	if f <= move_data.startup + move_data.active:
-		var u := float(f - move_data.startup - 1) / maxi(move_data.active - 1, 1)
-		return [lerpf(tool.hit_from_angle, tool.hit_to_angle, u), tool.hit_from_pivot.lerp(tool.hit_to_pivot, u)]
-	var u := clampf(float(f - move_data.startup - move_data.active) / maxi(move_data.recovery, 1), 0.0, 1.0)
-	return [lerpf(tool.hit_to_angle, tool.rest_angle, u), tool.hit_to_pivot.lerp(tool.rest_pivot, u)]
+	var d := drawing_at(f)
+	return [tool.angles[d], tool.hands[d]]
+
+
+## While his fist is behind him (cocked behind his head), the tool is behind his body and head.
+func draw_behind(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
+	if _swinging() and _held_behind():
+		_draw_tool(visuals)
 
 
 func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
-	if not _swinging():
-		return
+	if _swinging() and not _held_behind():
+		_draw_tool(visuals)
+
+
+func _held_behind() -> bool:
+	return (pose(fighter.state_frame)[1] as Vector2).x < 0.0
+
+
+func _draw_tool(visuals: FighterVisuals) -> void:
 	var held := pose(fighter.state_frame)
 	var f := float(fighter.facing)
 	var at: Vector2 = held[1]
@@ -86,17 +96,25 @@ func _draw_hammer(v: FighterVisuals) -> void:
 	v.draw_rect(Rect2(9, -3, 2, 1), Color.WHITE)
 
 
-## Along +x from the hand: a slim wooden handle with a small steel blade at the end.
+## Along +x from the hand: a long wooden handle with an axe head near its end: a short blunt poll
+## on the −y side and the blade on the +y side (the side it chops with), flaring out to a curved,
+## bright cutting edge.
 func _draw_axe(v: FighterVisuals) -> void:
-	v.draw_rect(Rect2(-2, -1.5, 22, 3), OUTLINE)
-	v.draw_rect(Rect2(-1, -0.5, 20, 1), WOOD)
-	var blade := PackedVector2Array([Vector2(15, -1), Vector2(15, -6), Vector2(20, -8),
-		Vector2(21, 1)])
-	v.draw_colored_polygon(blade, STEEL)
-	v.draw_line(Vector2(20, -8), Vector2(21, 1), Color.WHITE, 1.0)
-	var outline := blade.duplicate()
-	outline.append(blade[0])
+	v.draw_rect(Rect2(-3, -1.5, 26, 3), OUTLINE)
+	v.draw_rect(Rect2(-2, -0.5, 24, 1), WOOD)
+	var head := PackedVector2Array([Vector2(16.5, -3.5), Vector2(20.5, -3.5), Vector2(20.5, 1),
+		Vector2(23.5, 5.5), Vector2(23.5, 8), Vector2(19, 9), Vector2(14.5, 8), Vector2(14.5, 5.5),
+		Vector2(16.5, 1)])
+	v.draw_colored_polygon(head, STEEL_DARK)
+	var cheek := PackedVector2Array([Vector2(17.5, 1), Vector2(19.5, 1), Vector2(22.5, 5.5),
+		Vector2(22.5, 7), Vector2(15.5, 7), Vector2(15.5, 5.5)])
+	v.draw_colored_polygon(cheek, STEEL)
+	v.draw_polyline(PackedVector2Array([Vector2(15, 7.8), Vector2(19, 8.6), Vector2(23, 7.8)]),
+		Color.WHITE, 1.0)
+	var outline := head.duplicate()
+	outline.append(head[0])
 	v.draw_polyline(outline, OUTLINE, 1.0)
+	v.draw_rect(Rect2(17.5, -1, 2, 1), WOOD)
 
 
 ## Along +x from the hand: a small yellow handle with a red stripe and a thin steel shaft.

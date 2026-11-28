@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ToolSwingData" format=3]
+
+[ext_resource type="Script" path="res://characters/kim/tool_swing_data.gd" id="1_swing"]
+
+[resource]
+script = ExtResource("1_swing")
+tool = &"axe"
+hands = PackedVector2Array(7, -28.5, -9.5, -29, 12, -12, 7, -9, 4, -9)
+angles = PackedFloat32Array(-166, -115, -5, -8, -70)

@@ -409,10 +409,10 @@ func test_a_ko_puts_the_burn_out() -> void:
 func test_kim_has_his_own_normals() -> void:
 	var defaults := (load("res://fighter/default_stats.tres") as FighterStats).moveset
 	var moves := _p1.stats.moveset
-	for name in ["jab", "side_tilt", "down_tilt"]:
+	for name in ["jab", "side_tilt", "down_tilt", "forward_air"]:
 		assert_ne(moves.get(name), defaults.get(name), name)
 		assert_true(moves.get(name).ability is ToolSwingData, name)
-	for name in ["up_tilt", "neutral_air", "forward_air", "back_air", "up_air", "down_air"]:
+	for name in ["up_tilt", "neutral_air", "back_air", "up_air", "down_air"]:
 		assert_eq(moves.get(name), defaults.get(name), name)
 	assert_eq([moves.jab.startup, moves.jab.active, moves.jab.recovery], [4, 3, 7])
 	assert_eq([moves.side_tilt.startup, moves.side_tilt.active, moves.side_tilt.recovery], [12, 4, 14])
@@ -438,6 +438,21 @@ func test_axe_is_slow_strong_and_reaches_far() -> void:
 	_steps(3)
 	assert_eq(_p2.percent, 14.0)
 	assert_gt(_p2.velocity.length(), 200.0, "strong")
+
+
+func test_the_axe_chops_in_the_air_too() -> void:
+	var moves := _p1.stats.moveset
+	assert_eq(moves.forward_air.ability.tool, &"axe")
+	assert_eq([moves.forward_air.startup, moves.forward_air.active, moves.forward_air.recovery],
+		[12, 4, 14])
+	# Both in the air side by side (they fall together): side + A is the forward air, the axe.
+	await _place(Vector2(150, 40), Vector2(190, 40), _attack("side"))
+	_steps(2)
+	assert_eq(_p1.move, &"forward_air")
+	_steps(11)
+	assert_eq(_p2.percent, 0.0, "slow: nothing by frame 12")
+	_steps(3)
+	assert_eq(_p2.percent, 14.0)
 
 
 func test_jab_does_not_reach_as_far_as_the_axe() -> void:
@@ -475,6 +490,21 @@ func test_tool_swing_stretches_the_body_drawings_over_the_frames() -> void:
 	assert_eq(swing.drawing("side_tilt", 0), 2, "the strike drawing on the active frames")
 	_steps(12)
 	assert_gte(swing.drawing("side_tilt", 0), 3, "recovering")
+
+
+func test_tools_move_only_with_the_arm() -> void:
+	# The tool sits in the fist of the body's drawing: it never moves while the drawing stays.
+	for a in _p1.abilities:
+		if not a is ToolSwingAbility:
+			continue
+		var move_data: MoveData = _p1.stats.moveset.get(a.slot)
+		var tool := a.data as ToolSwingData
+		assert_eq(tool.hands.size(), 5, a.slot)
+		assert_eq(tool.angles.size(), 5, a.slot)
+		var frames := move_data.startup + move_data.active + move_data.recovery
+		for f in range(2, frames + 1):
+			if a.drawing_at(f) == a.drawing_at(f - 1):
+				assert_eq(a.pose(f), a.pose(f - 1), "%s frame %d" % [a.slot, f])
 
 
 # --- Sounds (docs/specs/characters/kim.md#sounds) ------------------------------------------------
