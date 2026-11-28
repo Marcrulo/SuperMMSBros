@@ -28,7 +28,7 @@ The stances scale and tug with these boxes like any other.
 
 **Neutral special — scissor cut** (`neutral_special.tres`): charged like the default one (hold K up
 to 60 ticks; she holds the scissors out in front, open, while charging), then she snaps them shut:
-3 / 4 / 10 (17) frames, hitbox (26, −16), 24×14, damage 8 + 14 × charge, base 200 + 200 × charge,
+3 / 4 / 10 (17) frames, hitbox (26, −16), 20×12, damage 8 + 14 × charge, base 200 + 200 × charge,
 growth 1.8, angle 38°, FACING. Her charge glow is on the open blades (`charge_glow` (24, −18)).
 
 **Side special — scissor volley** (`side_special.tres`): 10 / 0 / 12 (22) frames; on frame 10 three

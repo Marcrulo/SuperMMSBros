@@ -107,7 +107,7 @@ func test_gitte_has_her_own_specials() -> void:
 	var volley := moves.side_special
 	assert_eq([volley.projectile_count, volley.projectile_spread_deg, volley.damage], [3, 12.0, 4.0])
 	var cut := moves.neutral_special
-	assert_eq([cut.hitbox_center, cut.hitbox_size, cut.charge_frames], [Vector2(26, -16), Vector2(24, 14), 60])
+	assert_eq([cut.hitbox_center, cut.hitbox_size, cut.charge_frames], [Vector2(26, -16), Vector2(20, 12), 60])
 
 
 func test_others_have_no_stance_effects() -> void:
