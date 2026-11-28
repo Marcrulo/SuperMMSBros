@@ -59,4 +59,6 @@ ROSTER = ["slot_01", "slot_02", "slot_03", "slot_04", "slot_05", "slot_06", "slo
 CASPER = ROSTER.index("slot_08")
 CURRICULUM = [
     {"name": "casper", "characters": [CASPER]},
+    # Next (`--phase 1`), once Casper plays well: every character on both sides.
+    {"name": "all", "characters": list(range(len(ROSTER)))},
 ]
