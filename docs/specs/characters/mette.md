@@ -26,7 +26,7 @@ the ground or in the air. She smashes the flask she holds in front of her: hitbo
 
 | Potion | Effect | Hit |
 |---|---|---|
-| 🔴 red | **damage** | 12 %, base 100, growth 0.7, angle 40° |
+| 🔴 red | **damage** | 12 %, base 140, growth 1.0, angle 40° |
 | 🔵 blue | **knockback** | 4 %, base 150, growth 1.8, angle 40° |
 | 🟢 green | **stun** | 4 %, base 30, growth 0, angle 40°, then the victim is stunned (dizzy, as after a shield break) for 60 ticks (`smash_stun`) |
 
