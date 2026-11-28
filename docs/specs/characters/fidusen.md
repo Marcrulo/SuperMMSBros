@@ -15,7 +15,7 @@ He is **not** floatier: gravity, fall speed and jumps are the default's. His own
 
 | Stat | Fidusen | Default | Effect |
 |---|---|---|---|
-| `weight` | 0.75 | 1 | launched ⅓ faster/further (and stunned longer) |
+| `weight` | 0.85 | 1 | launched about a sixth faster/further (and stunned longer) |
 | `run_speed` | 130 | 100 | |
 | `dash_speed` | 220 | 170 | |
 | `sprint_speed` | 195 | 150 | |
@@ -67,7 +67,7 @@ book is out.
 - **Cling** (`pounce_cling`, 24 frames, `cling_frames`): the caught fighter is held (`HELD`, as
   by a grab) where they are; Fidusen hangs on their near side, his feet at (−8 × facing, −10)
   from theirs. Neither can be hit. On cling frame 10 (`strike_frame`) he hits them
-  (`strike_hit`: damage 10, base 150, growth 1.1, angle 40°, launched the way he faces) and kicks
+  (`strike_hit`: damage 11, base 170, growth 1.3, angle 40°, launched the way he faces) and kicks
   off backward at (−110 × facing, −200) px/s, then moves like any airborne move (steering,
   gravity) until the 24 frames are over.
 

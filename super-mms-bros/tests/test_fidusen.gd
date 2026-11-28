@@ -101,7 +101,7 @@ func test_fidusen_has_his_own_specials() -> void:
 			[28, 10, 24, 10])
 	var strike := pounce.strike_hit
 	assert_eq([strike.damage, strike.base_knockback, strike.knockback_growth, strike.angle_deg],
-			[10.0, 150.0, 1.1, 40.0])
+			[11.0, 170.0, 1.3, 40.0])
 	var vine := moves.up_special.ability as VineData
 	assert_eq([vine.length, vine.swing_degrees, vine.swing_frames], [140.0, 60.0, 30])
 	assert_eq([vine.ledge_range, vine.pull_frames], [100.0, 12])
@@ -111,7 +111,7 @@ func test_fidusen_is_light_and_quick() -> void:
 	var stats := _p1.stats
 	var defaults := load("res://fighter/default_stats.tres") as FighterStats
 	assert_ne(stats, defaults, "his own stats")
-	assert_eq(stats.weight, 0.75)
+	assert_eq(stats.weight, 0.85)
 	assert_eq([stats.run_speed, stats.dash_speed, stats.sprint_speed], [130.0, 220.0, 195.0])
 	assert_eq([stats.ground_accel, stats.air_speed, stats.air_accel], [1800.0, 120.0, 600.0])
 	assert_eq([stats.gravity, stats.max_fall_speed, stats.jump_velocity],
@@ -124,7 +124,7 @@ func test_fidusen_flies_further_from_the_same_hit() -> void:
 	var jab := _p2.stats.moveset.jab
 	_p1.take_hit(jab, 1, 230.0)
 	_p2.take_hit(jab, 1, 290.0)
-	assert_almost_eq(_p1.velocity.length(), _p2.velocity.length() / 0.75, 0.01)
+	assert_almost_eq(_p1.velocity.length(), _p2.velocity.length() / 0.85, 0.01)
 
 
 func test_floor_below_with_platforms() -> void:
@@ -344,7 +344,7 @@ func test_pounce_latches_on_and_strikes() -> void:
 			"hanging on their near side")
 	_steps(1)
 	assert_eq(_p2.state, Fighter.State.HITSTUN)
-	assert_eq(_p2.percent, 10.0)
+	assert_eq(_p2.percent, 11.0)
 	assert_gt(_p2.velocity.x, 0.0, "launched the way he faces")
 	assert_lt(_p1.velocity.x, 0.0, "kicks off backward")
 	assert_lt(_p1.velocity.y, 0.0)
@@ -364,7 +364,7 @@ func test_pounce_grabs_through_a_shield() -> void:
 		_match.step()
 		caught = caught or _p1.move == &"pounce_cling"
 	assert_true(caught)
-	assert_eq(_p2.percent, 10.0)
+	assert_eq(_p2.percent, 11.0)
 
 
 ## Started high in the air with no one ahead: the leap ends in the air (no landing within
