@@ -500,7 +500,7 @@ func knockback_side(data: MoveData, victim_center: Vector2) -> int:
 ## attacker stood when the hit was collected; the victim turns to face it.
 func take_hit(data: MoveData, side: int, attacker_x: float) -> void:
 	percent = minf(percent + data.damage, MAX_PERCENT)
-	var speed := data.base_knockback + data.knockback_growth * percent
+	var speed := (data.base_knockback + data.knockback_growth * percent) / stats.weight
 	var angle := deg_to_rad(data.angle_deg)
 	velocity = Vector2(cos(angle) * speed * side, -sin(angle) * speed)
 	if velocity.y > 0.0 and is_on_floor():

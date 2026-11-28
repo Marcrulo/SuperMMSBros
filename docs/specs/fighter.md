@@ -42,6 +42,7 @@ in px/s², durations in ticks (60 per second).
 | `max_air_jumps` | 1 | |
 | `drop_through_frames` | 10 | How long pass-through platforms are ignored after dropping |
 | `drop_double_tap_frames` | 12 | Max ticks between the two down presses of a drop-through |
+| `weight` | 1 | Launch speed is divided by it (below 1 = lighter, flies further) |
 | `hitstun_per_knockback` | 0.06 | Hitstun ticks per px/s of launch speed |
 | `min_hitstun` | 6 | |
 | `hitstun_friction` | 300 | Horizontal slowdown in the air during hitstun |

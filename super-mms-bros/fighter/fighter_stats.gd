@@ -50,6 +50,8 @@ extends Resource
 @export var drop_double_tap_frames: int
 
 @export_group("Getting hit")
+## Launch speed is divided by this: below 1 flies further (lighter), above 1 less far.
+@export var weight: float = 1.0
 ## Hitstun ticks per px/s of launch speed.
 @export var hitstun_per_knockback: float
 @export var min_hitstun: int

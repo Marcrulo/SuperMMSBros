@@ -159,7 +159,8 @@ stay above his feet.
 When a hit lands on a fighter that isn't shielding:
 
 1. `percent += damage` (capped at 999).
-2. `speed = base_knockback + knockback_growth × percent`.
+2. `speed = (base_knockback + knockback_growth × percent) / weight` (the victim's `weight`
+   stat, 1 by default: a lighter fighter flies further and is stunned longer).
 3. Velocity = `(cos(angle) × speed × side, −sin(angle) × speed)`, where `side` is the attacker's
    facing (`FACING`), the side of the victim relative to the attacker's center (`AWAY`; the
    attacker's facing if they're level), or the projectile's direction.

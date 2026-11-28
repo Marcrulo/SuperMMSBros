@@ -235,6 +235,21 @@ func test_knockback_grows_with_percent() -> void:
 	assert_lt(_fighter.velocity.x, 0.0, "launched to the left")
 
 
+func test_default_weight_is_one() -> void:
+	assert_eq(_stats.weight, 1.0)
+
+
+func test_lighter_fighter_is_launched_faster_and_longer() -> void:
+	var light := _stats.duplicate() as FighterStats
+	light.weight = 0.8
+	_fighter.stats = light
+	await _start_at(MIDDLE)
+	_fighter.percent = 100.0
+	_fighter.take_hit(_moves.side_tilt, -1, MIDDLE.x + 10.0)
+	var speed := (180.0 + 1.6 * 109.0) / 0.8
+	assert_almost_eq(_fighter.velocity.length(), speed, 0.01, "launch speed / weight")
+
+
 func test_percent_caps_at_999() -> void:
 	await _start_at(MIDDLE)
 	_fighter.percent = 998.0
