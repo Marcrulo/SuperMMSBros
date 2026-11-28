@@ -199,7 +199,10 @@ gitignored. `uv run export.py --run <name>` rates the pool (Elo), picks the five
 writes the model JSON files into the game.
 
 Progress is printed and logged to `training/runs/<name>/log.csv`: updates, steps, mean episode
-length, win rate against the pool, KOs and self-destructs per match, Elo.
+length, win rate against the pool and in self-play, KOs and stocks lost per match, timeouts.
+Every pool snapshot also adds rows to `characters.csv`: per character, the learner's recent
+games, win and loss rate and match length — the place to see which characters it plays badly
+(e.g. after a character changed).
 
 ## Testing
 

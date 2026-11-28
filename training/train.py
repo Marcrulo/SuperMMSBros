@@ -48,6 +48,10 @@ class Trainer:
         self.opponent: list[int | None] = [None] * self.n_matches
         self.stop = False
         self.recent = deque(maxlen=400)  # finished-episode stats
+        # Per match: the roster indices of P1's and P2's characters this episode.
+        self.playing = [(config.CASPER, config.CASPER)] * self.n_matches
+        # Per character: recent results of the learner playing it (P1 and self-play P2).
+        self.by_character: dict[int, deque] = {}
 
     # ---- saving -------------------------------------------------------------------------------
     def _load(self) -> None:
@@ -147,7 +151,8 @@ class Trainer:
                     obs_t = torch.as_tensor(obs, device=DEVICE)
                     mask = self._learner_mask()
                     actions, logp, values = self._act(obs_t, mask)
-                    obs, info = self.env.step(actions.cpu().numpy(), self._characters())
+                    chars = self._characters()
+                    obs, info = self.env.step(actions.cpu().numpy(), chars)
                     reward, stats = rewards.compute(prev, info)
                     prev = rewards.next_prev(info)
                     buf_obs[t] = obs_t
@@ -167,6 +172,12 @@ class Trainer:
                             "pool": self.opponent[m], "timeout": bool(stats["timeout"][2 * m]),
                             "kos": ep_kos[2 * m], "lost": ep_lost[2 * m],
                         })
+                        sides = [0] if self.opponent[m] is not None else [0, 1]
+                        for p in sides:
+                            c = self.playing[m][p]
+                            self.by_character.setdefault(c, deque(maxlen=200)).append(
+                                (stats["result"][2 * m + p], info[2 * m + p, 7]))
+                        self.playing[m] = (int(chars[2 * m]), int(chars[2 * m + 1]))
                         if self.opponent[m] is not None and self.opponent[m] != DUMMY:
                             self.pool.record(self.opponent[m], stats["result"][2 * m])
                         ep_kos[2 * m:2 * m + 2] = 0
@@ -192,6 +203,7 @@ class Trainer:
                           row[9], row[10]), flush=True)
                 if self.update % config.POOL_EVERY == 0:
                     self.pool.add(self.model, self.update)
+                    self._log_characters()
                 if self.update % config.SAVE_EVERY == 0:
                     self.save()
         finally:
@@ -242,6 +254,21 @@ class Trainer:
                 vl_sum += v_loss.item()
                 count += 1
         return {"entropy": ent_sum / count, "value_loss": vl_sum / count}
+
+    def _log_characters(self) -> None:
+        """characters.csv: per character, the learner's recent win rate and match length."""
+        path = self.run_dir / "characters.csv"
+        new = not path.exists()
+        with open(path, "a", newline="") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(["update", "character", "games", "win_rate", "loss_rate", "ep_ticks"])
+            for c in sorted(self.by_character):
+                games = list(self.by_character[c])
+                w.writerow([self.update, config.ROSTER[c], len(games),
+                            round(float(np.mean([r > 0.5 for r, _ in games])), 3),
+                            round(float(np.mean([r < -0.5 for r, _ in games])), 3),
+                            round(float(np.mean([t for _, t in games])), 1)])
 
     def _log_row(self, sps: float, losses: dict) -> list:
         eps = list(self.recent)
