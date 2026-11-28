@@ -104,7 +104,7 @@ func test_kim_has_his_own_specials() -> void:
 	assert_eq([hammer.startup, hammer.active, hammer.recovery], [10, 0, 12])
 	assert_eq([hammer.projectile_speed, hammer.projectile_angle_deg, hammer.projectile_gravity],
 		[260.0, 20.0, 600.0])
-	assert_eq([hammer.damage, hammer.base_knockback, hammer.knockback_growth], [8.0, 130.0, 0.8])
+	assert_eq([hammer.damage, hammer.base_knockback, hammer.knockback_growth], [8.0, 150.0, 1.0])
 	var ladder := moves.up_special.ability as LadderData
 	assert_eq([moves.up_special.startup, ladder.climb_frames, ladder.climb_speed], [6, 16, 300.0])
 	assert_eq([ladder.jump_speed, ladder.jump_drift, ladder.lifetime], [280.0, 90.0, 60])
