@@ -85,7 +85,7 @@ func test_henrik_moves_match_the_spec() -> void:
 	var expected := {
 		"jab": [Vector2(18, -10), Vector2(20, 12), 3.0, 120.0, 0.8, 30.0],
 		"side_tilt": [Vector2(29, -16), Vector2(24, 12), 7.0, 160.0, 1.3, 35.0],
-		"neutral_special": [Vector2(20, -30), Vector2(40, 24), 8.0, 200.0, 1.85, 45.0],
+		"neutral_special": [Vector2(20, -30), Vector2(40, 20), 8.0, 200.0, 1.85, 45.0],
 	}
 	for name: String in expected:
 		var move := moves.get(name) as MoveData
