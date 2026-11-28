@@ -8,4 +8,4 @@ script = ExtResource("1_flop")
 dive_hit = ExtResource("2_dive")
 hop_speed = 208.0
 dive_ticks_per_damage = 5
-max_dive_damage = 7.0
+max_dive_damage = 5.0

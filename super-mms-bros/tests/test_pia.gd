@@ -94,7 +94,7 @@ func test_the_flop_matches_the_spec() -> void:
 	assert_eq(flop.direction, MoveData.Direction.AWAY)
 	assert_eq([(flop.ability as FlopData).hop_speed, flop.dive_speed], [208.0, 400.0])
 	assert_eq([(flop.ability as FlopData).dive_ticks_per_damage, (flop.ability as FlopData).max_dive_damage],
-		[5, 7.0])
+		[5, 5.0])
 
 
 func test_the_belly_dive_matches_the_spec() -> void:
@@ -246,7 +246,7 @@ func test_a_longer_dive_hits_harder() -> void:
 
 func test_a_drop_from_the_top_reaches_the_cap() -> void:
 	# 340 px: just under the blast zone's top (y −160), about 51 ticks of diving.
-	assert_eq(await _flop_from(340.0), 18.0, "11 + at most 7")
+	assert_eq(await _flop_from(340.0), 16.0, "11 + at most 5")
 
 
 func test_the_dive_bonus_is_capped() -> void:

@@ -74,7 +74,7 @@ and comes down on it, and the impact hits everyone near her on both sides.
   her. It can hit someone the belly already hit. A shield blocks both.
 - **The longer the dive, the harder the flop:** the flop's damage goes up by 1 for every 5 ticks
   she spent diving, the landing tick included (`dive_ticks_per_damage`; 5 ticks ≈ 33 px at the
-  dive speed), up to +7 (`max_dive_damage`, reached after 35 ticks ≈ 233 px, about a drop from
+  dive speed), up to +5 (`max_dive_damage`, reached after 25 ticks ≈ 167 px, about a drop from
   the top of the screen). After the ground hop the dive lasts about 7 ticks, so a flop from the
   ground does 12; one from the top does 21. Only the flop
   grows, not the belly's hit; the knockback grows with it through the victim's new damage %.
