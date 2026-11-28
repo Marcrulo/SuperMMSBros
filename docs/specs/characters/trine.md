@@ -21,7 +21,7 @@ faster and harder it flies.
   the bun leaves her hand at (14, −16) (`hitbox_center`), flying straight toward her facing side
   (no gravity) at 200 + 320 × charge px/s (`BunData.speed_min` 200, `speed_max` 520).
 - **The bun:** 8×8 (`hitbox_size`), damage 4 + 12 × charge (`damage`, `charge_damage`), base
-  knockback 90 + 170 × charge (an uncharged bun pushes a little; a full one is unchanged) (`base_knockback`, `charge_knockback`), growth 1.4, angle 35°,
+  knockback 110 + 150 × charge (an uncharged bun pushes a little; a full one is unchanged) (`base_knockback`, `charge_knockback`), growth 1.4, angle 35°,
   launched in its flying direction. It hits once and is gone on a hit, a shield, the blast zone
   or after 120 ticks (`projectile_lifetime`). It flies through the stage and platforms. A KO of
   Trine removes it.
