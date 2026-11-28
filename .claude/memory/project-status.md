@@ -1,12 +1,25 @@
 ---
 name: project-status
-description: "Where Super MMS Bros stands: 2026-11-28 Kim tool swings (arm swings, tools in his fist, real axe head, axe as forward air) merged to main (1174 tests), awaiting playtest; 2026-11-28 gamepad layout (PS4: Cross jump, Square attack, Triangle special, Circle shield) merged to main (1172 tests), awaiting playtest; 2026-11-28 Fidusen faster/lighter + B=book, Side+B=pounce merged to main (1187 tests), awaiting playtest; 2026-11-27 Henrik Side+B Susanne (point + secretary uppercut, menace effect) merged to main (1171 tests), awaiting playtest; 2026-11-27 Random card on the character select (? bounces then locks in) merged to main (1155 tests), awaiting playtest; 2026-11-27 character select info plate (difficulty stars, mobility/power pips) merged to main (1146 tests), awaiting playtest; 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
+description: "Where Super MMS Bros stands: 2026-11-28 M8 trained CPU (PPO self-play, Casper first) in progress on feat/trained-cpu worktree, training run casper1; 2026-11-28 Kim tool swings (arm swings, tools in his fist, real axe head, axe as forward air) merged to main (1174 tests), awaiting playtest; 2026-11-28 gamepad layout (PS4: Cross jump, Square attack, Triangle special, Circle shield) merged to main (1172 tests), awaiting playtest; 2026-11-28 Fidusen faster/lighter + B=book, Side+B=pounce merged to main (1187 tests), awaiting playtest; 2026-11-27 Henrik Side+B Susanne (point + secretary uppercut, menace effect) merged to main (1171 tests), awaiting playtest; 2026-11-27 Random card on the character select (? bounces then locks in) merged to main (1155 tests), awaiting playtest; 2026-11-27 character select info plate (difficulty stars, mobility/power pips) merged to main (1146 tests), awaiting playtest; 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
 metadata:
   node_type: memory
   type: project
   originSessionId: aaefc143-0836-4f60-bdc0-9522361f8fdc
   modified: 2026-11-15T07:30:37.461Z
 ---
+
+## 2026-11-28 — M8 trained CPU (in progress, branch feat/trained-cpu, worktree ../SuperMMSBros-trained-cpu)
+- User asked for an ML CPU: headless self-play RL, punish stalling, 5-min cap, all characters later (Casper first),
+  5 difficulty levels saved, no difficulty menu yet. User chose: custom trainer (no Godot RL Agents plugin),
+  uv env, best model replaces the dummy as P2, use the whole PC, 5 levels.
+- Spec docs/specs/trained-cpu.md, plan docs/plans/M8-trained-cpu.md. Hand-written CPU (cpu.md) superseded.
+- Training: `cd training && uv run train.py --run casper1` (resumes; Ctrl+C saves). Export levels:
+  `uv run export.py --run casper1`. Runs in training/runs/ (gitignored). Model JSONs in super-mms-bros/ai/models/.
+- First run stalled (56% timeouts) → rewards changed at update 175 (dealt 0.02, alive −0.003, timeout −3).
+- Shared-file changes (match.gd snapshot/options/max_ticks, game.gd options_match + --p2char, stage.gd tops,
+  fighter.gd hitstun getter) — list them before merging to main.
+- Harness quirk: `uv run` prints nothing in Claude's shell unless piped; Claude uses training/.venv/bin/python.
+
 
 **2026-11-28 (Kim tool swings, merged to main + pushed, 1174 tests; kim worktree removed; the user said "feature done"):** own attack drawings in tools/sprites/characters/kim.py (look flag tool_swings) for jab, side_tilt, forward_air: raise, cock behind head, swing down. ToolSwingData = per-drawing `hands` + `angles` (tool drawn behind body while fist.x < 0). New axe head (poll + flared blade, bright curved edge on +y = chopping side). forward_air.tres = axe (12/4/14, 14 %), data axe_air_swing.tres (fist 1.5 px higher in the air). Back air stays default. Previews: tools/sprite_viewer/kim_tools_capture.gd + kim_tools_strip.py. First playtest showed tools floating — stale import, see [[import-after-sprites]].
 
