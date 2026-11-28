@@ -26,6 +26,23 @@ MOVE_ORDER = ["jab", "side_tilt", "up_tilt", "down_tilt", "neutral_air", "forwar
               "up_air", "down_air", "neutral_special", "side_special", "up_special", "down_special"]
 MIN_GAMES = 30
 MIN_USES = 50
+# A move is flagged when its KO count would happen with less than this chance at the typical rate.
+P_FLAG = 0.01
+
+
+def poisson_cdf(k: int, lam: float) -> float:
+    """P(X <= k) for X ~ Poisson(lam)."""
+    term = math.exp(-lam)
+    total = term
+    for i in range(1, k + 1):
+        term *= lam / i
+        total += term
+    return min(total, 1.0)
+
+
+def poisson_sf(k: int, lam: float) -> float:
+    """P(X >= k)."""
+    return 1.0 - poisson_cdf(k - 1, lam) if k > 0 else 1.0
 
 
 def wilson(wins: float, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -106,9 +123,11 @@ def report(rows: list[dict]) -> str:
 
     # Moves: compare each move with the same slot across characters (ability phases by themselves).
     out.append("\n## Moves\n\nPer move: uses per game, hit rate (hits / uses), damage per hit, KOs per 100 "
-               "uses, and its share of the character's KOs. **high**/**low**: KOs per 100 uses at least "
-               "3× / at most ⅓ of the median for that move across characters (moves with at least "
-               f"{MIN_USES} uses).\n")
+               "uses, and its share of the character's KOs. **high**/**low**: it gets clearly more / fewer "
+               "KOs than the typical (median) character's same move would in as many uses "
+               f"(at least 2× / at most ½, and a Poisson test p < {P_FLAG}; at least {MIN_USES} uses). The "
+               "specials are different moves per character, so for them this compares very "
+               "different things: read it as 'this special KOs a lot / never KOs'.\n")
     per_slot = defaultdict(list)
     for (c, m), v in moves.items():
         if v[0] >= MIN_USES:
@@ -127,13 +146,15 @@ def report(rows: list[dict]) -> str:
                 continue
             ko_rate = kos / uses * 100 if uses else float("nan")
             note = ""
-            if uses >= MIN_USES and m in median and median[m] > 0:
-                if ko_rate >= 3 * median[m]:
+            if uses >= MIN_USES and m in median:
+                expected = median[m] / 100 * uses
+                if kos >= 5 and kos >= 2 * expected and poisson_sf(int(kos), expected) < P_FLAG:
                     note = "**high**"
-                elif ko_rate <= median[m] / 3:
+                elif expected >= 5 and kos <= expected / 2 and poisson_cdf(int(kos), expected) < P_FLAG:
                     note = "**low**"
             if note:
-                flagged.append(f"{c} {m}: {ko_rate:.1f} KOs / 100 uses (median {median[m]:.1f}) — {note}")
+                flagged.append(f"{c} {m}: {int(kos)} KOs in {int(uses)} uses = {ko_rate:.1f} / 100 "
+                               f"(typical {median[m]:.1f}) — {note}")
             hit_rate = f"{hits / uses:.0%}" if uses else "—"
             per_hit = f"{dmg / hits:.1f} %" if hits else "—"
             share = f"{kos / kos_by_char[c]:.0%}" if kos_by_char[c] else "—"
