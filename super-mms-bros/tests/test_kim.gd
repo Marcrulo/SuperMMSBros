@@ -104,7 +104,7 @@ func test_kim_has_his_own_specials() -> void:
 	assert_eq([hammer.startup, hammer.active, hammer.recovery], [10, 0, 12])
 	assert_eq([hammer.projectile_speed, hammer.projectile_angle_deg, hammer.projectile_gravity],
 		[260.0, 20.0, 600.0])
-	assert_eq([hammer.damage, hammer.base_knockback, hammer.knockback_growth], [8.0, 150.0, 1.0])
+	assert_eq([hammer.damage, hammer.base_knockback, hammer.knockback_growth], [10.0, 150.0, 1.0])
 	var ladder := moves.up_special.ability as LadderData
 	assert_eq([moves.up_special.startup, ladder.climb_frames, ladder.climb_speed], [6, 16, 300.0])
 	assert_eq([ladder.jump_speed, ladder.jump_drift, ladder.lifetime], [280.0, 90.0, 60])
@@ -115,7 +115,7 @@ func test_kim_has_his_own_specials() -> void:
 	var torch := moves.side_special
 	assert_true(torch.ability is TorchData)
 	assert_eq([torch.startup, torch.active, torch.recovery], [8, 40, 10])
-	assert_eq([torch.damage, (torch.ability as TorchData).hit_interval], [2.0, 8])
+	assert_eq([torch.damage, (torch.ability as TorchData).hit_interval], [3.0, 8])
 
 
 # --- Hammer ---------------------------------------------------------------------------------------
@@ -160,7 +160,7 @@ func test_hammer_lands_and_is_gone() -> void:
 func test_hammer_hits_and_is_gone() -> void:
 	await _place(Vector2(150, 192), Vector2(215, 192), _special("none"))
 	_steps(60)
-	assert_eq(_p2.percent, 8.0)
+	assert_eq(_p2.percent, 10.0)
 	assert_eq(_hammers().size(), 0)
 
 
@@ -281,10 +281,10 @@ func test_torch_hits_again_and_again() -> void:
 	_steps(9)
 	assert_eq(_p2.percent, 0.0, "not before frame 9")
 	_steps(2)
-	assert_eq(_p2.percent, 2.0, "the first hit")
+	assert_eq(_p2.percent, 3.0, "the first hit")
 	_steps(40)
 	assert_gte(_p2.percent, 6.0, "keeps hitting while the flame is out")
-	assert_eq(fmod(_p2.percent, 2.0), 0.0)
+	assert_eq(fmod(_p2.percent, 3.0), 0.0)
 
 
 func test_torch_makes_no_projectile() -> void:
@@ -324,7 +324,7 @@ func test_burn_numbers() -> void:
 	var torch := _torch_data()
 	assert_eq(torch.burn_ticks, 180, "3 seconds")
 	assert_eq(torch.burn_interval, 30)
-	assert_eq(torch.burn_damage, 1.0)
+	assert_eq(torch.burn_damage, 1.5)
 
 
 func test_no_burn_while_the_flame_keeps_hitting() -> void:
@@ -351,12 +351,12 @@ func test_burn_deals_damage_over_three_seconds_then_goes_out() -> void:
 	_steps(29)
 	assert_eq(_p2.percent, before, "nothing before the first 30 ticks")
 	_steps(1)
-	assert_eq(_p2.percent, before + 1.0)
+	assert_eq(_p2.percent, before + 1.5)
 	_steps(150)
-	assert_eq(_p2.percent, before + 6.0, "1 % every 30 ticks for 180 ticks")
+	assert_eq(_p2.percent, before + 9.0, "1.5 % every 30 ticks for 180 ticks")
 	assert_eq(_burns().size(), 0, "out after 3 s")
 	_steps(60)
-	assert_eq(_p2.percent, before + 6.0)
+	assert_eq(_p2.percent, before + 9.0)
 
 
 func test_burn_has_no_knockback() -> void:
@@ -375,10 +375,10 @@ func test_burn_does_not_stack() -> void:
 	assert_eq(_burns().size(), 1, "one burn per fighter")
 	_steps(179)
 	assert_eq(_burns().size(), 1, "catching fire again restarted the 3 s")
-	assert_eq(_p2.percent, 3.0 + 5.0, "3 % from the first, then the restarted burn's own")
+	assert_eq(_p2.percent, 4.5 + 7.5, "4.5 % from the first, then the restarted burn's own")
 	_steps(1)
 	assert_eq(_burns().size(), 0)
-	assert_eq(_p2.percent, 9.0)
+	assert_eq(_p2.percent, 13.5)
 
 
 func test_a_shield_keeps_the_flame_from_burning() -> void:
@@ -417,7 +417,7 @@ func test_kim_has_his_own_normals() -> void:
 	assert_eq([moves.jab.startup, moves.jab.active, moves.jab.recovery], [4, 3, 7])
 	assert_eq([moves.side_tilt.startup, moves.side_tilt.active, moves.side_tilt.recovery], [12, 4, 14])
 	assert_eq([moves.down_tilt.startup, moves.down_tilt.active, moves.down_tilt.recovery], [5, 4, 8])
-	assert_eq([moves.jab.damage, moves.side_tilt.damage, moves.down_tilt.damage], [4.0, 12.0, 5.0])
+	assert_eq([moves.jab.damage, moves.side_tilt.damage, moves.down_tilt.damage], [5.0, 15.0, 7.0])
 	assert_eq([moves.jab.ability.tool, moves.side_tilt.ability.tool, moves.down_tilt.ability.tool],
 		[&"hammer", &"axe", &"screwdriver"])
 
@@ -427,7 +427,7 @@ func test_hammer_jab_hits_on_frame_5() -> void:
 	_steps(5)
 	assert_eq(_p2.percent, 0.0, "not before frame 4 ends")
 	_steps(2)
-	assert_eq(_p2.percent, 4.0)
+	assert_eq(_p2.percent, 5.0)
 	assert_gt(_p2.velocity.x, 0.0)
 
 
@@ -436,7 +436,7 @@ func test_axe_is_slow_strong_and_reaches_far() -> void:
 	_steps(13)
 	assert_eq(_p2.percent, 0.0, "slow: nothing by frame 12")
 	_steps(3)
-	assert_eq(_p2.percent, 12.0)
+	assert_eq(_p2.percent, 15.0)
 	assert_gt(_p2.velocity.length(), 180.0, "strong")
 
 
@@ -452,7 +452,7 @@ func test_the_axe_chops_in_the_air_too() -> void:
 	_steps(11)
 	assert_eq(_p2.percent, 0.0, "slow: nothing by frame 12")
 	_steps(3)
-	assert_eq(_p2.percent, 12.0)
+	assert_eq(_p2.percent, 15.0)
 
 
 func test_jab_does_not_reach_as_far_as_the_axe() -> void:
@@ -466,7 +466,7 @@ func test_screwdriver_stabs_low_and_pops_up() -> void:
 	_steps(5)
 	assert_eq(_p2.percent, 0.0)
 	_steps(3)
-	assert_eq(_p2.percent, 5.0)
+	assert_eq(_p2.percent, 7.0)
 	assert_lt(_p2.velocity.y, 0.0, "popped up")
 
 

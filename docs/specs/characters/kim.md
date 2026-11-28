@@ -12,10 +12,10 @@ below is a starting value, tuned in playtesting.
 
 | Move | Frames | Hitbox center, size | Damage | Base, growth | Angle | Direction | Idea |
 |---|---|---|---|---|---|---|---|
-| A — hammer | 4 / 3 / 7 (14) | (17, −14), 18×12 | 4 | 110, 0.8 | 35° | FACING | Quick hammer blow, a little more reach and bite than a punch |
-| Side+A — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 12 | 205, 1.6 | 38° | FACING | Slow, big overhead chop: a strong tilt (not smash-strong), and reaches 43 px, further than any other normal |
-| Side+A in the air (forward air) — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 12 | 205, 1.6 | 38° | FACING | The same chop in the air; like any aerial it ends on landing. Back + A in the air stays the default back air |
-| Down+A — screwdriver | 5 / 4 / 8 (17) | (22, −4), 30×6 | 5 | 90, 0.5 | 70° | FACING | A low stab that sweeps along the floor, 37 px of reach, pops them up a little for combos |
+| A — hammer | 4 / 3 / 7 (14) | (17, −14), 18×12 | 5 | 110, 0.8 | 35° | FACING | Quick hammer blow, a little more reach and bite than a punch |
+| Side+A — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 15 | 240, 2.1 | 38° | FACING | Slow, big overhead chop: his strongest hit, a real KO move, and reaches 43 px, further than any other normal |
+| Side+A in the air (forward air) — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 15 | 240, 2.1 | 38° | FACING | The same chop in the air; like any aerial it ends on landing. Back + A in the air stays the default back air |
+| Down+A — screwdriver | 5 / 4 / 8 (17) | (22, −4), 30×6 | 7 | 90, 0.5 | 70° | FACING | A low stab that sweeps along the floor, 37 px of reach, pops them up a little for combos |
 
 His own attack drawings (`tools/sprites/characters/kim.py`) give the hammer and the axe a real
 arm swing: the arm is raised in front, cocked behind his head, swung down in front for the
@@ -32,7 +32,7 @@ the drawing changes.
 charge. 10 / 0 / 12 (22) frames, on the ground or in the air. On frame 10 a hammer appears at
 (14, −16) from his feet, thrown toward his facing side at 20° upward (`projectile_angle_deg`) at
 260 px/s, and falls with gravity 600 px/s² (`projectile_gravity`), spinning. Hitbox 10×10;
-damage 8, base 150, growth 1.0, angle 40°, launched toward its flight side. **One hammer at a
+damage 10, base 150, growth 1.0, angle 40°, launched toward its flight side. **One hammer at a
 time** (K does nothing while his hammer is out). It's gone on a hit or a shield, when it lands on
 the main platform (it passes through the pass-through platforms), out of the blast zone, or after
 120 ticks. It can't hit its owner.
@@ -59,7 +59,7 @@ damage). Anyone it hits is hit once per use.
 **Side special — torch** (`side_special.tres` with `ability` → `TorchData`): a small flamethrower.
 8 / 40 / 10 (58) frames, on the ground or in the air (turning toward the held direction first,
 like the side special does). For the 40 active frames a hitbox (24, −13), 34×14 is out, and it
-hits the same fighter again every 8 ticks (`hit_interval`): damage 2, base 45, growth 0.15,
+hits the same fighter again every 8 ticks (`hit_interval`): damage 3, base 45, growth 0.15,
 angle 25°, FACING — a small hit that keeps them in the flames and walks them forward. It doesn't
 make a projectile.
 
@@ -67,7 +67,7 @@ make a projectile.
 stopped hitting them: when the torch's active frames end (or the move is cut short), or when the
 flame missed its next hit on them (no hit for more than `hit_interval` ticks, so they got out of
 it). A shield blocks the flame and doesn't burn. Burning lasts 180 ticks (3 s, `burn_ticks`): every
-30 ticks (`burn_interval`) they take 1 % (`burn_damage`), so 6 % in all, with no knockback or
+30 ticks (`burn_interval`) they take 1.5 % (`burn_damage`), so 9 % in all, with no knockback or
 hitstun (skipped while they can't be hit). It **doesn't stack**: a fighter burns only once at a
 time, and catching fire again while burning restarts the 3 s. A KO puts it out. The burn is a
 `Burn` entity (`burn.gd`); the numbers are on `TorchData`.
