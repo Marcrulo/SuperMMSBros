@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PounceData" format=3]
+
+[ext_resource type="Script" path="res://characters/fidusen/pounce_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://characters/fidusen/moves/pounce_strike.tres" id="2_strike"]
+
+[resource]
+script = ExtResource("1_data")
+leap_up = 185.0
+leap_gravity = 900.0
+leap_speed = 210.0
+min_speed = 100.0
+max_speed = 240.0
+aim_range = 110.0
+aim_height = 80.0
+leap_frames = 28
+landing_frames = 10
+cling_frames = 24
+strike_frame = 10
+cling_offset = Vector2(-8, -10)
+kick_off = Vector2(-110, -200)
+strike_hit = ExtResource("2_strike")

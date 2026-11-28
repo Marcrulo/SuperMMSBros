@@ -82,18 +82,49 @@ func _walk(ticks: int, x: float, idle_first := 0) -> Array[FighterInput]:
 func test_fidusen_has_his_own_specials() -> void:
 	var defaults := (load("res://fighter/default_stats.tres") as FighterStats).moveset
 	var moves := _p1.stats.moveset
-	for name in ["down_special", "side_special", "up_special"]:
+	for name in ["neutral_special", "down_special", "side_special", "up_special"]:
 		assert_ne(moves.get(name), defaults.get(name), name)
-	for name in ["jab", "side_tilt", "neutral_air", "neutral_special"]:
+	for name in ["jab", "side_tilt", "neutral_air"]:
 		assert_eq(moves.get(name), defaults.get(name), name)
 	var peel := moves.down_special.ability as PeelData
 	assert_eq([peel.max_out, peel.lifetime, peel.trip_frames], [3, 600, 45])
 	assert_eq([peel.damage, peel.fall_speed, peel.size], [3.0, 300.0, Vector2(12, 4)])
-	var book := moves.side_special
-	assert_eq([book.projectile_angle_deg, book.projectile_gravity, book.damage], [25.0, 700.0, 7.0])
+	var book := moves.neutral_special
+	var book_data := book.ability as BookData
+	assert_eq([book_data.angle_deg, book_data.gravity, book.damage], [25.0, 700.0, 7.0])
+	assert_eq([book.startup, book.recovery, book.projectile_speed], [10, 12, 240.0])
+	var pounce := moves.side_special.ability as PounceData
+	assert_eq([moves.side_special.startup, pounce.leap_up, pounce.leap_gravity], [8, 185.0, 900.0])
+	assert_eq([pounce.leap_speed, pounce.min_speed, pounce.max_speed, pounce.aim_range],
+			[210.0, 100.0, 240.0, 110.0])
+	assert_eq([pounce.leap_frames, pounce.landing_frames, pounce.cling_frames, pounce.strike_frame],
+			[28, 10, 24, 10])
+	var strike := pounce.strike_hit
+	assert_eq([strike.damage, strike.base_knockback, strike.knockback_growth, strike.angle_deg],
+			[10.0, 150.0, 1.1, 40.0])
 	var vine := moves.up_special.ability as VineData
 	assert_eq([vine.length, vine.swing_degrees, vine.swing_frames], [140.0, 60.0, 30])
 	assert_eq([vine.ledge_range, vine.pull_frames], [100.0, 12])
+
+
+func test_fidusen_is_light_and_quick() -> void:
+	var stats := _p1.stats
+	var defaults := load("res://fighter/default_stats.tres") as FighterStats
+	assert_ne(stats, defaults, "his own stats")
+	assert_eq(stats.weight, 0.75)
+	assert_eq([stats.run_speed, stats.dash_speed, stats.sprint_speed], [130.0, 220.0, 195.0])
+	assert_eq([stats.ground_accel, stats.air_speed, stats.air_accel], [1800.0, 120.0, 600.0])
+	assert_eq([stats.gravity, stats.max_fall_speed, stats.jump_velocity],
+			[defaults.gravity, defaults.max_fall_speed, defaults.jump_velocity], "no floatier")
+	assert_eq(_p2.stats.weight, 1.0, "the opponent keeps the default weight")
+
+
+func test_fidusen_flies_further_from_the_same_hit() -> void:
+	await _place(Vector2(240, 192), Vector2(300, 192), [])
+	var jab := _p2.stats.moveset.jab
+	_p1.take_hit(jab, 1, 230.0)
+	_p2.take_hit(jab, 1, 290.0)
+	assert_almost_eq(_p1.velocity.length(), _p2.velocity.length() / 0.75, 0.01)
 
 
 func test_floor_below_with_platforms() -> void:
@@ -194,14 +225,14 @@ func test_a_tripped_fighter_can_be_hit() -> void:
 	assert_eq(_p2.state, Fighter.State.HITSTUN)
 
 
-# --- Book -----------------------------------------------------------------------------------------
+# --- Book (neutral special) ---------------------------------------------------------------------
 
 
 func test_book_arcs_and_lands() -> void:
-	await _place(Vector2(150, 192), Vector2(380, 192), _special("side"))
+	await _place(Vector2(150, 192), Vector2(380, 192), _special("neutral"))
 	_steps(11)
-	assert_eq(_match.get_projectiles().size(), 1)
-	var book := _match.get_projectiles()[0]
+	assert_eq(_books().size(), 1)
+	var book := _books()[0]
 	assert_almost_eq(book.global_position, Vector2(164, 176), Vector2(4.1, 0.01))
 	var start_y := book.global_position.y
 	_steps(3)
@@ -209,29 +240,145 @@ func test_book_arcs_and_lands() -> void:
 	_steps(15)
 	assert_gt(book.global_position.y, start_y, "then falling")
 	_steps(9)
-	assert_eq(_match.get_projectiles().size(), 0, "landed on the floor")
+	assert_eq(_books().size(), 0, "landed on the floor")
 	assert_eq(_p2.percent, 0.0)
+	assert_eq(_match.get_projectiles().size(), 0, "a book, not the default projectile")
 
 
 ## Thrown in the air left of the stage, the book comes down over the left platform (x 132…204,
 ## top y 150) and falls on past it instead of landing on it.
 func test_book_goes_through_platforms() -> void:
-	await _place(Vector2(10, 100), Vector2(300, 192), _special("side"))
+	await _place(Vector2(10, 100), Vector2(300, 192), _special("neutral"))
 	_steps(11)
-	var book := _match.get_projectiles()[0]
+	var book := _books()[0]
 	var past_platform := false
 	for i in 40:
 		_match.step()
-		if _match.get_projectiles().is_empty():
+		if _books().is_empty():
 			break
 		past_platform = past_platform or book.global_position.y > 152.0
 	assert_true(past_platform, "fell past the platform top")
 
 
 func test_book_hits() -> void:
-	await _place(Vector2(150, 192), Vector2(220, 192), _special("side"))
+	await _place(Vector2(150, 192), Vector2(220, 192), _special("neutral"))
 	_steps(30)
 	assert_eq(_p2.percent, 7.0)
+	assert_eq(_books().size(), 0, "gone on the hit")
+
+
+func test_one_book_at_a_time() -> void:
+	# The second B comes on step 29, after the first throw (22 frames) and before the book lands.
+	await _place(Vector2(150, 192), Vector2(400, 192), _special("neutral", 2, 25))
+	_steps(30)
+	assert_eq(_books().size(), 1)
+	assert_ne(_p1.move, &"book_throw", "no second throw while the book is out")
+	assert_eq(_p1.state, Fighter.State.IDLE)
+
+
+func test_no_charge_on_b() -> void:
+	await _place(Vector2(150, 192), Vector2(400, 192), _special("neutral"))
+	_steps(2)
+	assert_eq(_p1.move, &"book_throw")
+	_steps(22)
+	assert_eq(_p1.move, Fighter.NO_MOVE, "22 frames, then free")
+
+
+# --- Pounce (side special) ------------------------------------------------------------------------
+
+
+func test_pounce_with_no_one_ahead_leaps_and_lands() -> void:
+	await _place(Vector2(150, 192), Vector2(100, 192), _special("side", 1, 60))
+	_steps(8)
+	assert_eq(_p1.move, &"pounce")
+	assert_almost_eq(_p1.global_position.x, 150.0, 0.01, "crouched, not moving")
+	_steps(2)
+	assert_almost_eq(_p1.velocity.x, 210.0, 0.01, "leaping at leap_speed")
+	assert_lt(_p1.velocity.y, 0.0, "upward")
+	assert_false(_p1.is_on_floor())
+	var landed := false
+	for i in 40:
+		_match.step()
+		if _p1.is_on_floor():
+			landed = true
+			break
+	assert_true(landed)
+	var moved := _p1.global_position.x - 150.0
+	assert_between(moved, 75.0, 100.0, "about an 85 px leap")
+	assert_eq(_p1.move, &"pounce", "landing lag")
+	_steps(11)
+	assert_eq(_p1.state, Fighter.State.IDLE)
+	assert_eq(_match.get_projectiles().size(), 0, "no projectile")
+	assert_eq(_p2.percent, 0.0)
+
+
+func test_pounce_aims_at_the_opponent_ahead() -> void:
+	await _place(Vector2(150, 192), Vector2(190, 192), _special("side"))
+	_steps(10)
+	assert_almost_eq(_p1.velocity.x, 40.0 / (185.0 / 900.0), 0.5, "reaches them at the top of the arc")
+
+
+func test_pounce_speed_is_capped() -> void:
+	await _place(Vector2(150, 192), Vector2(250, 192), _special("side"))
+	_steps(10)
+	assert_almost_eq(_p1.velocity.x, 240.0, 0.01)
+
+
+func test_pounce_latches_on_and_strikes() -> void:
+	await _place(Vector2(150, 192), Vector2(200, 192), _special("side", 1, 60))
+	var caught_at := -1
+	for i in 40:
+		_match.step()
+		if _p1.move == &"pounce_cling":
+			caught_at = i
+			break
+	assert_gt(caught_at, 0, "caught them")
+	assert_eq(_p2.state, Fighter.State.HELD)
+	assert_false(_p1.can_be_hit(), "can't be hit while clinging")
+	assert_false(_p2.can_be_hit())
+	var held_at := _p2.global_position
+	_steps(9)
+	assert_eq(_p2.state, Fighter.State.HELD)
+	assert_almost_eq(_p2.global_position, held_at, Vector2(0.01, 0.01), "held where caught")
+	assert_almost_eq(_p1.global_position, held_at + Vector2(-8, -10), Vector2(0.01, 0.01),
+			"hanging on their near side")
+	_steps(1)
+	assert_eq(_p2.state, Fighter.State.HITSTUN)
+	assert_eq(_p2.percent, 10.0)
+	assert_gt(_p2.velocity.x, 0.0, "launched the way he faces")
+	assert_lt(_p1.velocity.x, 0.0, "kicks off backward")
+	assert_lt(_p1.velocity.y, 0.0)
+	_steps(15)
+	assert_ne(_p1.move, &"pounce_cling", "24 frames, then free")
+
+
+func test_pounce_grabs_through_a_shield() -> void:
+	var shield: Array[FighterInput] = []
+	for i in 60:
+		var hold := FighterInput.new()
+		hold.shield_held = true
+		shield.append(hold)
+	await _place(Vector2(150, 192), Vector2(200, 192), _special("side", 1, 60), shield)
+	var caught := false
+	for i in 40:
+		_match.step()
+		caught = caught or _p1.move == &"pounce_cling"
+	assert_true(caught)
+	assert_eq(_p2.percent, 10.0)
+
+
+## Started high in the air with no one ahead: the leap ends in the air (no landing within
+## leap_frames), and a second side special before landing does nothing.
+func test_pounce_once_per_stay_in_the_air() -> void:
+	# The second side special comes on step 49: after the leap, still falling.
+	await _place(Vector2(240, 40), Vector2(100, 192), _special("side", 2, 45))
+	_steps(46)
+	assert_ne(_p1.move, &"pounce", "the leap is over")
+	assert_false(_p1.is_on_floor())
+	assert_ne(_p1.state, Fighter.State.HELPLESS, "a miss isn't helpless")
+	_steps(4)
+	assert_false(_p1.is_on_floor(), "still in the air")
+	assert_ne(_p1.move, &"pounce", "not again before landing")
 
 
 # --- Vine -----------------------------------------------------------------------------------------
@@ -298,10 +445,22 @@ func test_a_ledge_too_far_means_a_swing() -> void:
 # --- Art ------------------------------------------------------------------------------------------
 
 
+func test_pounce_strip() -> void:
+	assert_eq((load("res://assets/fighters/slot_13/fighter_pounce.png") as Texture2D).get_size(),
+		Vector2(320, 64))
+
+
 func test_peel_and_book_pictures() -> void:
 	assert_eq((load("res://assets/fighters/slot_13/peel.png") as Texture2D).get_size(), Vector2(16, 8))
 	assert_eq((load("res://assets/fighters/slot_13/projectile.png") as Texture2D).get_size(),
 		Vector2(48, 16))
+
+
+## His books in the match.
+func _books() -> Array[Book]:
+	var found: Array[Book] = []
+	found.assign(_match.get_entities(Book))
+	return found
 
 
 ## The banana peels in the match, oldest first.

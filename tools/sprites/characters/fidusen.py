@@ -116,16 +116,36 @@ PROPS["banana"] = dict(
     hand=lambda pose, fist, neck, sipping: held_banana(fist, pose["banana"]))
 
 
-def eat_strip(c):
-    """`fighter_eat.png`: the eating drawings side by side."""
+# --- The pounce (side special) --------------------------------------------------------------------
+
+POUNCE_KNEES_UP = dict(crouch=1, ft=1.2, fk=1.8, bt=0.9, bk=1.6)
+# Crouched to spring; leaping, stretched out flat, arms reaching, legs trailing; clinging, both
+# arms gripping; the strike, front fist driven forward; kicking off backward, tucked.
+POUNCE_POSES = [pose(crouch=4, lean=2, ft=1.1, fk=2.1, bt=0.7, bk=1.8, fa=-0.6, fe=0.8, ba=-0.8,
+                     be=0.6),
+                pose(lean=3, fa=1.6, fe=0.1, reach=1.5, ba=1.4, be=0.2, ft=-0.5, fk=0.6, bt=-0.9,
+                     bk=0.8),
+                pose(fa=1.2, fe=0.9, ba=1.0, be=1.0, **POUNCE_KNEES_UP),
+                pose(lean=3, fa=1.45, fe=0.0, reach=1.8, ba=-0.8, face="shut", **POUNCE_KNEES_UP),
+                pose(crouch=1, lean=-2, ft=0.9, fk=1.6, bt=0.6, bk=1.6, fa=-0.6, fe=0.8, ba=-1.0,
+                     be=0.6)]
+
+
+def pose_strip(c, poses):
+    """The drawings of `poses` side by side."""
     p = looks.palette(c)
     heads = {face: looks.build_head(c, face) for face in ("normal", "shut", "hurt")}
-    frames = [body.draw_frame(ps, c, p, heads) for ps in EAT_POSES]
+    frames = [body.draw_frame(ps, c, p, heads) for ps in poses]
     w, h = frames[0].size
     strip = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
     for i, frame in enumerate(frames):
         strip.paste(frame, (i * w, 0))
     return strip
+
+
+def eat_strip(c):
+    """`fighter_eat.png`: the eating drawings side by side."""
+    return pose_strip(c, EAT_POSES)
 
 
 def applies(c):
@@ -140,3 +160,4 @@ def extra_files(c, out, strips):
     peel_image().save(out / "peel.png")
     book_image().save(out / "projectile.png")
     eat_strip(c).save(out / "fighter_eat.png")
+    pose_strip(c, POUNCE_POSES).save(out / "fighter_pounce.png")

@@ -5,7 +5,23 @@ and the [art guide](../art-guide.md).
 
 ## Fidusen — banana, book, vine
 
-Fidusen's down, side and up specials are his own; everything else is the default move set.
+All four of Fidusen's specials are his own; his normal attacks are the default move set.
+
+### Movement — light and quick
+
+He's a lightweight: clearly faster on the ground and in the air, and he flies further when hit.
+He is **not** floatier: gravity, fall speed and jumps are the default's. His own stats
+(`characters/fidusen/stats.tres`, a copy of the defaults) differ in:
+
+| Stat | Fidusen | Default | Effect |
+|---|---|---|---|
+| `weight` | 0.75 | 1 | launched ⅓ faster/further (and stunned longer) |
+| `run_speed` | 130 | 100 | |
+| `dash_speed` | 220 | 170 | |
+| `sprint_speed` | 195 | 150 | |
+| `ground_accel` | 1800 | 1200 | reaches top speed sooner |
+| `air_speed` | 120 | 90 | |
+| `air_accel` | 600 | 400 | snappier air steering |
 
 **Down special — banana peel** (`down_special.tres` with `ability` → `PeelData`):
 
@@ -20,12 +36,40 @@ Fidusen's down, side and up specials are his own; everything else is the default
   `TRIPPED` for 45 ticks, and the peel is gone. Shields don't protect from it. A peel trips one
   fighter. Jumping over it is safe (airborne fighters don't trip).
 
-**Side special — book** (`side_special.tres`): like the [side special](../moves.md#side-special--projectile)
-(10 / 0 / 12, one at a time), but the book is thrown at 25° upward (`projectile_angle_deg`) at
-240 px/s and falls with gravity 700 px/s² (`projectile_gravity`), spinning. It appears at (14, −16);
-hitbox 10×8; damage 7, base 120, growth 0.7, angle 40°, launched in its direction. It's gone on a
-hit or a shield, when it lands on the main platform (it passes through the pass-through
-platforms), out of the blast zone, or after 120 ticks.
+**Neutral special — book** (`neutral_special.tres` with `ability` → `BookData`; phase
+`book_throw`, entity `Book`): no charge, on the ground or in the air (normal air movement).
+10 / 0 / 12 (22) frames; on frame 10 the book leaves his hand at (14, −16), thrown at 25° upward
+(`BookData.angle_deg`) at 240 px/s (`projectile_speed`), falling with gravity 700 px/s²
+(`BookData.gravity`), spinning. Hitbox 10×8; damage 7, base 120, growth 0.7, angle 40°,
+launched in its flying direction. It's gone on a hit or a shield, when it lands on the main
+platform (it passes through the pass-through platforms), out of the blast zone, after 120 ticks
+(`projectile_lifetime`), or when he's KO'd. **One book at a time**: B does nothing while his
+book is out.
+
+**Side special — pounce** (`side_special.tres` with `ability` → `PounceData`; phases `pounce`,
+`pounce_cling`), like a monkey flip: he leaps at the opponent, latches on and hits them.
+
+- Turns toward the held side first (as any side special). On the ground or in the air, but
+  **once per stay in the air** (used again after landing, or after being hit). No projectile.
+- **Crouch:** frames 1–8 (`startup`) he stops dead (no gravity).
+- **Leap:** on frame 8 he jumps forward at 185 px/s up (`leap_up`) with his own gravity
+  900 px/s² (`leap_gravity`), no steering. Horizontal speed: if an opponent who can be hit is ahead
+  of him (center within 110 px ahead, `aim_range`, and 80 px above or below), just enough to reach
+  their center x at the top of the arc (≈ 12 ticks), between 100 and 240 px/s (`min_speed`,
+  `max_speed`); with no one, 210 px/s (`leap_speed`): a leap from the ground ≈ 85 px long and
+  19 px high.
+- **Catch:** while leaping (frames 9 … 8 + 28, `leap_frames`: a whole leap from the ground lasts ≈ 25 ticks; not after landing) his grab box
+  (center (10, −16), 20×24) catches the first other fighter it touches who can be hit — through a
+  shield (a grab). → `pounce_cling`.
+- **Miss:** landing during the leap: he stops and stays crouched 10 ticks (`landing_frames`),
+  then is free. Still in the air after `leap_frames`: the move ends and he falls freely (not
+  helpless).
+- **Cling** (`pounce_cling`, 24 frames, `cling_frames`): the caught fighter is held (`HELD`, as
+  by a grab) where they are; Fidusen hangs on their near side, his feet at (−8 × facing, −10)
+  from theirs. Neither can be hit. On cling frame 10 (`strike_frame`) he hits them
+  (`strike_hit`: damage 10, base 150, growth 1.1, angle 40°, launched the way he faces) and kicks
+  off backward at (−110 × facing, −200) px/s, then moves like any airborne move (steering,
+  gravity) until the 24 frames are over.
 
 **Up special — vine** (`up_special.tres` with `ability` → `VineData`):
 
@@ -45,7 +89,8 @@ platforms), out of the blast zone, or after 120 ticks.
 - Getting hit ends the vine.
 
 Files: `characters/fidusen/moves/` (`moveset.tres`, `down_special.tres`, `peel.tres`,
-`side_special.tres`, `up_special.tres`, `vine.tres`).
+`side_special.tres`, `pounce.tres`, `pounce_strike.tres`, `neutral_special.tres`, `book.tres`,
+`up_special.tres`, `vine.tres`).
 
 ## Look
 
@@ -58,7 +103,13 @@ Drawn by the 64 px generator in the same style (outline, three tones), at ¾ in 
 - `assets/fighters/slot_13/projectile.png`: a book, 3 drawings of 16×16 turned 120° further each
   (it spins): a red cover with white page edges.
 - His own **down special** pose (5 drawings: bend, drop, crouch, rise, stand) and **side special**
-  pose (4 drawings: wind back, throw over the shoulder, follow-through, stand).
+  strip `fighter_side_special.png`, used by the **book throw** (B, `book_throw` plays it with
+  the side special's timing; 4 drawings: wind back, throw over the shoulder, follow-through, stand).
+- `assets/fighters/slot_13/fighter_pounce.png`: the pounce, 5 drawings: 0 crouched to spring
+  (the crouch and the landing after a miss); 1 leaping, stretched out flat, arms reaching
+  forward, legs trailing; 2 clinging (knees up, both arms gripping in front); 3 the strike (front
+  fist driven down and forward), shown for 6 ticks from `strike_frame`; 4 kicking off backward,
+  tucked.
 
 ## On the character select
 
