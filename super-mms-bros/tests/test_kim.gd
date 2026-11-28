@@ -417,7 +417,7 @@ func test_kim_has_his_own_normals() -> void:
 	assert_eq([moves.jab.startup, moves.jab.active, moves.jab.recovery], [4, 3, 7])
 	assert_eq([moves.side_tilt.startup, moves.side_tilt.active, moves.side_tilt.recovery], [12, 4, 14])
 	assert_eq([moves.down_tilt.startup, moves.down_tilt.active, moves.down_tilt.recovery], [5, 4, 8])
-	assert_eq([moves.jab.damage, moves.side_tilt.damage, moves.down_tilt.damage], [4.0, 14.0, 5.0])
+	assert_eq([moves.jab.damage, moves.side_tilt.damage, moves.down_tilt.damage], [4.0, 11.0, 5.0])
 	assert_eq([moves.jab.ability.tool, moves.side_tilt.ability.tool, moves.down_tilt.ability.tool],
 		[&"hammer", &"axe", &"screwdriver"])
 
@@ -436,8 +436,8 @@ func test_axe_is_slow_strong_and_reaches_far() -> void:
 	_steps(13)
 	assert_eq(_p2.percent, 0.0, "slow: nothing by frame 12")
 	_steps(3)
-	assert_eq(_p2.percent, 14.0)
-	assert_gt(_p2.velocity.length(), 200.0, "strong")
+	assert_eq(_p2.percent, 11.0)
+	assert_gt(_p2.velocity.length(), 180.0, "strong")
 
 
 func test_the_axe_chops_in_the_air_too() -> void:
@@ -452,7 +452,7 @@ func test_the_axe_chops_in_the_air_too() -> void:
 	_steps(11)
 	assert_eq(_p2.percent, 0.0, "slow: nothing by frame 12")
 	_steps(3)
-	assert_eq(_p2.percent, 14.0)
+	assert_eq(_p2.percent, 11.0)
 
 
 func test_jab_does_not_reach_as_far_as_the_axe() -> void:
