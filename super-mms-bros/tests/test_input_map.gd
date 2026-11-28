@@ -31,12 +31,21 @@ func test_gamepad_buttons() -> void:
 	_assert_buttons("move_left", [JOY_BUTTON_DPAD_LEFT])
 	_assert_buttons("move_right", [JOY_BUTTON_DPAD_RIGHT])
 	_assert_buttons("up", [JOY_BUTTON_DPAD_UP])
-	_assert_buttons("jump", [JOY_BUTTON_A, JOY_BUTTON_Y])
+	_assert_buttons("jump", [JOY_BUTTON_A])
 	_assert_buttons("down", [JOY_BUTTON_DPAD_DOWN])
 	_assert_buttons("attack", [JOY_BUTTON_X])
-	_assert_buttons("special", [JOY_BUTTON_B])
-	_assert_buttons("shield", [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER])
+	_assert_buttons("special", [JOY_BUTTON_Y])
+	_assert_buttons("shield", [JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER])
 	_assert_buttons("pause", [JOY_BUTTON_START])
+
+
+func test_each_face_button_does_one_thing() -> void:
+	# PS layout: Cross jump, Square attack, Triangle special, Circle shield.
+	var expected := {JOY_BUTTON_A: "jump", JOY_BUTTON_X: "attack", JOY_BUTTON_Y: "special", JOY_BUTTON_B: "shield"}
+	for action: String in ACTIONS:
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton and expected.has(event.button_index):
+				assert_eq(action, expected[event.button_index], "face button %d is on %s" % [event.button_index, action])
 
 
 func test_gamepad_stick() -> void:
