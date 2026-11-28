@@ -13,8 +13,8 @@ below is a starting value, tuned in playtesting.
 | Move | Frames | Hitbox center, size | Damage | Base, growth | Angle | Direction | Idea |
 |---|---|---|---|---|---|---|---|
 | A — hammer | 4 / 3 / 7 (14) | (17, −14), 18×12 | 4 | 110, 0.8 | 35° | FACING | Quick hammer blow, a little more reach and bite than a punch |
-| Side+A — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 11 | 195, 1.6 | 38° | FACING | Slow, big overhead chop: a strong tilt (not smash-strong), and reaches 43 px, further than any other normal |
-| Side+A in the air (forward air) — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 11 | 195, 1.6 | 38° | FACING | The same chop in the air; like any aerial it ends on landing. Back + A in the air stays the default back air |
+| Side+A — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 12 | 205, 1.6 | 38° | FACING | Slow, big overhead chop: a strong tilt (not smash-strong), and reaches 43 px, further than any other normal |
+| Side+A in the air (forward air) — axe | 12 / 4 / 14 (30) | (28, −14), 30×16 | 12 | 205, 1.6 | 38° | FACING | The same chop in the air; like any aerial it ends on landing. Back + A in the air stays the default back air |
 | Down+A — screwdriver | 5 / 4 / 8 (17) | (22, −4), 30×6 | 5 | 90, 0.5 | 70° | FACING | A low stab that sweeps along the floor, 37 px of reach, pops them up a little for combos |
 
 His own attack drawings (`tools/sprites/characters/kim.py`) give the hammer and the axe a real
