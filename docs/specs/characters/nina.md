@@ -13,7 +13,7 @@ the charged overhead swing of [Henrik's guitar](henrik.md#henrik--guitar), with 
 she smashes over the opponent, breaking it.
 
 - **Same move as Henrik's:** the default charge (hold B up to 60 ticks, `charge_frames`), then
-  3 / 4 / 10 (17) frames, damage 8 + 14 × charge, base 200 + 200 × charge, growth 1.85, angle 45°,
+  3 / 4 / 10 (17) frames, damage 8 + 14 × charge, base 200 + 200 × charge, growth 2.0, angle 45°,
   FACING. The poses are his (raised behind her head while charging, brought over her head and down
   in front). The hitbox covers where the painting is drawn in the strike drawing: center
   (13, −30), 26×20 (the painting reaches 26 px ahead and 40 px up, shorter than the guitar).

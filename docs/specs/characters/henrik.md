@@ -15,7 +15,7 @@ on his back.
 |---|---|---|---|---|---|---|---|
 | Jab | 4 / 3 / 7 (14) | (18, −10), 20×12 | 3 | 120, 0.8 | 30° | FACING | Light, quick low swing, holding the neck halfway down (choked up); a little more reach than a punch |
 | Side tilt | 7 / 3 / 10 (20) | (29, −16), 24×12 | 7 | 160, 1.3 | 35° | FACING | Light swing at arm's length, holding the end of the neck: long reach, a bit weaker than the default kick |
-| Neutral special | 3 / 4 / 10 (17), charge 60 | (20, −30), 40×20 | 8 + 14 × charge | 200 + 200 × charge, 1.85 | 45° | FACING | Charged overhead swing: he raises the guitar behind his head while charging, then brings it over his head and down in front, hitting above and in front |
+| Neutral special | 3 / 4 / 10 (17), charge 60 | (20, −30), 40×20 | 8 + 14 × charge | 170 + 170 × charge, 1.85 | 45° | FACING | Charged overhead swing: he raises the guitar behind his head while charging, then brings it over his head and down in front, hitting above and in front |
 
 The hitboxes cover where the guitar is drawn in each move's strike drawing (jab reaches 28 px,
 side tilt 41, the overhead swing 40 and up to 42 px above the feet). His charge glow is on the

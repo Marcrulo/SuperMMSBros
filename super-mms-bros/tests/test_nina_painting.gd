@@ -88,8 +88,9 @@ func test_the_swing_is_henriks_with_a_hitbox_fitted_to_the_painting() -> void:
 	var swing := _p1.stats.moveset.neutral_special
 	var henrik := Game.roster().find(HENRIK).fighter_stats().moveset.neutral_special
 	assert_true(swing.ability is PaintingData)
+	# (The knockback is her own: Henrik's was turned down for balance.)
 	for name in ["startup", "active", "recovery", "charge_frames", "damage", "charge_damage",
-			"base_knockback", "charge_knockback", "knockback_growth", "angle_deg", "direction"]:
+			"angle_deg", "direction"]:
 		assert_eq(swing.get(name), henrik.get(name), name)
 	assert_eq([swing.hitbox_center, swing.hitbox_size], [Vector2(13, -30), Vector2(26, 20)])
 	assert_eq(Game.roster().find(NINA).charge_glow, Vector2(-13, -31))

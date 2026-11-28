@@ -71,11 +71,11 @@ func test_stig_moves_match_henriks_but_the_hitboxes() -> void:
 		var his := henrik.get(name) as MoveData
 		assert_eq([own.startup, own.active, own.recovery], [his.startup, his.active, his.recovery],
 			name + " frames")
-		assert_eq([own.damage, own.base_knockback, own.knockback_growth, own.angle_deg, own.direction],
-			[his.damage, his.base_knockback, his.knockback_growth, his.angle_deg, his.direction],
+		assert_eq([own.damage, own.angle_deg, own.direction], [his.damage, his.angle_deg, his.direction],
 			name + " power")
-		assert_eq([own.charge_frames, own.charge_damage, own.charge_knockback],
-			[his.charge_frames, his.charge_damage, his.charge_knockback], name + " charge")
+		assert_eq([own.charge_frames, own.charge_damage], [his.charge_frames, his.charge_damage],
+			name + " charge")
+		# (The knockback is each guitarist's own: Henrik's was turned down for balance.)
 
 
 func test_stig_hitboxes_match_the_spec() -> void:
