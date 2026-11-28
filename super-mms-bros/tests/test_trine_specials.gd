@@ -261,7 +261,7 @@ func test_a_hit_in_flight_is_a_normal_hit_and_leaves_no_trap() -> void:
 		_match.step()
 		if _p2.percent > 0.0:
 			break
-	assert_eq(_p2.percent, 4.0)
+	assert_eq(_p2.percent, 5.0)
 	assert_eq(_p2.state, Fighter.State.HITSTUN, "knocked back, not tripped")
 	_steps(40)
 	assert_true(_thrown().is_empty())

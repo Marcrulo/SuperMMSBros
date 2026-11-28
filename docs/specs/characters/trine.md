@@ -42,7 +42,7 @@ lies there as a trap, exactly like [Fidusen's peel](fidusen.md#fidusen--banana-b
   700 px/s² (`projectile_gravity`), spinning; on flat ground it comes down about 60 px in front of
   her. Rising it passes through everything; falling, it lands on the first floor it reaches (the
   main platform or a pass-through platform).
-- **A hit in flight:** hitbox 10×8, damage 4, base 80, growth 0.4, angle 30°, launched in its
+- **A hit in flight:** hitbox 10×8, damage 5, base 90, growth 0.6, angle 30°, launched in its
   flying direction (a normal hit, no trip). A hit or a shield uses the peel up (no trap).
 - **Landing:** where it lands it becomes a trap peel (a `Peel`, Fidusen's): lasts 600 ticks,
   trips the first other fighter on the ground who touches it (3 %, `TRIPPED` 45 ticks), never
