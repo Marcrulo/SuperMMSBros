@@ -204,6 +204,23 @@ Every pool snapshot also adds rows to `characters.csv`: per character, the learn
 games, win and loss rate and match length — the place to see which characters it plays badly
 (e.g. after a character changed).
 
+## Balance report
+
+Training doubles as a balance check; it only watches, nothing on the fighters changes. With
+`--stats=<file>`, each runner's `MatchStats` (`ai/match_stats.gd`) appends one JSON line per
+finished match to `training/runs/<run>/stats_<worker>.jsonl`: both characters, the winner,
+timeout, ticks, stocks left, self-destructs, and per fighter and move: uses (the move or phase
+started), hits, damage (the victim's % rise) and KOs (credited to the last move that hit the
+victim within 300 ticks, otherwise a self-destruct).
+
+`uv run balance.py --run all1` reads the most recent 3000 matches and writes
+`runs/<run>/balance.md`: per character the win rate with a 95 % interval (**strong**/**weak** when
+it lies clearly above/below 50 %, from 30 games), damage, KOs and self-destructs per game; a
+matchup table; and per move uses per game, hit rate, damage per hit, KOs per 100 uses and share of
+the character's KOs, with **high**/**low** when a move's KO rate is ≥ 3× / ≤ ⅓ of the median for
+that move across characters. It measures the CPU playing each character, so a character can also
+look weak because the network plays it badly so far; compare reports over time.
+
 ## Testing
 
 GUT (game side): snapshot contents and no node references; controllers receive the snapshot;

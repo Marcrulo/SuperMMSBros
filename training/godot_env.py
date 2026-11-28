@@ -65,6 +65,8 @@ class GodotVecEnv:
                    "res://ai/training_runner.tscn", "--", f"--port={self.port}",
                    f"--matches={self.matches}", f"--seed={self.seed * 1000 + w}",
                    f"--char={self.character}"]
+            if self.log_dir:
+                cmd.append(f"--stats={os.path.join(self.log_dir, f'stats_{w}.jsonl')}")
             # Own process group: Ctrl+C in the terminal reaches only the trainer, which then
             # stops the runners itself.
             self.procs.append(subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT,

@@ -5,7 +5,8 @@ extends Node
 ## SubViewport with its own 2D world, so their physics never meet.
 ##
 ## Options: --port=N (default 9100), --matches=K (default 4), --seed=N, --char=<name> (the
-## characters before the trainer picks any).
+## characters before the trainer picks any), --stats=<file> (append one JSON line per finished
+## match for the balance report, training/balance.py).
 
 const MATCH_SCENE := preload("res://match/match.tscn")
 ## Presentation-only children the runner leaves out.
@@ -21,6 +22,8 @@ var _rng := RandomNumberGenerator.new()
 var _roster: Roster
 ## The info rows of matches that ended this chunk (kept until sent), per match index.
 var _final_info: Dictionary = {}
+var _stats: Array[MatchStats] = []
+var _stats_file: FileAccess = null
 
 
 func _ready() -> void:
@@ -28,6 +31,12 @@ func _ready() -> void:
 	var port := int(_option("--port=", "9100"))
 	var count := int(_option("--matches=", "4"))
 	_rng.seed = int(_option("--seed=", str(randi())))
+	var stats_path := _option("--stats=", "")
+	if stats_path != "":
+		var mode := FileAccess.READ_WRITE if FileAccess.file_exists(stats_path) else FileAccess.WRITE
+		_stats_file = FileAccess.open(stats_path, mode)
+		if _stats_file != null:
+			_stats_file.seek_end()
 	for i in count:
 		_add_match(Game.character_id, Game.character_id)
 	if _peer.connect_to_host("127.0.0.1", port) != OK:
@@ -70,11 +79,14 @@ func _physics_process(_delta: float) -> void:
 	for m in k:
 		var match_node := _matches[m]
 		for t in AgentGamepad.TICKS_PER_ACTION:
+			_stats[m].before_step()
 			match_node.step()
+			_stats[m].after_step()
 			if match_node.phase == Match.Phase.ENDED:
 				break
 		if match_node.phase == Match.Phase.ENDED:
 			_final_info[m] = [_info(match_node, 0), _info(match_node, 1)]
+			_write_stats(m)
 			_reset(m, reply[2 * k + m * 2], reply[2 * k + m * 2 + 1])
 	_send()
 
@@ -108,6 +120,7 @@ func _add_match(p1_id: String, p2_id: String) -> void:
 		_agents.append(agent)
 		match_node.set_controller(p, agent)
 	match_node.reset(_rng.randi())
+	_stats.append(MatchStats.new(match_node))
 
 
 ## Starts match `m` again with the characters at roster indices `c1` and `c2`.
@@ -121,6 +134,7 @@ func _reset(m: int, c1: int, c2: int) -> void:
 			fighter.character_id = character.id
 			fighter.stats = character.fighter_stats()
 	match_node.reset(_rng.randi())
+	_stats[m].start()
 
 
 ## Player `p`'s info row: own %, own stocks, opponent %, opponent stocks, done, result from p's
@@ -135,6 +149,17 @@ func _info(match_node: Match, p: int) -> Array[float]:
 	var timeout := 1.0 if done and match_node.result == Match.Result.TIMEOUT else 0.0
 	return [me.percent, float(me.stocks), other.percent, float(other.stocks), 1.0 if done else 0.0,
 			outcome, timeout, float(match_node.tick)]
+
+
+func _write_stats(m: int) -> void:
+	if _stats_file == null:
+		return
+	var names: Array[String] = []
+	for fighter in _matches[m].get_fighters():
+		var character := _roster.find(fighter.character_id)
+		names.append(character.display_name if character != null else fighter.character_id)
+	_stats_file.store_line(JSON.stringify(_stats[m].record(names)))
+	_stats_file.flush()
 
 
 func _send() -> void:
