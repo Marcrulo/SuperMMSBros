@@ -33,6 +33,10 @@ def compute(prev: np.ndarray, info: np.ndarray, r: dict = config.REWARD) -> tupl
               + timeout * r["timeout"])
     opponent_alive = info[:, 3] > 0
     reward = reward + opponent_alive * r["alive_penalty"]
+    # A loser still pays the time penalty for the rest of the match, so losing quickly is never
+    # a way out of it; only winning quickly is.
+    left = np.maximum(config.MAX_TICKS - info[:, 7], 0.0) / config.TICKS_PER_ACTION
+    reward = reward + (result < -0.5) * left * r["alive_penalty"]
     stats = {"dealt": dealt, "taken": taken, "kos": opp_stock_lost, "lost": own_stock_lost,
              "done": done, "result": result, "timeout": timeout}
     return reward.astype(np.float32), stats

@@ -165,7 +165,9 @@ to.
 | opponent still alive: every decision | −0.003 (a full 5-minute match: −13.5) |
 | timeout | −3 (worse than a loss for both) |
 
-The time penalty and the timeout penalty push the agent to finish matches instead of stalling.
+The time penalty and the timeout penalty push the agent to finish matches instead of stalling. A
+loser also pays the time penalty for the rest of the 5 minutes when the match ends, so losing
+quickly (jumping off) is never a way out of the penalty; only winning quickly is.
 
 **Characters.** A curriculum in `config.py`: phase 1 Casper vs Casper; later phases add characters
 (both sides drawn from the phase's list).

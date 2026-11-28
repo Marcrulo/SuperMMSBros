@@ -40,7 +40,16 @@ def test_win_and_loss():
     r, _ = rewards.compute(_info(0, 3, 50, 1), _info(0, 3, 0, 0, done=1, result=1))
     assert r[0] == pytest.approx(1.0 + 2.0)
     r, _ = rewards.compute(_info(50, 1, 0, 3), _info(0, 0, 0, 3, done=1, result=-1))
-    assert r[0] == pytest.approx(-1.0 - 2.0 + config.REWARD["alive_penalty"])
+    rest = config.MAX_TICKS / config.TICKS_PER_ACTION * config.REWARD["alive_penalty"]
+    assert r[0] == pytest.approx(-1.0 - 2.0 + config.REWARD["alive_penalty"] + rest, rel=1e-4)
+
+
+def test_losing_early_is_never_better_than_a_timeout():
+    early = _info(0, 0, 0, 3, done=1, result=-1)
+    early[0, 7] = 600
+    r_loss, _ = rewards.compute(_info(50, 1, 0, 3), early)
+    decisions_left = (config.MAX_TICKS - 600) / config.TICKS_PER_ACTION
+    assert r_loss[0] < config.REWARD["timeout"] + config.REWARD["alive_penalty"] * decisions_left
 
 
 def test_timeout_is_punished():
