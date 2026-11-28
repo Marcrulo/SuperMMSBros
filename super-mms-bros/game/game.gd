@@ -38,6 +38,9 @@ var stage_id: String = ""
 var last_result: MatchResult = null
 ## Tests turn this off: go_to() then only records where it would go.
 var change_scenes: bool = true
+## True once the game itself started a match (go_to the match): the Match then takes its
+## controllers from `--p1`/`--p2` (the trained CPU by default). Matches built by tests leave it off.
+var options_match: bool = false
 ## The last scene go_to() was asked for.
 var requested_scene: String = ""
 ## The last sound effect played (for tests).
@@ -292,4 +295,6 @@ func go_to(path: String) -> void:
 	if path == MATCH_PATH:
 		stop_menu_music()
 	if change_scenes:
+		if path == MATCH_PATH:
+			options_match = true
 		get_tree().change_scene_to_file.call_deferred(path)

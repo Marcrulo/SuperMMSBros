@@ -297,6 +297,11 @@ func become_held(holder: Fighter) -> void:
 
 ## On a dodge's intangible frames, early in a ledge grab (if earned) and while climbing up, hits
 ## pass through the fighter (docs/specs/fighter.md#dodges).
+## Ticks of hitstun left (0 when not in HITSTUN), for the snapshot.
+func hitstun_frames_left() -> int:
+	return maxi(_hitstun_frames - state_frame, 0) if state == State.HITSTUN else 0
+
+
 func is_intangible() -> bool:
 	match state:
 		State.SPOT_DODGE:

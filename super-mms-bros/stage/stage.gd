@@ -38,6 +38,19 @@ static func _top_edge(body: Node) -> Rect2:
 	return Rect2(shape.global_position + rect.position, Vector2(rect.size.x, 0.0))
 
 
+## The main platform's walkable top (zero height), for the snapshot.
+func main_platform_top() -> Rect2:
+	return _top_edge($MainPlatform)
+
+
+## The pass-through platforms' walkable tops (zero height), for the snapshot.
+func platform_tops() -> Array[Rect2]:
+	var tops: Array[Rect2] = []
+	for body in $Platforms.get_children():
+		tops.append(_top_edge(body))
+	return tops
+
+
 ## The y of the nearest floor top at or below `point` whose x range holds point.x, else INF: the
 ## main platform only, or with `platforms` also the pass-through platforms.
 func floor_below(point: Vector2, platforms := false) -> float:

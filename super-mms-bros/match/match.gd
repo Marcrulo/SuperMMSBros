@@ -41,6 +41,8 @@ const COUNTDOWN_STEP := 60
 @export var auto_step: bool = true
 ## The countdown's length in ticks; 0 starts straight in PLAYING (tests).
 @export var countdown_ticks: int = COUNTDOWN_TICKS
+## After this many ticks the match ends as a TIMEOUT (0 = no limit; `--max-ticks`, training).
+@export var max_ticks: int = 0
 
 ## Ticks since the match started.
 var tick: int = 0
@@ -81,13 +83,49 @@ func _ready() -> void:
 		fighter.character_id = character.id
 		fighter.stats = character.fighter_stats()
 		_fighters.append(fighter)
-		# P1 plays from the keyboard; everyone else is the dummy until the CPU arrives (M8).
-		if fighter.player_index == 0:
-			_controllers.append(KeyboardController.new())
-		else:
-			_controllers.append(ScriptedController.new())
+		_controllers.append(_controller_for(fighter.player_index))
+	if Game.options_match:
+		_apply_run_options()
 	reset()
-	($HUD as Hud).setup(self, _fighters)
+	# The training runner leaves out the HUD and the music (presentation only).
+	var hud := get_node_or_null("HUD") as Hud
+	if hud != null:
+		hud.setup(self, _fighters)
+
+
+## A match the game started (not a test's): `--p1`/`--p2` choose the controllers (P1 human and
+## P2 the trained CPU by default; docs/specs/trained-cpu.md#levels-and-models). Otherwise P1
+## plays from the keyboard and P2 is the dummy.
+func _controller_for(player_index: int) -> Controller:
+	if not Game.options_match:
+		return KeyboardController.new() if player_index == 0 else ScriptedController.new()
+	var kind := _option("--p%d=" % (player_index + 1), "human" if player_index == 0 else "cpu")
+	var level := int(_option("--level=", str(AgentController.DEFAULT_LEVEL)))
+	return AgentController.for_option(kind, player_index, level, rng)
+
+
+func _option(prefix: String, default: String) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(prefix):
+			return arg.trim_prefix(prefix)
+	return default
+
+
+## `--max-ticks`, `--speed` and `--autoquit` (docs/specs/architecture.md#command-line-options).
+func _apply_run_options() -> void:
+	max_ticks = int(_option("--max-ticks=", "0"))
+	var speed := int(_option("--speed=", "1"))
+	if speed > 1:
+		Engine.physics_ticks_per_second = 60 * speed
+		Engine.max_physics_steps_per_frame = 8 * speed
+		Engine.time_scale = speed
+	if "--autoquit" in OS.get_cmdline_user_args():
+		match_ended.connect(_autoquit)
+
+
+func _autoquit(how: Result) -> void:
+	print("RESULT: %s ticks=%d seed=%d" % [Result.keys()[how], tick, seed_value])
+	get_tree().quit(1 if how == Result.TIMEOUT else 0)
 
 
 func _physics_process(_delta: float) -> void:
@@ -97,7 +135,9 @@ func _physics_process(_delta: float) -> void:
 
 ## Loops the stage's music, if it has a track. Presentation only.
 func _play_music(stage_data: StageData) -> void:
-	var player := $Music as AudioStreamPlayer
+	var player := get_node_or_null("Music") as AudioStreamPlayer
+	if player == null:
+		return
 	player.stream = stage_data.load_music()
 	if player.stream != null:
 		player.play()
@@ -126,8 +166,9 @@ func step() -> void:
 	if phase == Phase.ENDED:
 		return
 	var inputs: Array[FighterInput] = []
+	var state := get_state()
 	for controller in _controllers:
-		var input := controller.get_input(null)
+		var input := controller.get_input(state)
 		# Controllers are still asked during the countdown, but nobody moves yet.
 		inputs.append(input if phase == Phase.PLAYING else FighterInput.new())
 	for fighter in _fighters:
@@ -154,6 +195,8 @@ func step() -> void:
 	_resolve_hits()
 	_check_kos_and_respawns()
 	_check_win()
+	if phase != Phase.ENDED and max_ticks > 0 and tick + 1 >= max_ticks:
+		_end(Result.TIMEOUT, -1)
 	if phase == Phase.ENDED:
 		stepped.emit()
 		return
@@ -183,17 +226,47 @@ func _check_win() -> void:
 			left.append(i)
 	if left.size() > 1:
 		return
-	winner_index = left[0] if left.size() == 1 else -1
-	match winner_index:
+	var winner := left[0] if left.size() == 1 else -1
+	match winner:
 		0:
-			result = Result.P1_WIN
+			_end(Result.P1_WIN, 0)
 		1:
-			result = Result.P2_WIN
+			_end(Result.P2_WIN, 1)
 		_:
-			result = Result.DRAW
+			_end(Result.DRAW, -1)
+
+
+func _end(how: Result, winner: int) -> void:
+	result = how
+	winner_index = winner
 	phase = Phase.ENDED
-	($Music as AudioStreamPlayer).stop()
+	var music := get_node_or_null("Music") as AudioStreamPlayer
+	if music != null:
+		music.stop()
 	match_ended.emit(result)
+
+
+## A fresh, read-only copy of the game (docs/specs/architecture.md#game-state-snapshot).
+func get_state() -> MatchSnapshot:
+	var s := MatchSnapshot.new()
+	s.tick = tick
+	s.phase = phase
+	s.max_ticks = max_ticks
+	s.main_platform = _stage.main_platform_top()
+	s.platforms = _stage.platform_tops()
+	for ledge in _stage.get_ledges():
+		s.ledges.append(ledge.point)
+		s.ledge_sides.append(ledge.side)
+	s.blast_zone = _stage.blast_zone
+	for fighter in _fighters:
+		s.fighters.append(FighterSnapshot.of(fighter))
+	for projectile in _projectiles:
+		s.projectiles.append({
+			"owner": projectile.owner_index,
+			"position": projectile.global_position,
+			"direction": projectile.direction,
+		})
+	return s
 
 
 ## Every fighter holding someone (an ability's throw or reel) moves them on; one whose ability

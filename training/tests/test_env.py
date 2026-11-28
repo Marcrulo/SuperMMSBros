@@ -1,0 +1,77 @@
+import os
+import sys
+import time
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import config  # noqa: E402
+import rewards  # noqa: E402
+from godot_env import GodotVecEnv, decode_floats, encode_ints  # noqa: E402
+
+
+def test_wire_round_trip():
+    payload = encode_ints([3, -1, 44])
+    assert payload[:4] == (3).to_bytes(4, "little")
+    assert np.frombuffer(payload[4:], "<i4").tolist() == [3, -1, 44]
+    floats = np.array([1.5, -2.0], "<f4").tobytes()
+    assert decode_floats(floats).tolist() == [1.5, -2.0]
+
+
+def _info(own_p, own_s, opp_p, opp_s, done=0, result=0, timeout=0):
+    return np.array([[own_p, own_s, opp_p, opp_s, done, result, timeout, 0]], np.float32)
+
+
+def test_damage_rewards():
+    r, _ = rewards.compute(_info(0, 3, 0, 3), _info(5, 3, 12, 3))
+    expected = 12 * 0.01 - 5 * 0.01 + config.REWARD["alive_penalty"]
+    assert r[0] == pytest.approx(expected)
+
+
+def test_ko_ignores_percent_reset():
+    r, s = rewards.compute(_info(0, 3, 80, 3), _info(0, 3, 0, 2))
+    assert s["kos"][0] == 1
+    assert r[0] == pytest.approx(1.0 + config.REWARD["alive_penalty"])
+
+
+def test_win_and_loss():
+    r, _ = rewards.compute(_info(0, 3, 50, 1), _info(0, 3, 0, 0, done=1, result=1))
+    assert r[0] == pytest.approx(1.0 + 2.0)
+    r, _ = rewards.compute(_info(50, 1, 0, 3), _info(0, 0, 0, 3, done=1, result=-1))
+    assert r[0] == pytest.approx(-1.0 - 2.0 + config.REWARD["alive_penalty"])
+
+
+def test_timeout_is_punished():
+    r, _ = rewards.compute(_info(0, 3, 0, 3), _info(0, 3, 0, 3, done=1, timeout=1))
+    assert r[0] == pytest.approx(-2.0 + config.REWARD["alive_penalty"])
+
+
+def test_next_prev_resets_finished():
+    info = _info(40, 0, 10, 2, done=1, result=-1)
+    prev = rewards.next_prev(info)
+    assert prev[0, 0] == 0 and prev[0, 1] == 3 and prev[0, 3] == 3
+
+
+@pytest.mark.slow
+def test_smoke_runner_random_actions():
+    env = GodotVecEnv(workers=1, matches=2, port=9199, seed=1)
+    try:
+        obs, info = env.start()
+        assert obs.shape == (4, config.OBS_SIZE)
+        assert info.shape == (4, config.INFO_SIZE)
+        rng = np.random.default_rng(0)
+        chars = np.full(4, config.CASPER)
+        dones = 0
+        steps = 2000
+        start = time.time()
+        for _ in range(steps):
+            obs, info = env.step(rng.integers(0, config.ACTIONS, 4), chars)
+            dones += int(info[:, 4].sum())
+            assert np.isfinite(obs).all()
+        rate = steps / (time.time() - start)
+        print(f"\n{rate:.0f} decisions/s per runner (2 matches), dones={dones}")
+        assert info[:, 7].max() > 0
+    finally:
+        env.close()
