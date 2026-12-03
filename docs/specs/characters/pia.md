@@ -88,7 +88,7 @@ and comes down on it, and the impact hits everyone near her on both sides.
 ### Side special — German flag
 
 She throws a German flag — just the cloth, no pole — straight ahead. It works like the
-[side special](../moves.md#side-special--projectile) (same frames 10 / 0 / 12, one at a time, straight
+[side special](../moves.md#side-special--projectile) (same frames 10 / 0 / 12, the throw cooldown, straight
 ahead, passes through platforms, gone on a hit, a shield, the blast zone or after 120 ticks),
 with its own picture and numbers: it appears at (16, −16), flies at 260 px/s, hitbox 12×8,
 damage 6, base 100, growth 0.6, angle 30°.
