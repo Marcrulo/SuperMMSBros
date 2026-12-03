@@ -119,7 +119,7 @@ func test_her_specials_match_the_spec() -> void:
 	assert_eq([(pitch.ability as BunData).speed_min, (pitch.ability as BunData).speed_max],
 		[200.0, 520.0])
 	assert_eq([pitch.damage, pitch.charge_damage, pitch.base_knockback, pitch.charge_knockback],
-		[4.0, 12.0, 110.0, 150.0])
+		[6.0, 14.0, 110.0, 190.0])
 	var toss := _p1.stats.moveset.side_special
 	assert_true(toss.ability is PeelThrowData, "side special: the peel throw")
 	assert_eq([toss.startup, toss.active, toss.recovery], [10, 0, 12])
@@ -127,7 +127,7 @@ func test_her_specials_match_the_spec() -> void:
 		[150.0, 40.0, 700.0])
 	var trap := (toss.ability as PeelThrowData).trap
 	assert_eq([trap.max_out, trap.lifetime, trap.trip_frames], [2, 600, 45])
-	assert_eq(trap.damage, 3.0)
+	assert_eq(trap.damage, 5.0)
 
 
 func test_the_rest_is_the_default_move_set() -> void:
@@ -155,7 +155,7 @@ func test_a_quick_tap_throws_a_slow_weak_bun() -> void:
 	var x := bun.global_position.x
 	_match.step()
 	assert_almost_eq(bun.global_position.x - x, 200.0 / 60.0, 0.4, "slow")
-	assert_lt(bun.data.damage, 4.5)
+	assert_lt(bun.data.damage, 6.5)
 
 
 func test_a_full_windup_throws_a_fast_hard_bun_by_itself() -> void:
@@ -167,8 +167,8 @@ func test_a_full_windup_throws_a_fast_hard_bun_by_itself() -> void:
 	_match.step()
 	assert_almost_eq(bun.global_position.x - x, 520.0 / 60.0, 0.01, "fast")
 	assert_eq(bun.global_position.y, y, "straight, no gravity")
-	assert_almost_eq(bun.data.damage, 16.0, 0.01)
-	assert_almost_eq(bun.data.base_knockback, 260.0, 0.01)
+	assert_almost_eq(bun.data.damage, 20.0, 0.01)
+	assert_almost_eq(bun.data.base_knockback, 300.0, 0.01)
 
 
 func test_a_charged_bun_hits_harder() -> void:
@@ -178,7 +178,7 @@ func test_a_charged_bun_hits_harder() -> void:
 		if _p2.percent > 0.0:
 			break
 	# 61 ticks charged of 120.
-	assert_almost_eq(_p2.percent, 4.0 + 12.0 * 61.0 / 120.0, 0.01)
+	assert_almost_eq(_p2.percent, 6.0 + 14.0 * 61.0 / 120.0, 0.01)
 	assert_eq(_p2.state, Fighter.State.HITSTUN)
 	assert_true(_buns().is_empty(), "used up on the hit")
 
@@ -251,7 +251,7 @@ func test_a_trap_peel_trips_the_opponent_but_not_her() -> void:
 			tripped = true
 			break
 	assert_true(tripped, "P2 slipped")
-	assert_eq(_p2.percent, 3.0)
+	assert_eq(_p2.percent, 5.0)
 	assert_true(_traps().is_empty(), "used up")
 
 
@@ -261,7 +261,7 @@ func test_a_hit_in_flight_is_a_normal_hit_and_leaves_no_trap() -> void:
 		_match.step()
 		if _p2.percent > 0.0:
 			break
-	assert_eq(_p2.percent, 9.0)
+	assert_eq(_p2.percent, 11.0)
 	assert_eq(_p2.state, Fighter.State.HITSTUN, "knocked back, not tripped")
 	_steps(40)
 	assert_true(_thrown().is_empty())

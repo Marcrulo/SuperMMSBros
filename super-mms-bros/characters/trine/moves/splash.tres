@@ -8,7 +8,7 @@ script = ExtResource("2_torch")
 hit_interval = 8
 burn_ticks = 180
 burn_interval = 30
-burn_damage = 1.5
+burn_damage = 2.0
 
 [resource]
 script = ExtResource("1_splash")

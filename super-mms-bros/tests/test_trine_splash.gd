@@ -71,7 +71,7 @@ func test_the_coffee_splash_matches_the_spec() -> void:
 	assert_eq([splash.startup, splash.active, splash.recovery], [8, 6, 14])
 	assert_eq(splash.hitbox_center, Vector2(12, -48))
 	assert_eq(splash.hitbox_size, Vector2(32, 24))
-	assert_eq([splash.damage, splash.base_knockback, splash.angle_deg], [8.0, 140.0, 85.0])
+	assert_eq([splash.damage, splash.base_knockback, splash.angle_deg], [10.0, 170.0, 85.0])
 	assert_almost_eq(splash.knockback_growth, 0.9, 0.001)
 	assert_eq(splash.direction, MoveData.Direction.AWAY)
 	assert_null(_p2.stats.moveset.up_special.ability, "Casper keeps the default up special")
@@ -102,7 +102,7 @@ func test_it_hits_a_fighter_above_her_head() -> void:
 	for i in 30:
 		_match.step()
 		top = minf(top, _p2.global_position.y)
-	assert_almost_eq(_p2.percent, 8.0, 0.001, "the splash hits once for 8 %")
+	assert_almost_eq(_p2.percent, 10.0, 0.001, "the splash hits once for 10 %")
 	assert_lt(top, 140.0, "launched up off the platform")
 
 

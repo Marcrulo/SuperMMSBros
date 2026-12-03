@@ -20,8 +20,8 @@ faster and harder it flies.
   `charge = ticks charged / 120` (0…1): 4 / 0 / 13 (17) frames, no hitbox of her own. On frame 4
   the bun leaves her hand at (14, −16) (`hitbox_center`), flying straight toward her facing side
   (no gravity) at 200 + 320 × charge px/s (`BunData.speed_min` 200, `speed_max` 520).
-- **The bun:** 8×8 (`hitbox_size`), damage 4 + 12 × charge (`damage`, `charge_damage`), base
-  knockback 110 + 150 × charge (an uncharged bun pushes a little; a full one is unchanged) (`base_knockback`, `charge_knockback`), growth 1.4, angle 35°,
+- **The bun:** 8×8 (`hitbox_size`), damage 6 + 14 × charge (`damage`, `charge_damage`), base
+  knockback 110 + 190 × charge (an uncharged bun pushes a little; a full one launches hard) (`base_knockback`, `charge_knockback`), growth 1.4, angle 35°,
   launched in its flying direction. It hits once and is gone on a hit, a shield, the blast zone
   or after 120 ticks (`projectile_lifetime`). It flies through the stage and platforms. A KO of
   Trine removes it.
@@ -42,10 +42,10 @@ lies there as a trap, exactly like [Fidusen's peel](fidusen.md#fidusen--banana-b
   700 px/s² (`projectile_gravity`), spinning; on flat ground it comes down about 60 px in front of
   her. Rising it passes through everything; falling, it lands on the first floor it reaches (the
   main platform or a pass-through platform).
-- **A hit in flight:** hitbox 10×8, damage 9, base 90, growth 0.6, angle 30°, launched in its
+- **A hit in flight:** hitbox 10×8, damage 11, base 90, growth 0.9, angle 30°, launched in its
   flying direction (a normal hit, no trip). A hit or a shield uses the peel up (no trap).
 - **Landing:** where it lands it becomes a trap peel (a `Peel`, Fidusen's): lasts 600 ticks,
-  trips the first other fighter on the ground who touches it (3 %, `TRIPPED` 45 ticks), never
+  trips the first other fighter on the ground who touches it (5 %, `TRIPPED` 45 ticks), never
   trips Trine, and airborne fighters are safe. Its numbers are Trine's own `PeelData`
   (`moves/peel.tres`).
 - **Limits:** one thrown peel in the air at a time (side special can't start while it's out);
@@ -83,8 +83,8 @@ down.
 `coffee_splash`): she flings her coffee straight up out of the mug and it splashes above her
 head. It replaces the jump boost and **doesn't lift her at all**, so it's an anti-air attack, not
 a recovery. The coffee is hot: whoever it hits **starts burning** (Kim's burn,
-`characters/kim/burn.gd`, with the splash's own `burn` numbers: 1.5 % every 30 ticks for 180
-ticks, 9 % in all; `SplashData.burn`).
+`characters/kim/burn.gd`, with the splash's own `burn` numbers: 2 % every 30 ticks for 180
+ticks, 12 % in all; `SplashData.burn`).
 
 - **On the ground or in the air**, once per stay in the air like the default up special (landing,
   being hit or the move ending on the floor gives it back). On the ground she slides to a stop; in
@@ -92,8 +92,8 @@ ticks, 9 % in all; `SplashData.burn`).
   it ends she can act again, jumps and air dodge as she had them). Landing during it, she finishes
   it standing.
 - **Frames:** 8 / 6 / 14 (28), the move's own (`startup`, `active`, `recovery`).
-- **The splash hits** on frames 9–14, in the splash above her head, over the mug in her front hand: (12, −48), 32×24, damage 8,
-  base 140, growth 0.9, angle 85°, AWAY; each fighter once. It starts 34 px up, so it never reaches anyone standing on the floor beside her.
+- **The splash hits** on frames 9–14, in the splash above her head, over the mug in her front hand: (12, −48), 32×24, damage 10,
+  base 170, growth 0.9, angle 85°, AWAY; each fighter once. It starts 34 px up, so it never reaches anyone standing on the floor beside her.
 - **Data:** `MoveData.ability` → `SplashData` (no numbers of its own; the move has them). Files:
   `characters/trine/splash_data.gd`, `splash_ability.gd`, `moves/up_special.tres`,
   `moves/splash.tres`.
