@@ -32,8 +32,8 @@ the drawing changes.
 charge. 10 / 0 / 12 (22) frames, on the ground or in the air. On frame 10 a hammer appears at
 (14, −16) from his feet, thrown toward his facing side at 20° upward (`projectile_angle_deg`) at
 260 px/s, and falls with gravity 600 px/s² (`projectile_gravity`), spinning. Hitbox 10×10;
-damage 10, base 150, growth 1.0, angle 40°, launched toward its flight side. **One hammer at a
-time** (K does nothing while his hammer is out). It's gone on a hit or a shield, when it lands on
+damage 10, base 150, growth 1.0, angle 40°, launched toward its flight side. **Again 40 ticks
+after a throw** (the [throw cooldown](../moves.md#side-special--projectile)), even while his hammer is still out. It's gone on a hit or a shield, when it lands on
 the main platform (it passes through the pass-through platforms), out of the blast zone, or after
 120 ticks. It can't hit its owner.
 

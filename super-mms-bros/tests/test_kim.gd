@@ -142,11 +142,16 @@ func test_hammer_flies_in_an_arc() -> void:
 	assert_gt(hammer.global_position.y, start.y, "then falls")
 
 
-func test_hammer_one_at_a_time() -> void:
+func test_no_second_hammer_within_the_throw_cooldown() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192), _special("none", 2, 20))
 	_steps(30)
 	assert_eq(_hammers().size(), 1)
-	assert_eq(_p1.move, Fighter.NO_MOVE, "the second press does nothing while it's out")
+	assert_eq(_p1.move, Fighter.NO_MOVE, "the second press does nothing within 40 ticks of the throw")
+
+
+func test_a_second_hammer_after_the_cooldown() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 192), _special("none", 2, 50))
+	assert_eq(_seen(Hammer, 80), 2, "he throws again 40 ticks after the first")
 
 
 func test_hammer_lands_and_is_gone() -> void:
@@ -536,3 +541,13 @@ func test_the_axe_chops() -> void:
 	var heard := _sounds_heard(_p1)
 	_steps(30)
 	assert_eq(heard.count(load("res://characters/kim/sounds/chop.wav")), 1)
+
+
+## The distinct entities of `kind` of P1's seen over `steps` steps.
+func _seen(kind: Variant, steps: int) -> int:
+	var seen := {}
+	for i in steps:
+		_match.step()
+		for entity in _match.get_entities(kind, 0):
+			seen[entity] = true
+	return seen.size()
