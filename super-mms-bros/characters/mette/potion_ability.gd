@@ -2,7 +2,7 @@ class_name PotionAbility
 extends FighterAbility
 ## Mette's potions (docs/specs/characters/mette.md#mette--potions): her down special switches the
 ## potion she holds (red → blue → green → red, red at every spawn); her side special throws a
-## flask of it (Flask), one at a time; her neutral special smashes it in front of her (red: damage,
+## flask of it (Flask), again `throw_cooldown` ticks after a throw; her neutral special smashes it in front of her (red: damage,
 ## blue: knockback, green: stun); her up special throws it at her feet (the flask jump: red
 ## blasts her up, green bounces her off a rubber ball, blue floats her up). On her move set, so one
 ## ability serves all four specials.
@@ -66,7 +66,7 @@ func phases() -> Array[StringName]:
 
 
 ## Neutral: smash (no charge). Down: switch (also in the air, never a dive). Sideways: throw,
-## unless her flask is out.
+## unless she threw less than `throw_cooldown` ticks ago.
 func pick_special(input: FighterInput, choice: StringName) -> StringName:
 	match Fighter.special_direction(input):
 		&"neutral_special":
@@ -74,7 +74,7 @@ func pick_special(input: FighterInput, choice: StringName) -> StringName:
 		&"down_special":
 			return &"down_special"
 		&"side_special":
-			return Fighter.NO_MOVE if flask_out else &"side_special"
+			return &"side_special" if fighter.can_throw(&"side_special") else Fighter.NO_MOVE
 	return choice
 
 
@@ -220,6 +220,7 @@ func spawn_entities(match_: Match) -> void:
 	flask.setup(fighter.player_index, at, velocity, potion, numbers,
 			fighter.projectile_data(move_data))
 	flask_out = true
+	fighter.note_throw(&"side_special")
 	match_.owner_sound.emit(fighter.player_index, THROW)
 
 

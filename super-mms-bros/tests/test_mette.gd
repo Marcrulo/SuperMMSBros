@@ -269,8 +269,8 @@ func test_flask_carries_the_chosen_potion() -> void:
 	assert_eq((_flasks()[0] as Flask).potion, BLUE)
 
 
-func test_one_flask_at_a_time() -> void:
-	# The second Side+B comes after the first throw ended, while its flask still flies.
+func test_no_second_flask_within_the_throw_cooldown() -> void:
+	# The second Side+B comes after the first throw ended, within 40 ticks of it.
 	await _place(Vector2(150, 192), Vector2(380, 192), _specials(["side", "side"], 24))
 	var seen: Dictionary = {}
 	for i in 60:
@@ -278,6 +278,16 @@ func test_one_flask_at_a_time() -> void:
 		for flask in _flasks():
 			seen[flask] = true
 	assert_eq(seen.size(), 1)
+
+
+func test_a_second_flask_after_the_cooldown() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 192), _specials(["side", "side"], 50))
+	var seen: Dictionary = {}
+	for i in 80:
+		_match.step()
+		for flask in _flasks():
+			seen[flask] = true
+	assert_eq(seen.size(), 2, "she throws again 40 ticks after the first")
 
 
 func test_flask_landing_leaves_a_puddle() -> void:

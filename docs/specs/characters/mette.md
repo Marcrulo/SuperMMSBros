@@ -37,8 +37,8 @@ the ground or in the air. She smashes the flask she holds in front of her: hitbo
 **Side special — throw a flask** (`side_special.tres` with `ability` → `PotionData`, the same
 resource): 10 / 0 / 14 (24) frames, on the ground or in the air. On frame 10 a flask of the
 colour she holds leaves her hand at (12, −18), flying toward her facing side at 230 px/s, 40°
-upward, falling with gravity 700 px/s². **One flask at a time:** while hers is in flight, the K
-press does nothing (as with the default projectile).
+upward, falling with gravity 700 px/s². **Again 40 ticks after a throw** (the
+[throw cooldown](../moves.md#side-special--projectile)), even while her flask is still in flight.
 
 - **It shatters** when it lands on a floor (the main platform or a pass-through platform, coming
   down onto its top), when it touches another fighter, or a shield. Its own thrower can't be hit
