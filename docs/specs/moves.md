@@ -103,8 +103,12 @@ Getting hit while charging loses the charge.
 
 - 10 / 0 / 12 (22) frames; the projectile appears on frame 10 at (16, −13), flying toward the
   fighter's facing side. Usable on the ground and in the air (gravity keeps working in the air).
-- **One projectile per fighter:** while the fighter's projectile is still out, side special can't be
-  started (the K press does nothing).
+- **Throw cooldown:** after a throw, the same move can throw again `throw_cooldown` ticks later
+  (`FighterStats`, 40 ticks = ⅔ s, counted from the frame the projectile appears), even while the
+  earlier one is still out; until then the K press does nothing. This holds for every thrown
+  projectile (the default one and the characters' own: see each character's spec), through
+  `Fighter.can_throw(move)` / `Fighter.note_throw(move)`, each move timed on its own. Summons that
+  stay (Michael's hands, Henrik's Susanne) and Stig's steered holy fire keep their own rules.
 - **The projectile:** 8×6 px, 240 px/s straight ahead, no gravity. Damage 5, base 90, growth 0.5,
   angle 30°, launches in the projectile's direction. It disappears when it hits a fighter or a
   shield, when it leaves the blast zone, or after 120 ticks. It passes through platforms. It

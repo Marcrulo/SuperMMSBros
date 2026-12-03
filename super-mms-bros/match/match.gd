@@ -351,6 +351,7 @@ func _spawn_projectiles() -> void:
 		var at := fighter.global_position + offset * fighter.size_scale()
 		var angle := _kick_angle(fighter, at, data)
 		var thrown := fighter.projectile_data(data)
+		fighter.note_throw(&"side_special")
 		# A volley: the first straight at `angle`, the others fanned out above and below it.
 		for i in maxi(data.projectile_count, 1):
 			var fan := ceili(i / 2.0) * data.projectile_spread_deg * (1 if i % 2 == 1 else -1)

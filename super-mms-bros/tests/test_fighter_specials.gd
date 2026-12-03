@@ -188,11 +188,25 @@ func test_other_air_moves_still_keep_the_facing() -> void:
 	assert_eq(_fighter.facing, 1)
 
 
-func test_side_special_waits_for_the_last_projectile() -> void:
+func test_side_special_waits_out_the_throw_cooldown() -> void:
 	await _start()
-	_fighter.has_projectile = true
+	_fighter.note_throw(&"side_special")
+	_run(FighterInput.new(), 38)
 	_run(_special(1.0), 1)
-	assert_ne(_fighter.state, Fighter.State.ATTACK, "nothing happens")
+	assert_ne(_fighter.state, Fighter.State.ATTACK, "nothing happens on the 39th tick after a throw")
+	_run(_special(1.0), 1)
+	assert_eq(_fighter.state, Fighter.State.ATTACK, "on the 40th tick it can throw again")
+	assert_eq(_fighter.move, &"side_special")
+
+
+func test_the_throw_cooldown_is_per_move_and_ends_at_spawn() -> void:
+	await _start()
+	_fighter.note_throw(&"neutral_special")
+	assert_true(_fighter.can_throw(&"side_special"), "another move isn't held back")
+	assert_false(_fighter.can_throw(&"neutral_special"))
+	_fighter.spawn_at(MIDDLE, 1)
+	assert_true(_fighter.can_throw(&"neutral_special"), "a new stock starts fresh")
+	assert_eq(_fighter.stats.throw_cooldown, 40)
 
 
 # --- Up: jump boost -------------------------------------------------------------------------------

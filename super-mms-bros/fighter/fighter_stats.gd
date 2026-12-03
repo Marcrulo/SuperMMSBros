@@ -113,4 +113,7 @@ extends Resource
 @export_group("Moves")
 ## Side special frames (from 1) during which a held side still turns the fighter.
 @export var side_special_turn_frames: int
+## Ticks after a throw before the same move can throw again, even with the first still out
+## (docs/specs/moves.md#side-special--projectile).
+@export var throw_cooldown: int = 40
 @export var moveset: MoveSet

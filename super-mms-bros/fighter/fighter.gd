@@ -53,8 +53,11 @@ var percent: float = 0.0
 var shield_health: float = 0.0
 ## Up special can be used once per stay in the air.
 var up_special_available: bool = true
-## Set by the Match each tick: this fighter's projectile is still out.
+## Set by the Match each tick: a default projectile of this fighter's is still out (read by the
+## trained CPU's observation; throwing again is up to can_throw()).
 var has_projectile: bool = false
+## Ticks until each throwing move may throw again, by move name (note_throw(), can_throw()).
+var _throw_wait: Dictionary[StringName, int] = {}
 ## Lives left; the Match takes one on a KO.
 var stocks: int = 0
 ## Ticks left in which the fighter can't be hit (after respawning). Counted down by the Match.
@@ -567,6 +570,7 @@ func spawn_at(spawn_position: Vector2, spawn_facing: int) -> void:
 	shield_health = stats.shield_max
 	up_special_available = true
 	has_projectile = false
+	_throw_wait.clear()
 	_can_short_hop = false
 	_fast_falling = false
 	_down_hold_ticks = 0
@@ -595,12 +599,31 @@ func spawn_at(spawn_position: Vector2, spawn_facing: int) -> void:
 	set_collision_mask_value(STAGE_PLATFORM_LAYER, true)
 
 
+## True when `move_name` may throw now: `throw_cooldown` ticks have passed since its last throw
+## (docs/specs/moves.md#side-special--projectile).
+func can_throw(move_name: StringName) -> bool:
+	return _throw_wait.get(move_name, 0) <= 0
+
+
+## Call on the tick `move_name` throws its projectile: the next throw waits `throw_cooldown` ticks.
+func note_throw(move_name: StringName) -> void:
+	_throw_wait[move_name] = stats.throw_cooldown
+
+
+func _count_down_throws() -> void:
+	for move_name: StringName in _throw_wait.keys():
+		_throw_wait[move_name] -= 1
+		if _throw_wait[move_name] <= 0:
+			_throw_wait.erase(move_name)
+
+
 ## Advances the fighter by one tick. Must run inside a physics frame, because move_and_slide()
 ## takes its time step from the physics engine (which is 1/60 s there).
 func tick(input: FighterInput) -> void:
 	assert(Engine.is_in_physics_frame(), "Fighter.tick() must run inside a physics frame")
 	_take_ground_modifiers()
 	_count_down_hold(input)
+	_count_down_throws()
 	if state == State.KO:
 		return
 	if state == State.HELD:
@@ -1010,7 +1033,7 @@ func _pick_special(input: FighterInput) -> StringName:
 		&"down_special":
 			choice = &"down_special_dive" if state == State.AIR else &"down_special"
 		&"side_special":
-			choice = &"side_special" if not has_projectile else NO_MOVE
+			choice = &"side_special" if can_throw(&"side_special") else NO_MOVE
 		_:
 			choice = &"neutral_special_charge"
 	for a in abilities:

@@ -40,7 +40,7 @@ func _steps(count: int) -> void:
 		_match.step()
 
 
-func _fire(times := 1) -> Array[FighterInput]:
+func _fire(times := 1, gap := 30) -> Array[FighterInput]:
 	var inputs: Array[FighterInput] = []
 	for i in times:
 		var special := FighterInput.new()
@@ -49,7 +49,7 @@ func _fire(times := 1) -> Array[FighterInput]:
 		special.move_x = 1.0
 		inputs.append(FighterInput.new())
 		inputs.append(special)
-		for j in 30:
+		for j in gap:
 			inputs.append(FighterInput.new())
 	return inputs
 
@@ -131,10 +131,21 @@ func test_projectile_leaving_the_blast_zone_disappears() -> void:
 	assert_eq(_match.get_projectiles().size(), 0, "flew out past x 552")
 
 
-func test_one_projectile_at_a_time() -> void:
-	await _place(Vector2(100, 192), Vector2(240, 108), _fire(3))
-	_steps(80)
+func test_no_second_projectile_within_the_throw_cooldown() -> void:
+	# The second press comes 23 ticks after the first projectile appeared.
+	await _place(Vector2(100, 192), Vector2(240, 108), _fire(2))
+	_steps(60)
 	assert_eq(_match.get_projectiles().size(), 1, "the second press did nothing")
+
+
+func test_a_second_projectile_after_the_cooldown_while_the_first_flies() -> void:
+	# The second press comes 43 ticks after the first projectile appeared (it flies 120).
+	await _place(Vector2(100, 192), Vector2(240, 108), _fire(2, 50))
+	_steps(11)
+	var first := _match.get_projectiles()[0]
+	_steps(52)
+	assert_eq(_match.get_projectiles().size(), 2, "both out at once")
+	assert_true(first in _match.get_projectiles(), "the first is still flying")
 
 
 func test_shield_blocks_a_projectile() -> void:
