@@ -2,15 +2,11 @@ class_name FireballAbility
 extends FighterAbility
 ## Magnus's fireball (docs/specs/characters/magnus.md#side-special--fireball-fire): his side
 ## special (the default move: turning first, frames from its MoveData) throws a Fireball entity
-## instead of the default projectile, one at a time, aimed at the head of the nearest foe in front
+## instead of the default projectile (again `throw_cooldown` after a throw), aimed at the head of the nearest foe in front
 ## of him and in range (else straight ahead).
 
 ## His fireball's sound, by name (sounds()).
 const FIRE := &"magnus_fire"
-
-## His last fireball (it may be gone already: see _has_fireball()).
-var _fireball_out: Fireball = null
-
 
 func _move_data() -> MoveData:
 	return fighter.stats.moveset.get(slot) as MoveData
@@ -20,20 +16,11 @@ func replaces(move: StringName) -> bool:
 	return move == slot
 
 
-## Side+B does nothing while his fireball is out.
+## Side+B does nothing until `throw_cooldown` ticks after his last throw.
 func pick_special(input: FighterInput, choice: StringName) -> StringName:
 	if Fighter.special_direction(input) != slot:
 		return choice
-	return Fighter.NO_MOVE if _has_fireball() else choice
-
-
-## True while his fireball is still in the match.
-func _has_fireball() -> bool:
-	return is_instance_valid(_fireball_out) and not _fireball_out.removed
-
-
-func reset() -> void:
-	_fireball_out = null
+	return choice if fighter.can_throw(slot) else Fighter.NO_MOVE
 
 
 func spawn_entities(match_: Match) -> void:
@@ -48,7 +35,7 @@ func spawn_entities(match_: Match) -> void:
 	match_.add_entity(ball)
 	ball.setup(fighter.player_index, _aim(match_, at, hit), at, hit,
 			(data as FireballData).flicker_ticks, _landed)
-	_fireball_out = ball
+	fighter.note_throw(slot)
 	match_.owner_sound.emit(fighter.player_index, FIRE)
 
 

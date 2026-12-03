@@ -292,7 +292,7 @@ func test_fireball_flies_straight_with_the_foe_out_of_range() -> void:
 	assert_eq(ball.velocity, Vector2(260, 0))
 
 
-func test_only_one_fireball_at_a_time() -> void:
+func test_no_second_fireball_within_the_throw_cooldown() -> void:
 	var inputs := _special(1.0)
 	for i in 30:
 		inputs.append(FighterInput.new())
@@ -300,7 +300,16 @@ func test_only_one_fireball_at_a_time() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192), inputs)
 	_steps(34)
 	assert_eq(_match.get_entities(Fireball, 0).size(), 1)
-	assert_ne(_p1.state, Fighter.State.ATTACK, "Side+B does nothing while the fireball is out")
+	assert_ne(_p1.state, Fighter.State.ATTACK, "Side+B does nothing within 40 ticks of the throw")
+
+
+func test_a_second_fireball_after_the_cooldown() -> void:
+	var inputs := _special(1.0)
+	for i in 50:
+		inputs.append(FighterInput.new())
+	inputs.append_array(_special(1.0))
+	await _place(Vector2(150, 192), Vector2(380, 192), inputs)
+	assert_eq(_seen(Fireball, 80), 2, "Side+B throws again 40 ticks after the first")
 
 
 func test_the_fireball_roars_as_it_appears() -> void:
@@ -422,3 +431,13 @@ func test_the_angry_face_is_red() -> void:
 				red_face += 1
 	assert_gt(red_face, 60, "a flushed face")
 	assert_eq(image.get_height(), normal.get_height())
+
+
+## The distinct entities of `kind` of P1's seen over `steps` steps.
+func _seen(kind: Variant, steps: int) -> int:
+	var seen := {}
+	for i in steps:
+		_match.step()
+		for entity in _match.get_entities(kind, 0):
+			seen[entity] = true
+	return seen.size()

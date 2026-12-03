@@ -13,7 +13,7 @@ below is a starting value, tuned in playtesting.
 | Special | Element | Idea |
 |---|---|---|
 | B | Water | Crying: tears arc out of his eyes to both sides |
-| Side+B | Fire | Fireball, aimed at the nearest enemy's head in front of him, one at a time |
+| Side+B | Fire | Fireball, aimed at the nearest enemy's head in front of him, again 40 ticks after a throw |
 | Up+B | Air | Fart burst: pushes everyone near him away, throws him high up, leaves a fart cloud |
 | Down+B | Earth | Angry ground smash: red in the face, rocks burst up on both sides (in the air he dives first) |
 
@@ -50,7 +50,8 @@ below is a starting value, tuned in playtesting.
 - It flies at 260 px/s for at most 90 ticks; hitbox 12×10, damage 5, base 95,
   growth 0.75, angle 30°, launched toward the side it flies to. Gone on a hit, a shield, the blast zone
   or its time; it flies through the stage.
-- **One fireball at a time:** while his fireball is out, Side+B does nothing.
+- **Throw cooldown:** Side+B throws again 40 ticks after his last fireball (the [throw cooldown](../moves.md#side-special--projectile)), even
+  while that one is still out.
 
 ### Up special — fart burst (Air)
 
