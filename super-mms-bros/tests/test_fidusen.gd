@@ -267,13 +267,18 @@ func test_book_hits() -> void:
 	assert_eq(_books().size(), 0, "gone on the hit")
 
 
-func test_one_book_at_a_time() -> void:
+func test_no_second_book_within_the_throw_cooldown() -> void:
 	# The second B comes on step 29, after the first throw (22 frames) and before the book lands.
 	await _place(Vector2(150, 192), Vector2(400, 192), _special("neutral", 2, 25))
 	_steps(30)
 	assert_eq(_books().size(), 1)
-	assert_ne(_p1.move, &"book_throw", "no second throw while the book is out")
+	assert_ne(_p1.move, &"book_throw", "no second throw within 40 ticks of the first")
 	assert_eq(_p1.state, Fighter.State.IDLE)
+
+
+func test_a_second_book_after_the_cooldown() -> void:
+	await _place(Vector2(150, 192), Vector2(400, 192), _special("neutral", 2, 50))
+	assert_eq(_seen(Book, 80), 2, "B throws again 40 ticks after the first throw")
 
 
 func test_no_charge_on_b() -> void:
@@ -468,3 +473,13 @@ func _peels() -> Array[Peel]:
 	var found: Array[Peel] = []
 	found.assign(_match.get_entities(Peel))
 	return found
+
+
+## The distinct entities of `kind` of P1's seen over `steps` steps.
+func _seen(kind: Variant, steps: int) -> int:
+	var seen := {}
+	for i in steps:
+		_match.step()
+		for entity in _match.get_entities(kind, 0):
+			seen[entity] = true
+	return seen.size()

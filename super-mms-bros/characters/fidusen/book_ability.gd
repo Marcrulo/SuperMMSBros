@@ -2,12 +2,11 @@ class_name BookAbility
 extends FighterAbility
 ## Fidusen's book throw (docs/specs/characters/fidusen.md#fidusen--banana-book-vine): his neutral
 ## special (no charge, also in the air) is the phase `book_throw`; on its frame `startup` a Book
-## leaves his hand, thrown upward at an angle and falling. One book of his at a time.
+## leaves his hand, thrown upward at an angle and falling. Again `throw_cooldown` ticks after a throw, even with a
+## book still out.
 
 const THROW := &"book_throw"
 
-## True while a book of his is still out (as of this tick's spawning).
-var _out := false
 
 
 func _numbers() -> BookData:
@@ -22,15 +21,11 @@ func phases() -> Array[StringName]:
 	return [THROW]
 
 
-func reset() -> void:
-	_out = false
-
-
-## B throws a book, unless his book is still out (then nothing).
+## B throws a book, unless he threw one less than `throw_cooldown` ticks ago (then nothing).
 func pick_special(input: FighterInput, choice: StringName) -> StringName:
 	if Fighter.special_direction(input) != slot:
 		return choice
-	return Fighter.NO_MOVE if _out else THROW
+	return THROW if fighter.can_throw(slot) else Fighter.NO_MOVE
 
 
 ## Its move's own frames (no hitbox of its own: the book is the hit).
@@ -43,7 +38,6 @@ func phase_finished(_move: StringName) -> bool:
 
 
 func spawn_entities(match_: Match) -> void:
-	_out = not match_.get_entities(Book, fighter.player_index).is_empty()
 	var move_data := _move_data()
 	if not (fighter.state == Fighter.State.ATTACK and fighter.move == THROW
 			and fighter.state_frame == move_data.startup):
@@ -55,7 +49,7 @@ func spawn_entities(match_: Match) -> void:
 	match_.add_entity(book)
 	book.setup(fighter.player_index, fighter.facing, at, fighter.projectile_data(move_data),
 			_numbers(), fighter.character_id)
-	_out = true
+	fighter.note_throw(slot)
 
 
 # --- Presentation -----------------------------------------------------------------------------

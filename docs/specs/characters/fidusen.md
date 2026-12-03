@@ -43,8 +43,8 @@ He is **not** floatier: gravity, fall speed and jumps are the default's. His own
 (`BookData.gravity`), spinning. Hitbox 10×8; damage 7, base 120, growth 0.7, angle 40°,
 launched in its flying direction. It's gone on a hit or a shield, when it lands on the main
 platform (it passes through the pass-through platforms), out of the blast zone, after 120 ticks
-(`projectile_lifetime`), or when he's KO'd. **One book at a time**: B does nothing while his
-book is out.
+(`projectile_lifetime`), or when he's KO'd. **Again 40 ticks after a throw** (the
+[throw cooldown](../moves.md#side-special--projectile)), even while his book is still out.
 
 **Side special — pounce** (`side_special.tres` with `ability` → `PounceData`; phases `pounce`,
 `pounce_cling`), like a monkey flip: he leaps at the opponent, latches on and hits them.
