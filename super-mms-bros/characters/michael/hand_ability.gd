@@ -18,7 +18,11 @@ func reset() -> void:
 
 ## How many of his hands are still out.
 func hands_out() -> int:
-	_hands = _hands.filter(func(h: Hand) -> bool: return not h.removed)
+	var out: Array[Hand] = []
+	for hand in _hands:
+		if is_instance_valid(hand) and not hand.removed:
+			out.append(hand)
+	_hands = out
 	return _hands.size()
 
 

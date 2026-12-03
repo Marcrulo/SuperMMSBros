@@ -154,6 +154,15 @@ func test_two_hands_at_a_time() -> void:
 	assert_ne(_p1.state, Fighter.State.ATTACK, "the third press does nothing")
 
 
+func test_he_can_summon_again_once_his_hands_are_gone() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 192), _summon(4, 60))
+	for i in 3:
+		_steps(62)
+		assert_eq(_hands().size(), 0, "the last hand is gone (%d)" % i)
+	_steps(SPAWN)
+	assert_eq(_hands().size(), 1, "the 4th summon still works")
+
+
 func test_hand_stays_put_when_michael_moves() -> void:
 	var inputs := _summon(1, 0)
 	for i in 40:
