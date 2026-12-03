@@ -56,7 +56,8 @@ func get_hitbox_rect() -> Rect2:
 	return Rect2(global_position - data.flask_size / 2.0, data.flask_size)
 
 
-## Hits the first other fighter it touches (a shield blocks it); either way it shatters.
+## Hits the first other fighter it touches (a shield blocks it); either way it shatters. A hit that
+## lands soaks the fighter in its potion (Soak).
 func collect_hits(match_: Match, hits: Array[Dictionary]) -> void:
 	if shattered:
 		return
@@ -72,6 +73,8 @@ func collect_hits(match_: Match, hits: Array[Dictionary]) -> void:
 				"register": func(_victim_index: int) -> void:
 					_shatter(match_)
 					match_.remove_entity(self),
+				"landed": func(struck: Fighter) -> void:
+					Soak.soak(match_, owner_index, struck, potion, data),
 			})
 			return
 

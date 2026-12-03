@@ -127,7 +127,8 @@ func test_mette_has_her_own_down_and_side_special() -> void:
 	var data := moves.ability as PotionData
 	assert_eq([data.flask_speed, data.flask_angle_deg, data.flask_gravity, data.flask_spawn],
 		[230.0, 40.0, 700.0, Vector2(12, -18)])
-	assert_eq([data.puddle_width, data.puddle_lifetime, data.max_puddles], [56.0, 720, 2])
+	assert_eq([data.puddle_width, data.puddle_lifetime, data.max_puddles], [56.0, 720, 4])
+	assert_eq(data.soak_frames, 180)
 	var hits := [data.smash_red, data.smash_blue, data.smash_green]
 	var values: Array = []
 	for hit: MoveData in hits:
@@ -299,6 +300,51 @@ func test_flask_hits_a_fighter_and_splashes_below() -> void:
 	assert_eq(_puddles()[0].global_position.y, 192.0)
 
 
+func test_a_direct_hit_soaks_the_fighter() -> void:
+	await _place(Vector2(150, 192), Vector2(180, 192), _specials(["side"], 30))
+	_steps(16)
+	var soaks := _match.get_entities(Soak)
+	assert_eq(soaks.size(), 1)
+	assert_eq((soaks[0] as Soak).victim_index, 1)
+	assert_eq((soaks[0] as Soak).potion, RED)
+
+
+func test_red_soak_burns_like_acid_even_in_the_air() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 100))
+	Soak.soak(_match, 0, _p2, RED, _data())
+	_steps(30)
+	assert_almost_eq(_p2.percent, 6.0, 0.01, "2 % every 10 ticks, off the floor")
+	assert_ne(_p2.state, Fighter.State.HITSTUN, "no hitstun")
+
+
+func test_blue_and_green_soaks_change_the_ground() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 192))
+	Soak.soak(_match, 0, _p2, BLUE, _data())
+	_steps(1)
+	assert_almost_eq(_p2.ground_grip, 0.03, 0.001)
+	Soak.soak(_match, 0, _p2, GREEN, _data())
+	_steps(1)
+	assert_eq(_match.get_entities(Soak).size(), 1, "a new soak replaces the old")
+	assert_almost_eq(_p2.ground_speed, 0.2, 0.001)
+	assert_almost_eq(_p2.ground_jump, 0.45, 0.001)
+	assert_eq(_p2.ground_grip, 1.0)
+
+
+func test_soak_wears_off_after_three_seconds() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 192))
+	Soak.soak(_match, 0, _p2, BLUE, _data())
+	_steps(179)
+	assert_eq(_match.get_entities(Soak).size(), 1)
+	_steps(1)
+	assert_eq(_match.get_entities(Soak).size(), 0)
+
+
+func test_a_blocked_flask_soaks_no_one() -> void:
+	await _place(Vector2(150, 192), Vector2(180, 192), _specials(["side"], 30), _shielding(40))
+	_steps(16)
+	assert_eq(_match.get_entities(Soak).size(), 0)
+
+
 func test_flask_on_a_shield_splashes_too() -> void:
 	await _place(Vector2(150, 192), Vector2(180, 192), _specials(["side"], 30), _shielding(40))
 	_steps(16)
@@ -325,13 +371,16 @@ func test_splash_makes_a_puddle_there() -> void:
 	assert_eq(puddle.get_area_rect(), Rect2(212, 186, 56, 6))
 
 
-func test_at_most_two_puddles_the_oldest_goes() -> void:
+func test_at_most_four_puddles_the_oldest_goes() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192))
-	_splash(120, RED)
-	_splash(200, BLUE)
-	_splash(300, GREEN)
-	assert_eq(_puddles().size(), 2)
-	assert_eq(_puddles()[0].global_position.x, 200.0)
+	_splash(110, RED)
+	_splash(170, BLUE)
+	_splash(230, GREEN)
+	_splash(290, RED)
+	assert_eq(_puddles().size(), 4)
+	_splash(350, BLUE)
+	assert_eq(_puddles().size(), 4)
+	assert_eq(_puddles()[0].global_position.x, 170.0)
 	assert_eq(_reactions().size(), 0, "no reaction")
 
 
@@ -438,14 +487,14 @@ func test_steam_blows_everyone_upward_once() -> void:
 	_splash(240, BLUE)
 	_steps(1)
 	for f in [_p1, _p2]:
-		assert_almost_eq(f.percent, 5.0, 0.01)
+		assert_almost_eq(f.percent, 9.0, 0.01)
 		assert_eq(f.state, Fighter.State.HITSTUN)
 		assert_lt(f.velocity.y, -100.0, "blown up")
 		assert_almost_eq(f.velocity.x, 0.0, 0.01, "straight up")
-	_steps(39)
-	assert_almost_eq(_p2.percent, 5.0, 0.01, "one hit per steam")
+	_steps(49)
+	assert_almost_eq(_p2.percent, 9.0, 0.01, "one hit per steam")
 	_steps(1)
-	assert_eq(_reactions().size(), 0, "gone after 40 ticks")
+	assert_eq(_reactions().size(), 0, "gone after 50 ticks")
 
 
 func test_explosion_launches_away_from_its_center() -> void:
@@ -453,8 +502,8 @@ func test_explosion_launches_away_from_its_center() -> void:
 	_splash(240, RED)
 	_splash(240, GREEN)
 	_steps(1)
-	assert_almost_eq(_p1.percent, 18.0, 0.01, "Mette too")
-	assert_almost_eq(_p2.percent, 18.0, 0.01)
+	assert_almost_eq(_p1.percent, 24.0, 0.01, "Mette too")
+	assert_almost_eq(_p2.percent, 24.0, 0.01)
 	assert_lt(_p1.velocity.x, 0.0, "left of it: launched left")
 	assert_gt(_p2.velocity.x, 0.0, "right of it: launched right")
 	_steps(6)
@@ -479,12 +528,12 @@ func test_foam_pillar_becomes_a_platform() -> void:
 	assert_false(foam.is_platform_solid(), "not while rising")
 	_steps(12)
 	assert_true(foam.is_platform_solid())
-	assert_eq(foam.top_y(), 136.0, "56 px above the floor")
+	assert_eq(foam.top_y(), 120.0, "72 px above the floor")
 	_p2.spawn_at(Vector2(FOAM_X, 100), -1)
 	_p2.invulnerable_frames = 0
 	_steps(60)
 	assert_true(_p2.is_on_floor())
-	assert_almost_eq(_p2.global_position.y, 136.0, 1.0, "standing on the foam")
+	assert_almost_eq(_p2.global_position.y, 120.0, 1.0, "standing on the foam")
 
 
 func test_foam_shrinks_away_after_seven_seconds() -> void:
@@ -510,7 +559,7 @@ func test_rising_foam_pops_a_fighter_on_top() -> void:
 	assert_ne(_p2.state, Fighter.State.HITSTUN, "no hitstun")
 	_steps(120)
 	assert_true(_p2.is_on_floor())
-	assert_almost_eq(_p2.global_position.y, 136.0, 1.0, "lands on top")
+	assert_almost_eq(_p2.global_position.y, 120.0, 1.0, "lands on top")
 
 
 # --- HUD ------------------------------------------------------------------------------------------

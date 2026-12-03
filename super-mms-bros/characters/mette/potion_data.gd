@@ -60,6 +60,9 @@ extends AbilityData
 @export var ice_grip: float
 @export var glue_speed: float
 @export var glue_jump: float
+## A flask that hits a fighter straight on soaks it: its colour's effect for this many ticks,
+## wherever it is (Soak).
+@export var soak_frames: int
 
 @export_group("Sounds")
 ## Her own sounds (docs/specs/sound.md#character-sounds); none = silent. A flask breaking (the smash

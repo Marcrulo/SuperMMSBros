@@ -44,6 +44,11 @@ press does nothing (as with the default projectile).
   down onto its top), when it touches another fighter, or a shield. Its own thrower can't be hit
   by her flask in flight.
 - **Hitting a fighter:** 4 % damage, base 80, growth 0.5, angle 40°, launched in its direction.
+- **Soaked:** a fighter it hits (not one that shields it) is soaked in the potion (`Soak`,
+  `soak.gd`) and feels that colour's puddle effect right away, wherever it is, for 180 ticks
+  (`soak_frames`): 🔴 the acid's 2 % every 10 ticks (also in the air), 🔵 the ice's grip and 🟢
+  the glue's speed and jump on the floor (as standing in the puddle). One soak per fighter: a new
+  one replaces it; a KO washes it off. Drops of the potion run down its body while it lasts.
 - **Splash:** where it shatters, its potion falls onto the floor below (the floor it landed on, or
   the floor under where it hit a fighter or shield, if that is at most 48 px below). With no floor
   that close, it splashes away and nothing happens.
@@ -77,7 +82,7 @@ potion (each is its own phase: `mette_blast`, `mette_bounce`, `mette_float`):
 
 **Puddles:** a splash on the floor makes a puddle of its colour: 56 px wide, its bottom center on
 the floor at the splash point; its area is 56 × 6 above the floor. It lasts 720 ticks (12 s). **Up
-to 2 puddles** of hers at once: a 3rd removes her oldest (no reaction).
+to 4 puddles** of hers at once: a 5th removes her oldest (no reaction).
 
 - A splash that lands on a puddle (its point within the puddle's width, on the same floor):
   - **same colour:** the puddle is refilled (its 720 ticks start over); no new puddle.
@@ -97,18 +102,18 @@ fighter at most once per reaction; a shield blocks them like any hit):
 
 | Colours | Reaction | Area (bottom center on the floor) | Lasts | Hit |
 |---|---|---|---|---|
-| 🔴 + 🔵 | **steam**: a column that blows fighters upward | 32 × 128 | 40 ticks | 5 %, base 300, growth 0.6, angle 90° |
-| 🔴 + 🟢 | **explosion** | 84 × 60 | 6 ticks | 18 %, base 240, growth 2.0, angle 50°, away from its center |
-| 🔵 + 🟢 | **elephant toothpaste**: a foam pillar | 32 wide, rising to 56 high | see below | none |
+| 🔴 + 🔵 | **steam**: a column that blows fighters upward | 40 × 160 | 50 ticks | 9 %, base 380, growth 1.0, angle 90° |
+| 🔴 + 🟢 | **explosion** | 104 × 76 | 6 ticks | 24 %, base 280, growth 2.5, angle 50°, away from its center |
+| 🔵 + 🟢 | **elephant toothpaste**: a foam pillar | 40 wide, rising to 72 high | see below | none |
 
 - **The foam pillar** rises out of the floor over 12 ticks, stands for 420 ticks (7 s), then
   shrinks back into the floor over 20 ticks and is gone. Once fully risen, its top is a
   **pass-through platform** (stand on it, jump up through it, drop down through it). While it
-  rises, a fighter standing in it is popped up once (vertical speed −440 px/s, no damage, no
+  rises, a fighter standing in it is popped up once (vertical speed −560 px/s, no damage, no
   hitstun), so it ends up above the pillar.
 
 Files: `characters/mette/` (`potion_data.gd`, `potion_ability.gd`, `flask.gd`, `puddle.gd`,
-`reaction.gd`, `rubber_ball.gd`, `potion_badge.gd`, `potion_look.gd`), `characters/mette/moves/` (`moveset.tres`,
+`reaction.gd`, `soak.gd`, `rubber_ball.gd`, `potion_badge.gd`, `potion_look.gd`), `characters/mette/moves/` (`moveset.tres`,
 `neutral_special.tres`, `smash_red.tres`, `smash_blue.tres`, `smash_green.tres`, `down_special.tres`, `side_special.tres`, `potions.tres`, `steam_hit.tres`, `explosion_hit.tres`, `up_blast.tres`, `up_ball.tres`).
 
 ### Sounds
