@@ -17,6 +17,9 @@ var _moves: Array[Dictionary] = []
 var _self_destructs: Array[int] = []
 var _prev_move: Array[StringName] = []
 var _last_percent: Array[float] = []
+## Per fighter: all the damage it took (hits, burns, acid…), and its % at the last step's end.
+var _taken: Array[float] = []
+var _step_percent: Array[float] = []
 ## Per victim: [move name, tick] of the last hit that landed on it.
 var _last_hit: Array = []
 ## Per fighter: MoveData → its move set slot.
@@ -36,6 +39,8 @@ func start() -> void:
 	_self_destructs.clear()
 	_prev_move.clear()
 	_last_percent.clear()
+	_taken.clear()
+	_step_percent.clear()
 	_last_hit.clear()
 	_slot_of.clear()
 	for fighter in _match.get_fighters():
@@ -43,6 +48,8 @@ func start() -> void:
 		_self_destructs.append(0)
 		_prev_move.append(Fighter.NO_MOVE)
 		_last_percent.append(fighter.percent)
+		_taken.append(0.0)
+		_step_percent.append(fighter.percent)
 		_last_hit.append(null)
 		var slots := {}
 		for slot in MOVE_SLOTS:
@@ -62,6 +69,9 @@ func before_step() -> void:
 func after_step() -> void:
 	for i in _match.get_fighters().size():
 		var fighter := _match.get_fighter(i)
+		# A KO resets % to 0: only rises count.
+		_taken[i] += maxf(fighter.percent - _step_percent[i], 0.0)
+		_step_percent[i] = fighter.percent
 		if fighter.move != _prev_move[i] and fighter.move != Fighter.NO_MOVE:
 			_entry(i, String(fighter.move))[0] += 1
 		_prev_move[i] = fighter.move
@@ -115,5 +125,6 @@ func record(names: Array[String]) -> Dictionary:
 		"ticks": _match.tick,
 		"stocks": [_match.get_fighter(0).stocks, _match.get_fighter(1).stocks],
 		"self_destructs": _self_destructs,
+		"damage_taken": _taken,
 		"moves": _moves,
 	}

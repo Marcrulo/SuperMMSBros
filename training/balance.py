@@ -78,6 +78,10 @@ def report(rows: list[dict]) -> str:
     matchup = defaultdict(lambda: [0.0, 0])
     moves = defaultdict(lambda: np.zeros(4))  # (character, move) -> uses, hits, damage, kos
     kos_by_char = defaultdict(int)
+    # All damage (hits, burns, acid…), from records that have it.
+    taken_all = defaultdict(float)
+    dealt_all = defaultdict(float)
+    games_all = defaultdict(int)
     for r in rows:
         a, b = r["characters"]
         for p, (me, other) in enumerate([(a, b), (b, a)]):
@@ -85,6 +89,10 @@ def report(rows: list[dict]) -> str:
             score = 0.5 if r["winner"] == -1 else (1.0 if r["winner"] == p else 0.0)
             wins[me] += score
             sds[me] += r["self_destructs"][p]
+            if "damage_taken" in r:
+                games_all[me] += 1
+                taken_all[me] += r["damage_taken"][p]
+                dealt_all[me] += r["damage_taken"][1 - p]
             mu = matchup[(me, other)]
             mu[0] += score
             mu[1] += 1
@@ -99,15 +107,19 @@ def report(rows: list[dict]) -> str:
            "the network plays it badly so far, not only because it is weak.\n"]
 
     out.append("## Characters\n")
-    out.append("| Character | Games | Win rate | 95 % interval | Verdict | Damage dealt / game | KOs / game | Self-destructs / game |")
-    out.append("|---|---|---|---|---|---|---|---|")
+    out.append("| Character | Games | Win rate | 95 % interval | Verdict | Damage from hits / game | KOs / game | Self-destructs / game | All damage dealt / taken per game |")
+    out.append("|---|---|---|---|---|---|---|---|---|")
     order = sorted(games, key=lambda c: -wins[c] / games[c])
+
+    def all_dmg(c: str) -> str:
+        m = games_all[c]
+        return f"{dealt_all[c] / m:.0f} / {taken_all[c] / m:.0f} %" if m else "—"
     for c in order:
         n = games[c]
         lo, hi = wilson(wins[c], n)
         verdict = "—" if n < MIN_GAMES else ("**strong**" if lo > 0.5 else "**weak**" if hi < 0.5 else "ok")
         out.append(f"| {c} | {n} | {wins[c] / n:.0%} | {lo:.0%}–{hi:.0%} | {verdict} | "
-                   f"{dealt[c] / n:.0f} % | {kos_by_char[c] / n:.2f} | {sds[c] / n:.2f} |")
+                   f"{dealt[c] / n:.0f} % | {kos_by_char[c] / n:.2f} | {sds[c] / n:.2f} | {all_dmg(c)} |")
 
     out.append("\n## Matchups\n\nRow character's win rate against the column character "
                f"(blank: fewer than 10 games).\n")
@@ -150,7 +162,7 @@ def report(rows: list[dict]) -> str:
                 expected = median[m] / 100 * uses
                 if kos >= 5 and kos >= 2 * expected and poisson_sf(int(kos), expected) < P_FLAG:
                     note = "**high**"
-                elif expected >= 5 and kos <= expected / 2 and poisson_cdf(int(kos), expected) < P_FLAG:
+                elif hits > 0 and expected >= 5 and kos <= expected / 2 and poisson_cdf(int(kos), expected) < P_FLAG:
                     note = "**low**"
             if note:
                 flagged.append(f"{c} {m}: {int(kos)} KOs in {int(uses)} uses = {ko_rate:.1f} / 100 "
