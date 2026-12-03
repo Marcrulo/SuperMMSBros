@@ -167,10 +167,16 @@ func test_volley_throws_three_in_a_fan() -> void:
 	assert_eq(angles, [-12.0, 0.0, 12.0])
 
 
-func test_no_new_volley_while_one_is_out() -> void:
+func test_no_new_volley_within_the_throw_cooldown() -> void:
 	await _place(Vector2(150, 192), Vector2(60, 192), _moves("volley", 2, 10))
 	_steps(11 + 12 + 11)
 	assert_eq(_match.get_projectiles().size(), 3)
+
+
+func test_a_new_volley_after_the_cooldown_while_the_first_flies() -> void:
+	await _place(Vector2(150, 192), Vector2(60, 192), _moves("volley", 2, 50))
+	_steps(11 + 52 + 1)
+	assert_eq(_match.get_projectiles().size(), 6, "two volleys out at once")
 
 
 ## Steps until P2 is first hit; returns [P2's %, its launch speed].

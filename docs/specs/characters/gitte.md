@@ -35,7 +35,7 @@ growth 1.8, angle 38°, FACING. Her charge glow is on the open blades (`charge_g
 small scissors fly out at once from (16, −14), straight, in a fan: 0°, +12° and −12°
 (`projectile_count` 3, `projectile_spread_deg` 12), 260 px/s, 90 ticks, hitbox 8×6, each damage 4,
 base 90, growth 0.5, angle 30°, launched in their direction. Each can hit once and is gone on a
-hit, a shield, the blast zone or its time. No new volley while any of hers is still out. They
+hit, a shield, the blast zone or its time. A new volley 40 ticks after the last (the [throw cooldown](../moves.md#side-special--projectile)), even with scissors still out. They
 spin while flying (her own picture).
 
 **Down special — stance switch** (`down_special.tres` with `ability` → `StanceData`): 15 / 0 / 0
