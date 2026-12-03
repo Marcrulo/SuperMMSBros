@@ -6,7 +6,9 @@ extends GutTest
 const MATCH_SCENE := preload("res://match/match.tscn")
 const MICHAEL := "slot_05"
 ## Steps until the hand appears.
-const SPAWN := 11
+const SPAWN := 7
+## Ticks the hand hovers.
+const HOVER := 24
 
 var _match: Match
 var _p1: Fighter
@@ -82,7 +84,7 @@ func test_michael_summons_and_keeps_the_other_default_moves() -> void:
 			"down_special_dive"]:
 		assert_eq(moves.get(name), defaults.get(name), name)
 	var summon := moves.neutral_special
-	assert_eq([summon.startup, summon.active, summon.recovery, summon.charge_frames], [10, 0, 7, 0])
+	assert_eq([summon.startup, summon.active, summon.recovery, summon.charge_frames], [6, 0, 6, 0])
 	assert_null(defaults.neutral_special.ability, "the default neutral special charges")
 
 
@@ -90,8 +92,8 @@ func test_hand_data_matches_the_spec() -> void:
 	var hand := _hand_data()
 	assert_eq(hand.offset, Vector2(60, -50))
 	assert_eq(hand.size, Vector2(28, 20))
-	assert_eq([hand.hover_frames, hand.impact_frames], [60, 8])
-	assert_eq(hand.slam_speed, 600.0)
+	assert_eq([hand.hover_frames, hand.impact_frames, hand.max_hands], [24, 8, 2])
+	assert_eq(hand.slam_speed, 960.0)
 	var hover := hand.hover_hit
 	assert_eq([hover.damage, hover.base_knockback, hover.angle_deg], [4.0, 100.0, 45.0])
 	assert_almost_eq(hover.knockback_growth, 0.4, 0.0001)
@@ -116,7 +118,7 @@ func test_floor_below() -> void:
 func test_summon_spawns_the_hand_in_front() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192), _summon())
 	_steps(SPAWN - 1)
-	assert_eq(_hands().size(), 0, "not before frame 10")
+	assert_eq(_hands().size(), 0, "not before frame 6")
 	_steps(1)
 	assert_eq(_hands().size(), 1)
 	var hand := _hands()[0]
@@ -139,15 +141,17 @@ func test_hand_faces_and_appears_on_michaels_side() -> void:
 func test_michael_is_free_while_the_hand_hovers() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192), _summon())
 	_steps(SPAWN + 8)
-	assert_ne(_p1.state, Fighter.State.ATTACK, "free after its 17 frames")
+	assert_ne(_p1.state, Fighter.State.ATTACK, "free after its 12 frames")
 	assert_eq(_hands().size(), 1, "the hand still hovers")
 
 
-func test_one_hand_at_a_time() -> void:
-	await _place(Vector2(150, 192), Vector2(380, 192), _summon(2, 10))
-	_steps(SPAWN + 12)
-	assert_eq(_hands().size(), 1)
-	assert_ne(_p1.state, Fighter.State.ATTACK, "the second press does nothing")
+func test_two_hands_at_a_time() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 192), _summon(3, 12))
+	_steps(SPAWN + 14)
+	assert_eq(_hands().size(), 2, "the second press summons another")
+	_steps(16)
+	assert_eq(_hands().size(), 2)
+	assert_ne(_p1.state, Fighter.State.ATTACK, "the third press does nothing")
 
 
 func test_hand_stays_put_when_michael_moves() -> void:
@@ -159,7 +163,7 @@ func test_hand_stays_put_when_michael_moves() -> void:
 	await _place(Vector2(200, 192), Vector2(380, 192), inputs)
 	_steps(SPAWN)
 	var at := _hands()[0].global_position
-	_steps(30)
+	_steps(20)
 	assert_lt(_p1.global_position.x, 190.0, "Michael walked away")
 	assert_eq(_hands()[0].global_position, at)
 
@@ -167,19 +171,19 @@ func test_hand_stays_put_when_michael_moves() -> void:
 # --- Hover and slam -------------------------------------------------------------------------------
 
 
-func test_hand_hovers_for_a_second_then_slams() -> void:
+func test_hand_hovers_then_slams() -> void:
 	await _place(Vector2(150, 192), Vector2(380, 192), _summon())
-	_steps(SPAWN + 60)
+	_steps(SPAWN + HOVER)
 	var hand := _hands()[0]
 	assert_eq(hand.global_position.y, 142.0, "still hovering")
 	_steps(1)
-	assert_almost_eq(hand.global_position.y, 152.0, 0.01, "dropping 10 px a tick")
+	assert_almost_eq(hand.global_position.y, 158.0, 0.01, "dropping 16 px a tick")
 
 
 func test_hand_lands_on_the_floor_below() -> void:
 	watch_signals(_match)
 	await _place(Vector2(150, 192), Vector2(380, 192), _summon())
-	_steps(SPAWN + 60 + 5)
+	_steps(SPAWN + HOVER + 5)
 	var hand := _hands()[0]
 	assert_eq(hand.global_position.y, 192.0, "on the main platform")
 	assert_signal_emit_count(_match, "owner_sound", 1)
@@ -190,15 +194,15 @@ func test_hand_lands_on_the_floor_below() -> void:
 
 func test_hand_goes_through_platforms() -> void:
 	await _place(Vector2(100, 192), Vector2(380, 192), _summon())
-	_steps(SPAWN + 60 + 2)
-	assert_almost_eq(_hands()[0].global_position.y, 162.0, 0.01, "past the left platform")
+	_steps(SPAWN + HOVER + 2)
+	assert_almost_eq(_hands()[0].global_position.y, 174.0, 0.01, "past the left platform")
 	_steps(3)
 	assert_eq(_hands()[0].global_position.y, 192.0, "on the main platform")
 
 
 func test_hand_without_floor_falls_away() -> void:
 	await _place(Vector2(370, 192), Vector2(150, 192), _summon())
-	_steps(SPAWN + 60 + 10)
+	_steps(SPAWN + HOVER + 5)
 	assert_eq(_hands().size(), 1, "still falling")
 	_steps(20)
 	assert_eq(_hands().size(), 0, "gone below the blast zone")
@@ -206,7 +210,7 @@ func test_hand_without_floor_falls_away() -> void:
 
 func test_slam_launches_straight_up() -> void:
 	await _place(Vector2(150, 192), Vector2(210, 192), _summon())
-	_steps(SPAWN + 60)
+	_steps(SPAWN + HOVER)
 	assert_eq(_p2.percent, 0.0, "the hovering hand is above P2")
 	_steps(5)
 	assert_eq(_p2.percent, 14.0)
@@ -227,7 +231,7 @@ func test_touching_the_hovering_hand_hurts_a_little() -> void:
 func test_shield_blocks_the_slam() -> void:
 	await _place(Vector2(150, 192), Vector2(210, 192), _summon(), _hold_shield(90))
 	var shield := _p2.shield_health
-	_steps(SPAWN + 60 + 5)
+	_steps(SPAWN + HOVER + 5)
 	assert_eq(_p2.percent, 0.0)
 	assert_lt(_p2.shield_health, shield - 14.0, "the shield took it")
 
@@ -239,7 +243,7 @@ func test_hand_cant_hit_michael() -> void:
 		walk.move_x = 1.0
 		inputs.append(walk)
 	await _place(Vector2(150, 192), Vector2(380, 192), inputs)
-	_steps(SPAWN + 60 + 13)
+	_steps(SPAWN + HOVER + 13)
 	assert_eq(_p1.percent, 0.0)
 
 

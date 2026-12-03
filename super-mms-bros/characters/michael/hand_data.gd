@@ -13,6 +13,8 @@ extends AbilityData
 @export var slam_speed: float
 ## Ticks it stays on the floor after landing (its hitbox still out).
 @export var impact_frames: int
+## Hands of his out at once; while that many are, the summon does nothing.
+@export var max_hands: int = 2
 ## The hit while hovering, and while slamming and on impact (damage and knockback values).
 @export var hover_hit: MoveData
 @export var slam_hit: MoveData

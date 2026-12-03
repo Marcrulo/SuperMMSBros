@@ -8,8 +8,9 @@
 script = ExtResource("1_hand")
 offset = Vector2(60, -50)
 size = Vector2(28, 20)
-hover_frames = 60
-slam_speed = 600.0
+hover_frames = 24
+slam_speed = 960.0
 impact_frames = 8
+max_hands = 2
 hover_hit = ExtResource("2_hover")
 slam_hit = ExtResource("3_slam")

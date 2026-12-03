@@ -27,18 +27,18 @@ A projectile's flight angle is 0 for every other side special (straight ahead, a
 ## Michael Bech — big hand
 
 Michael's neutral special summons a giant white-gloved hand that
-hovers in front of him for a second, then slams down. Everything else is the default move set.
+hovers in front of him a moment, then slams down. Everything else is the default move set.
 
-- **Summon** (`neutral_special`, no charge): 10 / 0 / 7 (17) frames, on the ground or in the air.
-  On frame 10 the hand appears. Then Michael is free again (7 frames of recovery); the hand
+- **Summon** (`neutral_special`, no charge): 6 / 0 / 6 (12) frames, on the ground or in the air.
+  On frame 6 the hand appears. Then Michael is free again (6 frames of recovery); the hand
   carries on by itself.
-- **One hand at a time:** while his hand is out, the K press does nothing (like the projectile).
+- **Two hands at a time:** while 2 of his hands are out, the K press does nothing (`max_hands`).
 - **Where:** the hand's palm (the bottom center of its hitbox) appears at (60, −50) from his feet,
   facing side mirrored, and stays at that spot however Michael moves.
-- **Hover:** 60 ticks (1 second) in place. Touching it hurts a little: hitbox 28×20 above the
+- **Hover:** 24 ticks (0.4 seconds) in place. Touching it hurts a little: hitbox 28×20 above the
   palm, damage 4, base 100, growth 0.4, angle 45°, AWAY (from the hand's center). It hits each
   fighter at most once while hovering.
-- **Slam:** then it drops straight down at 600 px/s, through the pass-through platforms, until
+- **Slam:** then it drops straight down at 960 px/s, through the pass-through platforms, until
   its palm reaches the main platform (`Stage.floor_below()`), and stays there 8 ticks (the
   impact). While dropping and during the
   impact: damage 14, base 280, growth 1.5, angle 90° (straight up), AWAY. It hits each fighter
@@ -47,22 +47,23 @@ hovers in front of him for a second, then slams down. Everything else is the def
 - It disappears after the impact, when Michael is KO'd, or on `Match.reset()`. A shield blocks it
   like a projectile hit (the hand keeps going). It can't hit Michael.
 - **Data:** the summon is a `MoveData` whose `ability` is a `HandData` resource (offset, size,
-  hover frames, slam speed, impact frames, `hover_hit` and `slam_hit` as `MoveData` for the hit
+  hover frames, slam speed, impact frames, `max_hands`, `hover_hit` and `slam_hit` as `MoveData` for the hit
   values). Files: `characters/michael/moves/` (`moveset.tres`, `neutral_special.tres`,
   `hand.tres`, `hand_hover_hit.tres`, `hand_slam_hit.tres`).
 
 ## Michael Bech — camera flash
 
 Michael's down special bends him forward with his phone held down low, just in front of his
-feet, its camera pointing up, and fires the flash straight upward. Whoever the flash catches takes a small hit
+feet, its camera pointing up, and fires the flash upward and a little forward. Whoever the flash catches takes a small hit
 and is dazed for a second. It replaces the default down special (no dive, no burst).
 
 - **Phase** `camera_flash`: 12 / 4 / 20 (36) frames, on the ground or in the air. On the ground he
   slides to a stop; in the air he keeps falling and steering (the default movement during a
   special). Usable again as soon as it ends (no once-per-air limit: it gives no lift).
 - **The flash** (the hitbox, frames 13–16): a column rising from the phone in front of him,
-  (14, −30), 24×56 (from his front edge to a little past the phone, from the floor to high above
-  his head). Damage 4, base 60,
+  (26, −30), 44×56 (from just past his front edge to well in front of the phone, from the floor
+  to high above his head: it leans forward). The light cone is drawn to the hitbox's top corners,
+  so it leans forward too. Damage 4, base 60,
   growth 0.2, angle 80°, AWAY: a small pop upward. It hits each fighter at most once per flash.
 - **Dazed:** a fighter the flash hits (not one that shields it) is stunned right after the hit:
   60 ticks of the shared stun (`Fighter.stun()`: dizzy, can't act; any hit ends it).

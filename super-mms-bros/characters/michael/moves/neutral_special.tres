@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_move")
-startup = 10
+startup = 6
 active = 0
-recovery = 7
+recovery = 6
 ability = ExtResource("2_hand")

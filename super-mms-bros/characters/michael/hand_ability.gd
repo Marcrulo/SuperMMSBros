@@ -1,11 +1,11 @@
 class_name HandAbility
 extends FighterAbility
 ## Michael's summon (docs/specs/characters/michael.md#michael-bech--big-hand): his special (no
-## charge) summons a big hand on its frame `startup`, one at a time; the hand (Hand) hovers, slams
+## charge) summons a big hand on its frame `startup`, up to `max_hands` at once; the hand (Hand) hovers, slams
 ## down and is gone.
 
-## The hand he summoned last (gone once the Match removed it).
-var _hand: Hand
+## His hands still out, oldest first.
+var _hands: Array[Hand] = []
 
 
 func _numbers() -> HandData:
@@ -13,17 +13,23 @@ func _numbers() -> HandData:
 
 
 func reset() -> void:
-	_hand = null
+	_hands.clear()
 
 
-## His hand is still out.
+## How many of his hands are still out.
+func hands_out() -> int:
+	_hands = _hands.filter(func(h: Hand) -> bool: return not h.removed)
+	return _hands.size()
+
+
+## He can't summon another (`max_hands` are out).
 func has_hand() -> bool:
-	return _hand != null and not _hand.removed
+	return hands_out() >= _numbers().max_hands
 
 
 func pick_special(input: FighterInput, choice: StringName) -> StringName:
 	if Fighter.special_direction(input) == slot:
-		return slot if not has_hand() else Fighter.NO_MOVE  # A summon: no charge, one at a time.
+		return slot if not has_hand() else Fighter.NO_MOVE  # A summon: no charge, max_hands at once.
 	return choice
 
 
@@ -33,7 +39,8 @@ func spawn_entities(match_: Match) -> void:
 			and fighter.state_frame == summon.startup):
 		return
 	var at := fighter.global_position + Vector2(_numbers().offset.x * fighter.facing, _numbers().offset.y)
-	_hand = Hand.new()
-	match_.add_entity(_hand)
-	_hand.setup(fighter.player_index, fighter.facing, at, _numbers(),
+	var hand := Hand.new()
+	match_.add_entity(hand)
+	hand.setup(fighter.player_index, fighter.facing, at, _numbers(),
 		match_.get_stage().floor_below(at), fighter.character_id)
+	_hands.append(hand)

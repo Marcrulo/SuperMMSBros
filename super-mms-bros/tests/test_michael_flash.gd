@@ -70,8 +70,8 @@ func test_the_camera_flash_matches_the_spec() -> void:
 	var flash := _p1.stats.moveset.down_special
 	assert_true(flash.ability is FlashData, "Michael's down special is the camera flash")
 	assert_eq([flash.startup, flash.active, flash.recovery], [12, 4, 20])
-	assert_eq(flash.hitbox_center, Vector2(14, -30))
-	assert_eq(flash.hitbox_size, Vector2(24, 56))
+	assert_eq(flash.hitbox_center, Vector2(26, -30))
+	assert_eq(flash.hitbox_size, Vector2(44, 56))
 	assert_eq([flash.damage, flash.base_knockback, flash.angle_deg], [4.0, 60.0, 80.0])
 	assert_almost_eq(flash.knockback_growth, 0.2, 0.001)
 	assert_eq(flash.direction, MoveData.Direction.AWAY)
