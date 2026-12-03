@@ -1,6 +1,6 @@
 ---
 name: project-status
-description: "Where Super MMS Bros stands: 2026-11-28 M8 trained CPU (PPO self-play, Casper first) in progress on feat/trained-cpu worktree, training run casper1; 2026-11-28 Kim tool swings (arm swings, tools in his fist, real axe head, axe as forward air) merged to main (1174 tests), awaiting playtest; 2026-11-28 gamepad layout (PS4: Cross jump, Square attack, Triangle special, Circle shield) merged to main (1172 tests), awaiting playtest; 2026-11-28 Fidusen faster/lighter + B=book, Side+B=pounce merged to main (1187 tests), awaiting playtest; 2026-11-27 Henrik Side+B Susanne (point + secretary uppercut, menace effect) merged to main (1171 tests), awaiting playtest; 2026-11-27 Random card on the character select (? bounces then locks in) merged to main (1155 tests), awaiting playtest; 2026-11-27 character select info plate (difficulty stars, mobility/power pips) merged to main (1146 tests), awaiting playtest; 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
+description: "Where Super MMS Bros stands: 2026-12-03 M8 trained CPU + balance pass merged to main (1232 tests), awaiting balance follow-up; 2026-11-28 Kim tool swings (arm swings, tools in his fist, real axe head, axe as forward air) merged to main (1174 tests), awaiting playtest; 2026-11-28 gamepad layout (PS4: Cross jump, Square attack, Triangle special, Circle shield) merged to main (1172 tests), awaiting playtest; 2026-11-28 Fidusen faster/lighter + B=book, Side+B=pounce merged to main (1187 tests), awaiting playtest; 2026-11-27 Henrik Side+B Susanne (point + secretary uppercut, menace effect) merged to main (1171 tests), awaiting playtest; 2026-11-27 Random card on the character select (? bounces then locks in) merged to main (1155 tests), awaiting playtest; 2026-11-27 character select info plate (difficulty stars, mobility/power pips) merged to main (1146 tests), awaiting playtest; 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
 metadata:
   node_type: memory
   type: project
@@ -8,24 +8,24 @@ metadata:
   modified: 2026-11-15T07:30:37.461Z
 ---
 
-## 2026-11-28 — M8 trained CPU (in progress, branch feat/trained-cpu, worktree ../SuperMMSBros-trained-cpu)
-- User asked for an ML CPU: headless self-play RL, punish stalling, 5-min cap, all characters later (Casper first),
-  5 difficulty levels saved, no difficulty menu yet. User chose: custom trainer (no Godot RL Agents plugin),
-  uv env, best model replaces the dummy as P2, use the whole PC, 5 levels.
-- Spec docs/specs/trained-cpu.md, plan docs/plans/M8-trained-cpu.md. Hand-written CPU (cpu.md) superseded.
-- Training: `cd training && uv run train.py --run casper1` (resumes; Ctrl+C saves). Export levels:
-  `uv run export.py --run casper1`. Runs in training/runs/ (gitignored). Model JSONs in super-mms-bros/ai/models/.
-- First run stalled (56% timeouts) → rewards changed at update 175 (dealt 0.02, alive −0.003, timeout −3).
-- Shared-file changes (match.gd snapshot/options/max_ticks, game.gd options_match + --p2char, stage.gd tops,
-  fighter.gd hitstun getter) — list them before merging to main.
-- 2026-11-28 later: obs v2 (229, append-only; migrate.py), run all1 = all characters (phase 1), all 5 levels = same model
-  (user: variety over difficulty). Balance report: training/balance.py (runners write stats_*.jsonl, read-only MatchStats).
-- User asked Claude to balance characters (small tweaks only, no reworks; side tilt must not be smash-strong).
-  Branch feat/balance (worktree ../SuperMMSBros-balance, off feat/trained-cpu), one `balance(<name>):` commit per
-  character (cherry-pickable onto char/<name>); measured with run bal1 in that worktree. Round 1: nerf Magnus, Pia,
-  Henrik (speakers; his neutral B is shared by design with Stig/Nina), Kim axe; buff Fidusen, Mette, Trine.
-- Harness quirk: `uv run` prints nothing in Claude's shell unless piped; Claude uses training/.venv/bin/python.
-
+## 2026-12-03 — M8 trained CPU + balance pass, merged to main + pushed (1232 tests); worktrees removed
+- Trained CPU (spec docs/specs/trained-cpu.md): PPO self-play, MLP 229→128→128→45 actor run in GDScript.
+  All 5 levels = run bal1 update 11055 (user: variety over difficulty; no difficulty menu yet).
+  Training: `cd training && uv sync` (the .venv was in the removed worktree), then
+  `uv run train.py --run bal1 --phase 1`; runs/ (casper1, all1, bal1 + its round stats) moved to the main
+  checkout's training/runs (gitignored). Export: `uv run export.py --run bal1 --same`.
+- Balance report: `uv run balance.py --run bal1` (now counts all damage incl. burns/acid). User's target: every
+  character 40–60 % win rate; "KO moves aren't the only factor" — look at damage dealt/taken, % per KO, self-hits.
+- Balance changes by the user's direction (feat/balance, `balance(<name>):` commits): Kim tools/axe buffed,
+  Henrik guitar knockback down (only his; Stig/Nina tests decoupled), Fidusen vine reach + KO pounce (long miss lag),
+  Trine splash burns (Kim's Burn, now shared) + more damage/launch, Pia 40 % lighter puffed (shared hook
+  FighterAbility.weight_scale()), Mette 4 puddles + Soak on direct flask hit + much stronger reactions (user loved
+  her), Michael hand faster + 2 at once, flash leans forward, sun (Up+B) ends in a launching flare.
+- Last measured (before the Michael/Trine/Mette round): Magnus 71, Henrik 66, Gitte 64, Sjippepigen 64, Mads 63
+  too strong; Michael 26, Mette 11 weak. Mette's reactions hit her too (24 self-KOs / 856 games).
+- Open, asked but unanswered: make Mette immune to her own reactions/puddles? tone down the top 4?
+- Harness quirks: `uv run` prints nothing in Claude's shell unless piped (use training/.venv/bin/python);
+  `pkill -f <pattern>` matching your own command kills the shell — use `pgrep -f "[p]attern"`.
 
 **2026-11-28 (Kim tool swings, merged to main + pushed, 1174 tests; kim worktree removed; the user said "feature done"):** own attack drawings in tools/sprites/characters/kim.py (look flag tool_swings) for jab, side_tilt, forward_air: raise, cock behind head, swing down. ToolSwingData = per-drawing `hands` + `angles` (tool drawn behind body while fist.x < 0). New axe head (poll + flared blade, bright curved edge on +y = chopping side). forward_air.tres = axe (12/4/14, 14 %), data axe_air_swing.tres (fist 1.5 px higher in the air). Back air stays default. Previews: tools/sprite_viewer/kim_tools_capture.gd + kim_tools_strip.py. First playtest showed tools floating — stale import, see [[import-after-sprites]].
 
