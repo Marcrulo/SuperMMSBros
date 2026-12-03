@@ -25,8 +25,8 @@ faster and harder it flies.
   launched in its flying direction. It hits once and is gone on a hit, a shield, the blast zone
   or after 120 ticks (`projectile_lifetime`). It flies through the stage and platforms. A KO of
   Trine removes it.
-- **One bun at a time:** while hers is still out, the neutral special can't be started (the K
-  press does nothing).
+- **Throw cooldown:** a new windup can start 40 ticks after her last throw (the
+  [throw cooldown](../moves.md#side-special--projectile)), even while that bun is still out.
 - **Data:** `BunData` (`speed_min`, `speed_max`); everything else is the move's own fields.
   Files: `characters/trine/bun_data.gd`, `bun_ability.gd`, `bun.gd`.
 
@@ -48,7 +48,7 @@ lies there as a trap, exactly like [Fidusen's peel](fidusen.md#fidusen--banana-b
   trips the first other fighter on the ground who touches it (5 %, `TRIPPED` 45 ticks), never
   trips Trine, and airborne fighters are safe. Its numbers are Trine's own `PeelData`
   (`moves/peel.tres`).
-- **Limits:** one thrown peel in the air at a time (side special can't start while it's out);
+- **Limits:** another toss 40 ticks after the last (the throw cooldown), even with a peel still in the air;
   **up to 2** trap peels of hers (`max_out`): a third removes her oldest. Out of the blast zone
   or after 180 ticks in the air (`projectile_lifetime`) it's gone. A KO of Trine removes a peel in
   flight; her traps stay.

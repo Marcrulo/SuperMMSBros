@@ -190,13 +190,23 @@ func test_the_throw_itself_has_no_hitbox() -> void:
 		assert_false(_p1.is_hitbox_active())
 
 
-func test_one_bun_at_a_time() -> void:
+func test_no_second_bun_within_the_throw_cooldown() -> void:
 	var inputs := _pitch(0)
 	inputs.append_array(_pitch(0))
 	await _place(Vector2(150, 192), Vector2(380, 192), inputs)
 	_steps(30)
 	assert_eq(_buns().size(), 1)
 	assert_ne(_p1.move, &"neutral_special_charge", "the second press did nothing")
+
+
+func test_a_second_bun_after_the_cooldown_while_the_first_flies() -> void:
+	var inputs := _pitch(0)
+	for i in 40:
+		inputs.append(FighterInput.new())
+	inputs.append_array(_pitch(0))
+	await _place(Vector2(150, 192), Vector2(380, 108), inputs)
+	_steps(62)
+	assert_eq(_buns().size(), 2, "both buns out at once")
 
 
 func test_the_bun_is_gone_after_two_seconds() -> void:
@@ -268,12 +278,22 @@ func test_a_hit_in_flight_is_a_normal_hit_and_leaves_no_trap() -> void:
 	assert_true(_traps().is_empty(), "no trap after a hit")
 
 
-func test_one_peel_in_the_air_at_a_time() -> void:
+func test_no_second_toss_within_the_throw_cooldown() -> void:
 	# The second press comes after the first throw ended (22 frames), while the peel still flies.
 	await _place(Vector2(150, 192), Vector2(380, 192), _toss(2, 24))
 	_steps(30)
 	assert_eq(_thrown().size(), 1)
 	assert_ne(_p1.move, &"side_special", "the second press did nothing")
+
+
+func test_a_second_toss_after_the_cooldown() -> void:
+	await _place(Vector2(150, 192), Vector2(380, 192), _toss(2, 50))
+	var seen := {}
+	for i in 80:
+		_match.step()
+		for peel in _thrown():
+			seen[peel] = true
+	assert_eq(seen.size(), 2, "she tosses again 40 ticks after the first")
 
 
 func test_at_most_two_traps() -> void:
