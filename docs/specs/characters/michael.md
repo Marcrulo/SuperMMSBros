@@ -92,6 +92,12 @@ his jumps). Every sun leaves his skin a little more sunburnt.
   (`heat_interval`, counted from each hit or block, per fighter): standing in it for the whole
   sun is up to 4 hits (8 %). A shield blocks it (each touch chips the shield). Timers reset at
   every spawn.
+- **The flare** (frame 50, the sun's last frame out): the sun flares, and whoever is in the aura
+  then takes the launcher instead, whatever their burn timer: damage 5, base 190, growth 2.0,
+  angle 60°, away from the sun (`flare_hit`, `sun_flare_hit.tres`, the same 60×60 box). The small
+  burns hold a fighter near the sun; the flare sends it off, and KOs at high damage (like the
+  last hit of a multi-hit move). Standing in the whole sun: 4 burns + the flare, 13 %. Its look: a
+  bright ring bursting from the sun to the aura's edge over 8 ticks, fading.
 - **A hit stops it** like any move; the sun goes with it.
 - **Sunburn** (presentation only; the count is gameplay state that only the look reads): each sun
   that comes out (frame 11 reached) makes him one step redder, in 3 steps (`burn_steps`): ⅓, ⅔,
@@ -100,8 +106,8 @@ his jumps). Every sun leaves his skin a little more sunburnt.
   [the look](#michaels-sun).
 - **Data:** the special's `MoveData.ability` is a `SunData` (`sun.tres`: `raise_frames` 10,
   `heat_hit` (`sun_heat_hit.tres`: the aura's box and hit values), `heat_interval` 12,
-  `burn_steps` 3); the `SunAbility`. Files: `characters/michael/moves/`
-  (`up_special.tres`, `sun.tres`, `sun_heat_hit.tres`).
+  `flare_hit` (`sun_flare_hit.tres`), `burn_steps` 3); the `SunAbility`. Files: `characters/michael/moves/`
+  (`up_special.tres`, `sun.tres`, `sun_heat_hit.tres`, `sun_flare_hit.tres`).
 
 ## Look
 

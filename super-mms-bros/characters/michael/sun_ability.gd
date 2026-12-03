@@ -31,6 +31,8 @@ const SUN_BODY := Color8(255, 208, 40)
 const SUN_RIM := Color8(244, 128, 20)
 const GLOW := Color(1.0, 0.55, 0.1)
 const GLOW_RADIUS := 30.0
+## The flare: a ring bursting out of the sun to the aura's edge over FLARE_TICKS.
+const FLARE_TICKS := 8
 
 ## Suns that came out since the last spawn (gameplay state; only the look reads it).
 var suns: int = 0
@@ -92,6 +94,11 @@ func is_out() -> bool:
 		and fighter.state_frame <= _move().startup
 
 
+## The sun's last frame out: it flares (`flare_hit`).
+func is_flaring() -> bool:
+	return _in_sun() and fighter.state_frame == _move().startup and _numbers().flare_hit != null
+
+
 func _in_sun() -> bool:
 	return fighter.state == Fighter.State.ATTACK and fighter.move == PHASE
 
@@ -116,10 +123,14 @@ func collect_hits(match_: Match, hits: Array[Dictionary]) -> void:
 	if not is_out():
 		return
 	var heat := _numbers().heat_hit
+	var flaring := is_flaring()
+	if flaring:
+		heat = _numbers().flare_hit
 	var aura := fighter.hitbox_rect_of(heat)
 	var center := sun_center()
 	for victim in match_.get_fighters():
-		if victim == fighter or not victim.can_be_hit() or _cooldown.has(victim.player_index):
+		if victim == fighter or not victim.can_be_hit() \
+				or (_cooldown.has(victim.player_index) and not flaring):
 			continue
 		if not aura.intersects(victim.get_hurtbox_rect()):
 			continue
@@ -233,6 +244,7 @@ func draw_behind(visuals: FighterVisuals, _animation: String, _frame: int) -> vo
 
 ## The sun over his head, between his raised hands.
 func draw(visuals: FighterVisuals, _animation: String, _frame: int) -> void:
+	_draw_flare(visuals)
 	var size := _sun_size()
 	if size <= 0.0:
 		return
@@ -250,3 +262,18 @@ static func draw_sun(canvas: CanvasItem, at: Vector2, r: float, ticks: int) -> v
 	canvas.draw_circle(at, r, SUN_RIM)
 	canvas.draw_circle(at, r * 0.8, SUN_BODY)
 	canvas.draw_circle(at + Vector2(-0.2, -0.2) * r, r * 0.45, SUN_CORE)
+
+
+## The flare (presentation): from the sun's last frame out, a bright ring grows from the sun to
+## the aura's edge and fades.
+func _draw_flare(visuals: FighterVisuals) -> void:
+	if not _in_sun() or _numbers().flare_hit == null:
+		return
+	var t := fighter.state_frame - _move().startup
+	if t < 0 or t >= FLARE_TICKS:
+		return
+	var k := (t + 1) / float(FLARE_TICKS)
+	var edge := _numbers().flare_hit.hitbox_size.x / 2.0 * fighter.size_scale()
+	var fade := 1.0 - k
+	visuals.draw_circle(_sun_at(), edge * k, Color(GLOW, 0.25 * fade))
+	visuals.draw_arc(_sun_at(), edge * k, 0.0, TAU, 32, Color(SUN_CORE, fade), 2.0)

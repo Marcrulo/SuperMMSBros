@@ -108,6 +108,10 @@ func test_the_sun_matches_the_spec() -> void:
 	assert_eq(heat.hitbox_size, Vector2(60, 60))
 	assert_eq([heat.damage, heat.base_knockback, heat.angle_deg], [2.0, 40.0, 50.0])
 	assert_almost_eq(heat.knockback_growth, 0.1, 0.001)
+	var flare := data.flare_hit
+	assert_eq([flare.hitbox_center, flare.hitbox_size], [Vector2(1, -44), Vector2(60, 60)])
+	assert_eq([flare.damage, flare.base_knockback, flare.angle_deg], [5.0, 190.0, 60.0])
+	assert_almost_eq(flare.knockback_growth, 2.0, 0.001)
 
 
 func test_nobody_else_has_a_sun() -> void:
@@ -179,8 +183,28 @@ func test_it_burns_again_every_12_ticks() -> void:
 	assert_eq(_p2.percent, 2.0, "not again for 11 ticks")
 	_hold_p2_to_frame(23, at)
 	assert_eq(_p2.percent, 4.0, "again 12 ticks later")
-	_hold_p2_to_frame(64, at)
-	assert_eq(_p2.percent, 8.0, "4 burns in the whole sun (frames 11, 23, 35, 47)")
+	_hold_p2_to_frame(49, at)
+	assert_eq(_p2.percent, 8.0, "4 burns (frames 11, 23, 35, 47)")
+
+
+func test_the_sun_flares_on_its_last_frame_and_launches() -> void:
+	var at := Vector2(266, 192)
+	await _place(Vector2(240, 192), at, _suns())
+	_hold_p2_to_frame(49, at)
+	_p2.percent = 120.0
+	_to_frame(50)
+	assert_almost_eq(_p2.percent, 125.0, 0.001, "the flare hits though the last burn was 3 ticks ago")
+	assert_eq(_p2.state, Fighter.State.HITSTUN)
+	assert_lt(_p2.velocity.y, -350.0, "launched up and away")
+	assert_gt(_p2.velocity.x, 200.0)
+
+
+func test_a_small_burn_barely_moves_someone_at_high_percent() -> void:
+	await _place(Vector2(240, 192), Vector2(266, 192), _suns())
+	_p2.percent = 120.0
+	_to_frame(11)
+	assert_almost_eq(_p2.percent, 122.0, 0.001)
+	assert_lt(_p2.velocity.length(), 300.0, "the burns don't launch: only the flare does")
 
 
 func test_someone_behind_the_sun_is_pushed_the_other_way() -> void:
