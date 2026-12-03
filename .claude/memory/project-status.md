@@ -1,12 +1,20 @@
 ---
 name: project-status
-description: "Where Super MMS Bros stands: 2026-12-03 M8 trained CPU + balance pass merged to main (1232 tests), awaiting balance follow-up; 2026-11-28 Kim tool swings (arm swings, tools in his fist, real axe head, axe as forward air) merged to main (1174 tests), awaiting playtest; 2026-11-28 gamepad layout (PS4: Cross jump, Square attack, Triangle special, Circle shield) merged to main (1172 tests), awaiting playtest; 2026-11-28 Fidusen faster/lighter + B=book, Side+B=pounce merged to main (1187 tests), awaiting playtest; 2026-11-27 Henrik Side+B Susanne (point + secretary uppercut, menace effect) merged to main (1171 tests), awaiting playtest; 2026-11-27 Random card on the character select (? bounces then locks in) merged to main (1155 tests), awaiting playtest; 2026-11-27 character select info plate (difficulty stars, mobility/power pips) merged to main (1146 tests), awaiting playtest; 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
+description: "Where Super MMS Bros stands: 2026-12-03 throw cooldown (projectiles no longer one at a time) merged (1241 tests); 2026-12-03 M8 trained CPU + balance pass merged to main (1232 tests), awaiting balance follow-up; 2026-11-28 Kim tool swings (arm swings, tools in his fist, real axe head, axe as forward air) merged to main (1174 tests), awaiting playtest; 2026-11-28 gamepad layout (PS4: Cross jump, Square attack, Triangle special, Circle shield) merged to main (1172 tests), awaiting playtest; 2026-11-28 Fidusen faster/lighter + B=book, Side+B=pounce merged to main (1187 tests), awaiting playtest; 2026-11-27 Henrik Side+B Susanne (point + secretary uppercut, menace effect) merged to main (1171 tests), awaiting playtest; 2026-11-27 Random card on the character select (? bounces then locks in) merged to main (1155 tests), awaiting playtest; 2026-11-27 character select info plate (difficulty stars, mobility/power pips) merged to main (1146 tests), awaiting playtest; 2026-11-27 Stig holy fire (light orb) + angel form merged to main (1144 tests), awaiting playtest; 2026-11-27 Mette up special flask jump (red blast / green rubber ball / blue float) merged to main (1112 tests), awaiting playtest; 2026-11-25 select screens + HUD cards fighting-game look merged to main (1097 tests); 2026-11-25 KO blast (explosion + louder KO sound) merged to main (1097 tests); 2026-11-24 M7 match flow (3 2 1 FIGHT!, GAME!, winner spotlight) merged to main (1043 tests); character select panels + signature moves (with Nina's notes, Michael's flash, Stig's halo) merged to main (1012 tests), awaiting playtest"
 metadata:
   node_type: memory
   type: project
   originSessionId: aaefc143-0836-4f60-bdc0-9522361f8fdc
   modified: 2026-11-15T07:30:37.461Z
 ---
+
+## 2026-12-03 — throw cooldown, merged to main + pushed (1241 tests); feat/projectile-cooldown worktree removed
+- User found waiting for a projectile to leave the screen frustrating. One-at-a-time is gone: a move throws again
+  `throw_cooldown` (FighterStats, 40 ticks) after its last throw, even with the first still out
+  (Fighter.can_throw/note_throw, per move; shared: 34fec4a). Default Side+B (Casper, Gitte, Michael, Nina, Pia),
+  Magnus fireball, Mette flask, Trine bun + peel toss, Fidusen book, Kim hammer (HammerData.max_out removed).
+  Not changed: Stig's holy fire, Michael's hands, Henrik's Susanne, ground-peel caps. Awaiting playtest of the
+  40-tick feel. The trained CPU hasn't retrained under this rule.
 
 ## 2026-12-03 — M8 trained CPU + balance pass, merged to main + pushed (1232 tests); worktrees removed
 - Trained CPU (spec docs/specs/trained-cpu.md): PPO self-play, MLP 229→128→128→45 actor run in GDScript.
