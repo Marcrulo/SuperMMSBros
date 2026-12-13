@@ -75,7 +75,9 @@ grab ledges.
   added. On frame 6 the Match picks, in this order: a free **ledge** in reach (as the vine) → pulled
   to it and hangs; else the nearest **opponent** that can be hit and isn't held, whose center is at
   most 100 px (`grab_range`) from hers and not behind her (behind = more than 8 px on her back side
-  and not more than 8 px above her) → **lasso**: they're `HELD` and reeled in, in a straight line
+  and not more than 8 px above her) and whom the rope reaches **upward** (as the vine's ledges: the
+  line from her hands to their center rises at least 10° above horizontal, `min_aim_degrees`; an
+  opponent level with her hands or below them can't be caught) → **lasso**: they're `HELD` and reeled in, in a straight line
   over 12 ticks (`reel_frames`), to 16 px in front of her feet (`reel_to`), while she hangs in place
   and neither can be hit; then they're hit (damage 7, base 160, growth 1.0, angle 45°, launched
   forward), get 30 ticks of rope immunity, and she pops up at 260 px/s (`pop_speed`) like a launched

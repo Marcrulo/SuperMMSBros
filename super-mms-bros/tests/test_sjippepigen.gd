@@ -333,7 +333,7 @@ func test_the_lasso_pulls_her_to_a_nearby_ledge() -> void:
 
 func test_the_lasso_catches_someone_in_the_air() -> void:
 	# Both start at rest in the air and fall alike while she winds up.
-	await _place(Vector2(200, 100), Vector2(250, 80), _press("up"))
+	await _place(Vector2(200, 100), Vector2(250, 50), _press("up"))
 	_steps(7)
 	assert_eq(_p2.state, Fighter.State.HELD, "caught on frame 6")
 	assert_eq(_p1.move, &"lasso_reel")
@@ -355,6 +355,21 @@ func test_the_lasso_misses_someone_behind_her() -> void:
 	assert_eq(_p1.move, &"lasso_miss", "nothing caught: a miss")
 
 
+## The rope only reaches up: someone level with her hands, or below them, isn't caught.
+func test_the_lasso_misses_someone_level_with_her_hands() -> void:
+	await _place(Vector2(200, 100), Vector2(250, 76), _press("up"))
+	_steps(7)
+	assert_ne(_p2.state, Fighter.State.HELD)
+	assert_eq(_p1.move, &"lasso_miss")
+
+
+func test_the_lasso_misses_someone_below_her() -> void:
+	await _place(Vector2(200, 100), Vector2(250, 140), _press("up"))
+	_steps(7)
+	assert_ne(_p2.state, Fighter.State.HELD)
+	assert_eq(_p1.move, &"lasso_miss")
+
+
 func test_with_nothing_in_reach_the_lasso_misses() -> void:
 	await _place(Vector2(200, 20), Vector2(380, 192), _press("up"))
 	_steps(7)
@@ -370,7 +385,7 @@ func test_with_nothing_in_reach_the_lasso_misses() -> void:
 
 
 func test_her_ropes_rest_during_the_up_special() -> void:
-	await _place(Vector2(200, 100), Vector2(250, 80), _press("up"))
+	await _place(Vector2(200, 100), Vector2(250, 50), _press("up"))
 	for i in 18:
 		_steps(1)
 		if _p1.state == Fighter.State.ATTACK:
@@ -398,7 +413,7 @@ func test_on_the_ground_the_lasso_can_be_thrown_again_right_away() -> void:
 
 ## The lasso's rope points at the caught fighter from the very first tick (no stale point).
 func test_the_lasso_rope_points_at_the_victim_from_the_start() -> void:
-	await _place(Vector2(200, 100), Vector2(250, 80), _press("up"))
+	await _place(Vector2(200, 100), Vector2(250, 50), _press("up"))
 	(_p1.ability(VineAbility) as VineAbility).vine_anchor = Vector2.ZERO
 	_steps(7)
 	assert_eq(_p1.move, &"lasso_reel")

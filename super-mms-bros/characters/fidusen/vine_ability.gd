@@ -49,8 +49,8 @@ func after_ledges(match_: Match) -> void:
 		var distance := fighter.get_center().distance_to(ledge.point)
 		var beside := (fighter.global_position.x - ledge.point.x) * ledge.side >= -4.0
 		var below := fighter.global_position.y >= ledge.point.y - 4.0
-		if distance <= vine.ledge_range and beside and below and not match_.is_ledge_held(ledge) \
-				and distance < best_distance:
+		if distance <= vine.ledge_range and beside and below and reaches_up(ledge.point) \
+				and not match_.is_ledge_held(ledge) and distance < best_distance:
 			best = ledge
 			best_distance = distance
 	var target := _lasso_target(match_) if best == null else null
@@ -64,8 +64,19 @@ func after_ledges(match_: Match) -> void:
 		_start_miss()
 
 
+## True when the vine from the hands to `point` (world) rises at least `min_aim_degrees` above
+## horizontal: it never reaches level or down.
+func reaches_up(point: Vector2) -> bool:
+	var hands := fighter.global_position + Vector2(VINE_HANDS.x * fighter.facing, VINE_HANDS.y)
+	var to := point - hands
+	if to.y >= 0.0:
+		return false
+	return rad_to_deg(atan2(-to.y, absf(to.x))) >= _numbers().min_aim_degrees
+
+
 ## The fighter a lasso catches: the nearest that can be hit and isn't held, within grab_range of
-## the thrower's center, in front of it or above (not behind), or null.
+## the thrower's center, in front of it or above (not behind), that the rope reaches upward, or
+## null.
 func _lasso_target(match_: Match) -> Fighter:
 	var vine := _numbers()
 	if vine.grab_range <= 0.0:
@@ -78,7 +89,8 @@ func _lasso_target(match_: Match) -> Fighter:
 		var offset := victim.get_center() - fighter.get_center()
 		var distance := offset.length()
 		var behind := offset.x * fighter.facing < -8.0 and offset.y > -8.0
-		if distance <= vine.grab_range and not behind and distance < best_distance:
+		if distance <= vine.grab_range and not behind and reaches_up(victim.get_center()) \
+				and distance < best_distance:
 			best = victim
 			best_distance = distance
 	return best

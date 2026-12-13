@@ -98,7 +98,7 @@ func test_it_pulls_him_to_a_nearby_ledge() -> void:
 
 
 func test_it_catches_someone_in_the_air() -> void:
-	await _place(Vector2(200, 100), Vector2(250, 80))
+	await _place(Vector2(200, 100), Vector2(250, 50))
 	_steps(7)
 	assert_eq(_p2.state, Fighter.State.HELD, "caught on frame 6")
 	assert_eq(_p1.move, &"lasso_reel")
@@ -108,6 +108,13 @@ func test_it_catches_someone_in_the_air() -> void:
 	assert_gt(_p2.velocity.x, 0.0, "forward")
 	assert_eq(_p1.move, &"up_special", "he pops up")
 	assert_lt(_p1.velocity.y, 0.0)
+
+
+func test_it_misses_someone_below_him() -> void:
+	await _place(Vector2(200, 100), Vector2(250, 140))
+	_steps(7)
+	assert_ne(_p2.state, Fighter.State.HELD)
+	assert_eq(_p1.move, &"lasso_miss")
 
 
 func test_with_nothing_in_reach_it_misses() -> void:
@@ -122,7 +129,7 @@ func test_with_nothing_in_reach_it_misses() -> void:
 
 
 func test_no_strands_outside_the_move() -> void:
-	await _place(Vector2(200, 100), Vector2(250, 80))
+	await _place(Vector2(200, 100), Vector2(250, 50))
 	assert_eq(_ability().strands().size(), 0)
 	_steps(3)
 	assert_eq(_ability().strands().size(), 0, "not during the wind-up")
@@ -142,7 +149,7 @@ func _check_strands(facing: int) -> void:
 
 
 func test_the_strands_run_from_the_moustache_to_the_caught_fighter() -> void:
-	await _place(Vector2(200, 100), Vector2(250, 80))
+	await _place(Vector2(200, 100), Vector2(250, 50))
 	_steps(10)
 	assert_eq(_p1.move, &"lasso_reel")
 	_check_strands(1)
@@ -151,7 +158,7 @@ func test_the_strands_run_from_the_moustache_to_the_caught_fighter() -> void:
 
 
 func test_facing_left_the_corners_mirror() -> void:
-	await _place(Vector2(300, 100), Vector2(250, 80), -1)
+	await _place(Vector2(300, 100), Vector2(250, 50), -1)
 	_steps(10)
 	assert_eq(_p1.move, &"lasso_reel")
 	_check_strands(-1)
@@ -174,7 +181,7 @@ func test_the_strands_twist_round_each_other() -> void:
 
 
 func test_the_strands_are_hairy() -> void:
-	await _place(Vector2(200, 100), Vector2(250, 80))
+	await _place(Vector2(200, 100), Vector2(250, 50))
 	_steps(10)
 	var hairs := _ability().hairs()
 	assert_gt(hairs.size(), 10, "tufts along both strands")

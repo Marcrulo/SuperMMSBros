@@ -77,7 +77,9 @@ platform (it passes through the pass-through platforms), out of the blast zone, 
   default up special.
 - On frame 6 the Match picks: the nearest **ledge** that nobody holds, whose corner is at most
   150 px from his center (`ledge_range`), that he's beside or below (feet at most 4 px above the corner, not more
-  than 4 px on the stage side of it) → **pull**: over 12 ticks he moves in a straight line to the
+  than 4 px on the stage side of it), and that the vine reaches **upward**: the line from his
+  hands (`VINE_HANDS`, 2 px forward and 36 px above his feet) to the corner rises at least 10°
+  above horizontal (`min_aim_degrees`; never level, never downward) → **pull**: over 12 ticks he moves in a straight line to the
   ledge's hang position (no physics), then grabs it (as a normal ledge grab).
 - Otherwise → **swing**: a vine hangs from an anchor 170 px (`length`) straight above his feet. He swings
   **toward the middle of the stage** (the x halfway between its two ledges), whichever way he was

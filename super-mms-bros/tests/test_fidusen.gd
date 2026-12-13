@@ -447,6 +447,24 @@ func test_a_ledge_too_far_means_a_swing() -> void:
 	assert_eq(_p1.move, &"vine_swing")
 
 
+## The vine only reaches up to a ledge: never level with his hands, never down.
+func test_vine_never_pulls_down_to_a_ledge() -> void:
+	await _place(Vector2(420, 200), Vector2(150, 192), _special("up"))
+	_steps(7)
+	assert_eq(_p1.move, &"vine_swing", "the ledge is below his hands")
+
+
+func test_vine_never_pulls_level_to_a_ledge() -> void:
+	await _place(Vector2(420, 228), Vector2(150, 192), _special("up"))
+	_steps(7)
+	assert_eq(_p1.move, &"vine_swing", "the ledge is level with his hands")
+
+
+func test_the_vine_aims_at_least_10_degrees_up() -> void:
+	await _place(Vector2(150, 80), Vector2(380, 192), _special("up"))
+	assert_eq((_p1.stats.moveset.up_special.ability as VineData).min_aim_degrees, 10.0)
+
+
 # --- Art ------------------------------------------------------------------------------------------
 
 

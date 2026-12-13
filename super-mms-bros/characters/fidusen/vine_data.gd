@@ -9,6 +9,9 @@ extends AbilityData
 ## Pull: a free ledge whose corner is this close to the center is reached, in this many ticks.
 @export var ledge_range: float
 @export var pull_frames: int
+## The vine (or rope) only reaches up: a ledge or opponent counts only if the line from the hands
+## to it rises at least this many degrees above horizontal (never level, never down).
+@export var min_aim_degrees: float = 10.0
 ## Lasso (0 = none): with no ledge in reach, the nearest hittable opponent this close to the center,
 ## in front or above (not behind), is caught and reeled in over `reel_frames` to `reel_to` (from the
 ## feet, facing right), then hit with `grab_hit` (launched forward); then she pops up at `pop_speed`.
