@@ -26,9 +26,26 @@ Gameplay and UI code refer only to these action names, never to specific keys or
   press), which already support keyboard and gamepad; the game keys are added to them at startup
   (see [menus](menus.md#controls)).
 
+## Two players
+
+P1 plays from the **keyboard**, P2 from a **gamepad** (any connected pad, for now). At startup the
+`Game` autoload makes two copies of each gameplay action (`move_left`, `move_right`, `up`, `down`,
+`jump`, `attack`, `special`, `shield`): `p1_<action>` with only its keyboard keys and
+`p2_<action>` with only its gamepad buttons and stick directions (same dead zones).
+
+- In a match where **P2 is a human** ([menus](menus.md#players-and-cpus)), P1's
+  `KeyboardController` reads the `p1_` actions and P2's the `p2_` ones, so neither moves the other.
+- A human P1 always reads the `p1_` actions (the keyboard), even against a CPU: the gamepad is
+  only ever P2's.
+- On the character select each device drives its own player's cursor
+  ([menus](menus.md#choosing)). `pause` and the other menus are shared: either player can pause,
+  and those menus take both.
+
 ## `KeyboardController`
 
-Builds a `FighterInput` from the Input Map each tick (it is called from `Match.step()` inside the
+Builds a `FighterInput` from the Input Map each tick, from the actions named below with its
+`prefix` in front (`""`: the plain actions; `"p1_"` / `"p2_"`: one player's copies, see *Two
+players*) (it is called from `Match.step()` inside the
 physics frame, so `is_action_just_pressed` works per tick):
 
 | Field | Source |
@@ -76,7 +93,9 @@ of smooth zoom.
 - The demo font only has real letters: every digit and sign except `,` and `.` draws as a
   "personal use only" stamp. So a label switches only if its text (when it enters the tree) is
   letters, spaces, commas and full stops; anything with digits or signs (the "P1" tag, the player
-  cards, the "?" on locked tiles) keeps the pixel font. Menu hints are written without colons or
+  cards, the "?" on locked tiles) keeps the pixel font. The player tags and badges ("P1", "P2", "CPU")
+  always keep the pixel font, so a tag that changes (CPU ↔ P2) never ends up in the brush font
+  with a digit in it (a label opts out with the `pixel_font` meta). Menu hints are written without colons or
   "!" so they can be in the ink font. The select
   screens' titles are 24. Its demo license allows personal use only and forbids redistribution, so
   it is **not committed** (in `.gitignore`); without it all text stays in the pixel font.

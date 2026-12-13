@@ -25,6 +25,8 @@ var _face: Texture2D
 var _filter := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 var _highlighted := false
 var highlight_color: Color = SelectTile.HIGHLIGHT
+## In cursor mode (use_cursors()): the colors of the cursors on this card, outermost first.
+var _cursor_colors: Array[Color] = []
 
 
 ## Makes a `tile_size` card showing `face` (its `region`; null: an empty "?" card).
@@ -41,6 +43,26 @@ func setup(tile_size: Vector2, face: Texture2D,
 	mouse_entered.connect(grab_focus)
 	focus_entered.connect(_set_highlighted.bind(true))
 	focus_exited.connect(_set_highlighted.bind(false))
+
+
+## Cursor mode, for a screen with several cursors (the character select): the card no longer takes
+## the focus or follows the mouse; set_cursors() says which cursors are on it.
+func use_cursors() -> void:
+	focus_mode = Control.FOCUS_NONE
+	if mouse_entered.is_connected(grab_focus):
+		mouse_entered.disconnect(grab_focus)
+
+
+## The cursors on this card, by color (outermost first; none: not highlighted).
+func set_cursors(colors: Array[Color]) -> void:
+	_cursor_colors = colors
+	if not colors.is_empty():
+		highlight_color = colors[0]
+	_set_highlighted(not colors.is_empty())
+
+
+func get_cursor_colors() -> Array[Color]:
+	return _cursor_colors
 
 
 func _set_highlighted(on: bool) -> void:
@@ -93,6 +115,11 @@ func _draw() -> void:
 		var inner := card_points(-1.5)
 		inner.append(inner[0])
 		draw_polyline(inner, highlight_color, 1.5)
+		# A second cursor on the same card: its line just inside the first.
+		if _cursor_colors.size() > 1:
+			var second := card_points(-3.0)
+			second.append(second[0])
+			draw_polyline(second, _cursor_colors[1], 1.5)
 	else:
 		draw_polyline(closed, EDGE, 1.0)
 

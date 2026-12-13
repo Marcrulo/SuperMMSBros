@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CpuDifficulty" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ai/cpu_difficulty.gd" id="1_difficulty"]
+
+[resource]
+script = ExtResource("1_difficulty")
+display_name = "Medium"
+reaction_ticks = 9
+hesitate_chance = 0.15
+temperature = 1.25

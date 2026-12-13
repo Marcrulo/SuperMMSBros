@@ -23,7 +23,7 @@ static func random_policy(seed: int) -> AgentPolicy:
 			"layers": layers}, AgentObservation.SIZE)
 
 
-func _play(seed: int, ticks: int) -> Array[String]:
+func _play(seed: int, ticks: int, difficulty: CpuDifficulty = null) -> Array[String]:
 	var m: Match = MATCH_SCENE.instantiate()
 	m.auto_step = false
 	m.countdown_ticks = 0
@@ -31,8 +31,8 @@ func _play(seed: int, ticks: int) -> Array[String]:
 	await wait_physics_frames(1)
 	var policy := random_policy(7)
 	m.reset(seed)
-	m.set_controller(0, AgentController.new(0, policy, m.rng))
-	m.set_controller(1, AgentController.new(1, policy, m.rng))
+	m.set_controller(0, AgentController.new(0, policy, m.rng, difficulty))
+	m.set_controller(1, AgentController.new(1, policy, m.rng, difficulty))
 	var trace: Array[String] = []
 	for i in ticks:
 		m.step()
@@ -109,3 +109,161 @@ func test_p2char_option_sets_p2() -> void:
 	Game.apply_character_option(PackedStringArray(["--p2char=casper"]))
 	assert_eq(Game.p2_character_id, "slot_08")
 	Game.p2_character_id = before
+
+
+# --- Difficulty (docs/specs/trained-cpu.md#difficulty) ---------------------------------------------
+
+
+func test_three_difficulties_easiest_first() -> void:
+	var names: Array[String] = []
+	for level in CpuDifficulty.COUNT:
+		names.append(CpuDifficulty.of(level).display_name)
+	assert_eq(names, ["Easy", "Medium", "Hard"] as Array[String])
+	var hard := CpuDifficulty.of(CpuDifficulty.HARD)
+	assert_eq(hard.reaction_ticks, 0, "Hard is the model as it is")
+	assert_eq(hard.hesitate_chance, 0.0)
+	assert_eq(hard.temperature, 1.0)
+	for level in [CpuDifficulty.EASY, CpuDifficulty.MEDIUM]:
+		var easier := CpuDifficulty.of(level)
+		var next := CpuDifficulty.of(level + 1)
+		assert_gt(easier.reaction_ticks, next.reaction_ticks, easier.display_name)
+		assert_gt(easier.hesitate_chance, next.hesitate_chance, easier.display_name)
+		assert_gt(easier.temperature, next.temperature, easier.display_name)
+		assert_lt(easier.hesitate_chance, 0.5, "it still mostly decides")
+
+
+func test_difficulty_by_name() -> void:
+	assert_eq(CpuDifficulty.level_named("easy"), CpuDifficulty.EASY)
+	assert_eq(CpuDifficulty.level_named("Medium"), CpuDifficulty.MEDIUM)
+	assert_eq(CpuDifficulty.level_named("HARD"), CpuDifficulty.HARD)
+	assert_eq(CpuDifficulty.level_named("brutal"), -1)
+
+
+func test_hard_plays_exactly_like_no_handicap() -> void:
+	var plain := await _play(55, 300)
+	var hard := await _play(55, 300, CpuDifficulty.of(CpuDifficulty.HARD))
+	assert_eq(hard, plain)
+
+
+func test_same_seed_same_match_on_easy() -> void:
+	var easy := CpuDifficulty.of(CpuDifficulty.EASY)
+	var a := await _play(321, 400, easy)
+	var b := await _play(321, 400, easy)
+	assert_eq(a, b)
+	assert_ne(a, await _play(321, 400), "the handicaps change how it plays")
+
+
+## A match where P1 and P2 do nothing, so the test can feed its snapshots to an agent by hand.
+func _quiet_match() -> Match:
+	var m: Match = MATCH_SCENE.instantiate()
+	m.auto_step = false
+	m.countdown_ticks = 0
+	add_child_autofree(m)
+	return m
+
+
+func test_it_decides_from_what_it_saw_reaction_ticks_ago() -> void:
+	var m := _quiet_match()
+	await wait_physics_frames(1)
+	m.set_controller(0, AgentController.new(0, random_policy(5), m.rng))
+	var late := CpuDifficulty.new()
+	late.reaction_ticks = 10
+	var agent := AgentController.new(1, random_policy(3), m.rng, late)
+	var seen: Array[PackedFloat32Array] = []
+	for t in 60:
+		var state := m.get_state()
+		seen.append(AgentObservation.build(state, 1))
+		agent.get_input(state)
+		if t % AgentGamepad.TICKS_PER_ACTION == 0:
+			assert_eq(agent.decided_from, seen[maxi(t - 10, 0)], "tick %d" % t)
+		m.step()
+	assert_ne(seen[0], seen[59], "the match moved")
+
+
+func test_hesitating_keeps_holding_the_last_action() -> void:
+	var m := _quiet_match()
+	await wait_physics_frames(1)
+	var always := CpuDifficulty.new()
+	always.hesitate_chance = 1.0
+	var agent := AgentController.new(1, random_policy(3), m.rng, always)
+	m.set_controller(1, agent)
+	m.step()
+	var first := agent.action
+	for i in 80:
+		m.step()
+		assert_eq(agent.action, first, "it never decides again")
+
+
+func test_temperature_flattens_the_choice() -> void:
+	var scores := PackedFloat32Array([2.0, 0.0, -1.0])
+	var sure := AgentController.weights(scores, 1.0)
+	var unsure := AgentController.weights(scores, 2.0)
+	assert_almost_eq(sure[0] / sure[1], exp(2.0), 0.001)
+	assert_almost_eq(unsure[0] / unsure[1], exp(1.0), 0.001)
+
+
+func test_for_option_gives_the_cpu_its_difficulty() -> void:
+	var easy := CpuDifficulty.of(CpuDifficulty.EASY)
+	var c := AgentController.for_option("cpu", 1, 5, RandomNumberGenerator.new(),
+			AgentController.MODELS_DIR, easy)
+	assert_true(c is AgentController)
+	assert_eq((c as AgentController).difficulty, easy)
+
+
+func test_a_menu_match_plays_the_menus_choices() -> void:
+	var kinds := Game.player_kinds.duplicate()
+	var levels := Game.cpu_difficulties.duplicate()
+	Game.player_kinds = ["cpu", "cpu"] as Array[String]
+	Game.cpu_difficulties = [CpuDifficulty.EASY, CpuDifficulty.HARD] as Array[int]
+	Game.options_match = true
+	var m: Match = MATCH_SCENE.instantiate()
+	add_child_autofree(m)
+	Game.options_match = false
+	Game.player_kinds = kinds
+	Game.cpu_difficulties = levels
+	for i in 2:
+		assert_true(m.get_controller(i) is AgentController, "P%d is a CPU" % (i + 1))
+	assert_eq((m.get_controller(0) as AgentController).difficulty.display_name, "Easy")
+	assert_eq((m.get_controller(1) as AgentController).difficulty.display_name, "Hard")
+
+
+func test_difficulty_option_sets_both_cpus() -> void:
+	var levels := Game.cpu_difficulties.duplicate()
+	Game.apply_cpu_options(PackedStringArray(["--difficulty=easy"]))
+	assert_eq(Game.cpu_difficulties, [CpuDifficulty.EASY, CpuDifficulty.EASY] as Array[int])
+	Game.apply_cpu_options(PackedStringArray(["--stage=fc"]))
+	assert_eq(Game.cpu_difficulties, [CpuDifficulty.HARD, CpuDifficulty.HARD] as Array[int],
+			"skipping the menus plays Hard, as before")
+	Game.apply_cpu_options(PackedStringArray(["--stage=fc", "--difficulty=medium"]))
+	assert_eq(Game.cpu_difficulties, [CpuDifficulty.MEDIUM, CpuDifficulty.MEDIUM] as Array[int])
+	Game.cpu_difficulties = levels
+
+
+## The controllers a menu match gets for `kinds`.
+func _menu_match_controllers(kinds: Array[String]) -> Array[Controller]:
+	var before := Game.player_kinds.duplicate()
+	Game.player_kinds = kinds
+	Game.options_match = true
+	var m: Match = MATCH_SCENE.instantiate()
+	add_child_autofree(m)
+	Game.options_match = false
+	Game.player_kinds = before
+	return [m.get_controller(0), m.get_controller(1)] as Array[Controller]
+
+
+func test_two_humans_play_keyboard_vs_gamepad() -> void:
+	var c := _menu_match_controllers(["human", "human"] as Array[String])
+	assert_true(c[0] is KeyboardController and c[1] is KeyboardController)
+	assert_eq((c[0] as KeyboardController).prefix, "p1_", "P1 on the keyboard")
+	assert_eq((c[1] as KeyboardController).prefix, "p2_", "P2 on the gamepad")
+
+
+func test_a_lone_human_p1_is_on_the_keyboard_only() -> void:
+	var c := _menu_match_controllers(["human", "cpu"] as Array[String])
+	assert_eq((c[0] as KeyboardController).prefix, "p1_", "the gamepad is only ever P2's")
+
+
+func test_a_human_p2_against_a_cpu_p1_is_on_the_gamepad() -> void:
+	var c := _menu_match_controllers(["cpu", "human"] as Array[String])
+	assert_true(c[0] is AgentController)
+	assert_eq((c[1] as KeyboardController).prefix, "p2_")

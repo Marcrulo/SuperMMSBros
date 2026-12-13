@@ -194,9 +194,10 @@ keyboard for P1 and the dummy for P2.
 | `--char=<name>` | `slot_01` (Pia) | P1's character: a playable character's first name in lower case (`casper`, `mads`, …) or its id (`slot_08`). Skipping the menus, P1 plays it; on the character select it starts highlighted. An unknown name prints a warning and is ignored |
 | `--p2char=<name>` | `slot_02` (Gitte) | P2's character when the menus are skipped (same names as `--char`) |
 | `--hitboxes` | off | Start with the hitbox debug view on (F1 toggles it) |
-| `--p1=human\|cpu\|dummy` | `human` | Controller for P1 |
-| `--p2=human\|cpu\|dummy` | `cpu` | Controller for P2. `cpu` is the trained CPU ([trained CPU](trained-cpu.md)); with no model file it falls back to `dummy` (does nothing) |
+| `--p1=human\|cpu\|dummy` | the menus' choice (`human` when skipped) | Controller for P1 |
+| `--p2=human\|cpu\|dummy` | the menus' choice (`cpu`) | Controller for P2. `cpu` is the trained CPU ([trained CPU](trained-cpu.md)); with no model file it falls back to `dummy` (does nothing) |
 | `--level=1..5` | `5` | The trained CPU's level (the highest present if that one is missing) |
+| `--difficulty=easy\|medium\|hard` | the menus' choice (`hard` when the menus are skipped) | Both CPUs' difficulty ([trained CPU](trained-cpu.md#difficulty)) |
 | `--seed=N` | random | RNG seed (printed at match start; used by Michael's random football kicks) |
 | `--autoquit` | off | When the match ends, print the result and quit |
 | `--speed=N` | 1 | Run N× faster than real time (sets `Engine.physics_ticks_per_second = 60·N` and `Engine.time_scale = N`, so each tick is still 1/60 s of game time) |

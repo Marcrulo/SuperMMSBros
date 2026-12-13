@@ -12,11 +12,16 @@ func before_each() -> void:
 	Game.character_id = Game.DEFAULT_CHARACTER
 	Game.p2_character_id = Game.DEFAULT_P2_CHARACTER
 	Game.stage_id = ""
+	Game.player_kinds = ["human", "cpu"] as Array[String]
+	Game.cpu_difficulties = [CpuDifficulty.MEDIUM, CpuDifficulty.MEDIUM] as Array[int]
+	Game.picks_made = false
 
 
 func after_each() -> void:
 	Game.change_scenes = true
 	Game.stage_id = ""
+	Game.player_kinds = ["human", "cpu"] as Array[String]
+	Game.picks_made = false
 
 
 # --- Data ----------------------------------------------------------------------------------------
@@ -153,39 +158,38 @@ func test_a_player_panel_on_each_side_of_the_grid() -> void:
 	assert_eq(screen.get_panel(1).get_preview().facing, -1, "P2 faces the grid (left)")
 
 
-## The tile the arrows move to from `tile` toward `side`.
-func _neighbor(tile: Control, side: Side) -> Control:
-	return tile.find_valid_focus_neighbor(side)
-
-
 func test_left_and_right_wrap_within_each_row() -> void:
-	var screen: CharacterSelect = await _character_select()
-	var tiles := screen.get_tiles()
-	assert_eq(_neighbor(tiles[0], SIDE_LEFT), tiles[7], "row 1: left of the first is the last")
-	assert_eq(_neighbor(tiles[7], SIDE_RIGHT), tiles[0], "row 1: right of the last is the first")
-	assert_eq(_neighbor(tiles[8], SIDE_LEFT), tiles[14], "row 2 wraps within row 2")
-	assert_eq(_neighbor(tiles[14], SIDE_RIGHT), tiles[8])
-	assert_eq(_neighbor(tiles[2], SIDE_LEFT), tiles[1], "the middle moves normally")
-	assert_eq(_neighbor(tiles[2], SIDE_RIGHT), tiles[3])
+	var n := CharacterSelect.neighbor
+	assert_eq(n.call(0, Vector2i.LEFT), 7, "row 1: left of the first is the last")
+	assert_eq(n.call(7, Vector2i.RIGHT), 0, "row 1: right of the last is the first")
+	assert_eq(n.call(8, Vector2i.LEFT), 14, "row 2 wraps within row 2")
+	assert_eq(n.call(14, Vector2i.RIGHT), 8)
+	assert_eq(n.call(2, Vector2i.LEFT), 1, "the middle moves normally")
+	assert_eq(n.call(2, Vector2i.RIGHT), 3)
 
 
 func test_up_and_down_go_to_the_other_rows_nearest_card() -> void:
-	var screen: CharacterSelect = await _character_select()
-	var tiles := screen.get_tiles()
-	assert_eq(_neighbor(tiles[0], SIDE_TOP), tiles[8], "up from the top row wraps to the bottom row")
-	assert_eq(_neighbor(tiles[0], SIDE_BOTTOM), tiles[8])
-	assert_eq(_neighbor(tiles[8], SIDE_TOP), tiles[0], "a tie goes to the left one")
-	assert_eq(_neighbor(tiles[8], SIDE_BOTTOM), tiles[0])
-	assert_eq(_neighbor(tiles[7], SIDE_BOTTOM), tiles[14], "the last card goes to the last card")
-	assert_eq(_neighbor(tiles[14], SIDE_TOP), tiles[6])
+	var n := CharacterSelect.neighbor
+	assert_eq(n.call(0, Vector2i.DOWN), 8)
+	assert_eq(n.call(8, Vector2i.UP), 0, "a tie goes to the left one")
+	assert_eq(n.call(7, Vector2i.DOWN), 14, "the last card goes to the last card")
+	assert_eq(n.call(14, Vector2i.UP), 6)
+
+
+func test_up_from_the_top_row_and_down_from_the_bottom_row_do_nothing() -> void:
+	for i in 8:
+		assert_eq(CharacterSelect.neighbor(i, Vector2i.UP), i, "card %d stays put going up" % i)
+	for i in range(8, 15):
+		assert_eq(CharacterSelect.neighbor(i, Vector2i.DOWN), i, "card %d stays put going down" % i)
 
 
 func test_hovering_a_tile_highlights_it() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var tiles := screen.get_tiles()
-	tiles[7].mouse_entered.emit()
-	assert_true(tiles[7].has_focus())
-	assert_true(tiles[7].is_highlighted())
+	tiles[3].mouse_entered.emit()
+	assert_eq(screen.get_cursor(0), 3, "the mouse moves P1's cursor")
+	assert_true(tiles[3].is_highlighted())
+	assert_eq(screen.get_cursor(1), CharacterSelect.P2_START, "not P2's")
 
 
 func test_the_mute_choices_dont_apply_on_the_select_screens() -> void:
@@ -211,7 +215,7 @@ func test_the_stage_select_isnt_muted_either() -> void:
 
 func test_p1_panel_shows_the_highlighted_character_idling() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.get_tiles()[7].grab_focus()
+	screen.hover(7)
 	var preview := screen.get_panel(0).get_preview()
 	assert_eq(preview.character_id, "slot_08")
 	assert_eq(preview.animation, "idle")
@@ -223,11 +227,11 @@ func test_a_long_name_shrinks_to_fit_its_panel() -> void:
 	var screen: CharacterSelect = await _character_select()
 	var panel := screen.get_panel(0)
 	var usual := panel.get_name_size()
-	screen.get_tiles()[4].grab_focus()
+	screen.hover(4)
 	assert_eq(panel.get_name_text(), "Michael Bech")
 	assert_lt(panel.get_name_size(), usual, "a long name gets smaller")
 	assert_gte(panel.get_name_size(), PlayerPanel.MIN_NAME_SIZE)
-	screen.get_tiles()[0].grab_focus()
+	screen.hover(0)
 	assert_eq(panel.get_name_size(), usual, "a short name keeps the usual size")
 
 
@@ -241,43 +245,51 @@ func test_every_character_has_a_difficulty_mobility_and_power() -> void:
 
 func test_panel_shows_the_characters_difficulty_mobility_and_power() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.get_tiles()[7].grab_focus()
+	screen.hover(7)
 	var info := screen.get_panel(0).get_info()
 	var casper := Game.roster().character_in_slot(7)
-	assert_true(info.visible)
+	assert_eq(info.visible, PlayerPanel.SHOW_INFO, "shown only with SHOW_INFO on")
 	assert_eq(info.get_difficulty(), casper.difficulty)
 	assert_eq(info.get_mobility(), casper.mobility)
 	assert_eq(info.get_power(), casper.power)
-	screen.get_tiles()[14].grab_focus()
+	screen.hover(14)
 	assert_false(info.visible, "no info for the Random card")
-	assert_false(screen.get_panel(1).get_info().visible, "no info for P2's silhouette")
+	assert_eq(screen.get_panel(1).get_info().visible, PlayerPanel.SHOW_INFO)
+
+
+func test_the_info_plate_is_hidden_for_now() -> void:
+	assert_false(PlayerPanel.SHOW_INFO)
+	var screen: CharacterSelect = await _character_select()
+	for p in 2:
+		assert_false(screen.get_panel(p).get_info().visible)
 
 
 func test_p1_panel_is_a_silhouette_named_random_on_the_random_card() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.get_tiles()[14].grab_focus()
+	screen.hover(14)
 	assert_true(screen.get_panel(0).get_preview().silhouette)
 	assert_eq(screen.get_panel(0).get_name_text(), "Random")
 	assert_true(InkFont.can_draw(CharacterSelect.RANDOM_NAME))
 
 
-func test_p2_panel_is_a_silhouette_until_p1_locks_in() -> void:
+func test_p2s_cursor_starts_on_the_top_rows_last_card() -> void:
 	var screen: CharacterSelect = await _character_select()
-	var preview := screen.get_panel(1).get_preview()
-	assert_true(preview.silhouette)
-	assert_eq(preview.character_id, CharacterData.DEFAULT_ID)
-	assert_eq(screen.get_panel(1).get_name_text(), "")
+	assert_eq(screen.get_cursor(1), 7)
+	assert_eq(screen.get_panel(1).get_name_text(), "Casper")
+	assert_false(screen.get_panel(1).get_preview().silhouette)
+	assert_eq(screen.get_badge(1).position, screen.tag_position(7, 1))
 
 
 func test_first_slot_is_highlighted_and_named() -> void:
 	var screen: CharacterSelect = await _character_select()
-	assert_true(screen.get_tiles()[0].has_focus())
+	assert_eq(screen.get_cursor(0), 0)
+	assert_true(screen.get_tiles()[0].is_highlighted())
 	assert_eq(screen.get_name_text(), "Pia")
 
 
 func test_highlighting_a_slot_shows_its_name() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.get_tiles()[3].grab_focus()
+	screen.hover(3)
 	assert_eq(screen.get_name_text(), "Nina")
 	assert_true(screen.get_tiles()[3].is_highlighted(), "the border moved")
 	assert_eq(screen.get_node("Tag").position, screen.tag_position(3), "the P1 badge moved too")
@@ -292,7 +304,7 @@ func test_an_empty_slot_is_named_in_words_the_brush_font_draws() -> void:
 
 func test_magnus_is_slot_14() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.get_tiles()[13].grab_focus()
+	screen.hover(13)
 	assert_eq(screen.get_name_text(), "Magnus")
 	assert_false(screen.get_tiles()[13].locked)
 
@@ -400,44 +412,348 @@ func test_a_locked_slot_without_a_portrait_is_an_empty_card() -> void:
 	assert_null(tile.get_picture(), "no picture: the card draws a ?")
 
 
-func test_choosing_locks_in_without_leaving() -> void:
+## A key press (`physical` key), from the keyboard.
+func _press_key(physical: Key) -> void:
+	var event := _key(physical)
+	event.keycode = physical  # the built-in ui_* keys (arrows, Enter) match the keycode
+	event.pressed = true
+	Input.parse_input_event(event)
+	var up := _key(physical)
+	up.keycode = physical
+	Input.parse_input_event(up)
+
+
+## A gamepad button press.
+func _press_pad(button: JoyButton) -> void:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	event.pressed = true
+	Input.parse_input_event(event)
+	var up := InputEventJoypadButton.new()
+	up.button_index = button
+	Input.parse_input_event(up)
+
+
+## The left stick pushed to `value` on `axis`.
+func _stick(axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = value
+	Input.parse_input_event(event)
+
+
+## From the keyboard alone: P1 chooses `p1`, then (for the CPU P2) `p2`, and confirms P2's
+## difficulty: Ready.
+func _choose_both(screen: CharacterSelect, p1: int = 4, p2: int = 7) -> void:
+	screen.choose(p1)
+	screen.choose(p2)
+	screen.confirm()
+
+
+func test_each_device_moves_only_its_own_cursor() -> void:
 	var screen: CharacterSelect = await _character_select()
-	assert_false(screen.is_locked_in())
-	assert_false(screen.get_ready_banner().visible, "no banner before locking in")
+	_press_key(KEY_RIGHT)
+	_press_key(KEY_D)
+	await wait_process_frames(2)
+	assert_eq(screen.get_cursor(0), 2, "the keyboard moves P1's cursor")
+	assert_eq(screen.get_cursor(1), 7, "not P2's")
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	_press_pad(JOY_BUTTON_DPAD_DOWN)
+	await wait_process_frames(2)
+	assert_eq(screen.get_cursor(1), 13, "the pad moves P2's cursor")
+	assert_eq(screen.get_cursor(0), 2, "not P1's")
+	assert_eq(screen.get_panel(1).get_name_text(), Game.roster().character_in_slot(13).display_name)
+	assert_eq(screen.get_badge(1).position, screen.tag_position(13, 1))
+
+
+func test_p2_can_choose_before_p1() -> void:
+	var screen: CharacterSelect = await _character_select()
+	Game.player_kinds[1] = "human"
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	_press_pad(JOY_BUTTON_A)
+	await wait_process_frames(2)
+	assert_true(screen.is_locked_in(1))
+	assert_eq(Game.p2_character_id, "slot_07")
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.DONE, "a human P2 has no difficulty")
+	assert_false(screen.is_locked_in(0), "P1 still choosing")
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.CHARACTER)
+	assert_false(screen.is_ready())
+
+
+func test_the_stick_moves_one_card_per_push() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_stick(JOY_AXIS_LEFT_X, -0.3)
+	_stick(JOY_AXIS_LEFT_X, -0.8)
+	_stick(JOY_AXIS_LEFT_X, -1.0)
+	await wait_process_frames(2)
+	assert_eq(screen.get_cursor(1), 6, "one card while it stays pushed")
+	_stick(JOY_AXIS_LEFT_X, 0.0)
+	_stick(JOY_AXIS_LEFT_X, -0.9)
+	_stick(JOY_AXIS_LEFT_X, 0.0)
+	await wait_process_frames(2)
+	assert_eq(screen.get_cursor(1), 5, "and another after letting go")
+	assert_eq(screen.get_cursor(0), 0)
+
+
+func test_two_cursors_on_one_card_show_both_colors() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.hover(7)
+	var colors := (screen.get_tiles()[7] as SlantedTile).get_cursor_colors()
+	assert_eq(colors, CharacterSelect.PANEL_COLORS)
+
+
+func test_nothing_is_picked_at_random() -> void:
+	var screen: CharacterSelect = await _character_select()
+	Game.p2_character_id = "slot_09"
 	screen.choose(4)
-	assert_true(screen.is_locked_in())
+	assert_eq(Game.p2_character_id, "slot_09", "P2 isn't given a character")
+
+
+func test_after_p1_the_keyboard_chooses_for_the_cpu() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(4)
+	assert_true(screen.is_locked_in(0))
 	assert_eq(Game.character_id, "slot_05")
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.DONE, "a human P1 has no difficulty")
+	assert_eq(screen.driven(CharacterSelect.KEYBOARD), 1, "the keyboard now drives the CPU")
 	assert_eq(Game.requested_scene, "", "still on the character select")
+	assert_false(screen.get_ready_banner().visible)
+	screen.hover(9)
+	assert_eq(screen.get_cursor(1), 9, "the mouse moves the CPU's cursor now")
+	assert_eq(screen.get_cursor(0), 4, "P1's cursor stays on its card")
+	assert_eq(screen.get_badge(0).position, screen.tag_position(4, 0))
+	assert_eq(screen.get_panel(0).get_name_text(), "Michael Bech", "P1's panel keeps its character")
+	assert_eq(screen.get_panel(1).get_name_text(), "Mette")
+	screen.choose(9)
+	assert_eq(Game.p2_character_id, "slot_10")
+	assert_eq(Game.last_announcer, "slot_10")
+	var p2 := screen.get_panel(1)
+	assert_eq(p2.get_preview().animation, SelectPose.of(Game.p2_character()).animation)
+	assert_true(p2.is_flashing())
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.DIFFICULTY)
+
+
+func test_neither_player_can_take_the_others_character() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(4)
+	screen.choose(4)
+	assert_eq(Game.last_sfx, "menu_locked")
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.CHARACTER)
+	screen.back()
+	screen.back()
+	Game.player_kinds[1] = "human"
+	screen.choose(2, CharacterSelect.GAMEPAD)
+	screen.choose(2)
+	assert_eq(Game.last_sfx, "menu_locked", "P1 can't take P2's either")
+	assert_false(screen.is_locked_in(0))
+
+
+func test_left_and_right_change_the_difficulty_then_choosing_confirms_it() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(4)
+	screen.choose(7)
+	assert_true(screen.get_panel(1).is_difficulty_active())
+	assert_eq(screen.get_panel(1).get_difficulty_text(), "MEDIUM")
+	screen.change_difficulty(1)
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.HARD)
+	assert_eq(screen.get_panel(1).get_difficulty_text(), "HARD")
+	assert_eq(Game.last_sfx, "menu_move")
+	screen.change_difficulty(1)
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.EASY, "wraps round")
+	screen.change_difficulty(-1)
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.HARD)
+	screen.confirm()
+	assert_true(screen.is_ready())
+	assert_false(screen.get_panel(1).is_difficulty_active())
 	assert_true(screen.get_ready_banner().visible)
+
+
+func test_arrow_keys_change_the_difficulty() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.choose(4)
+	screen.choose(7)
+	_press_key(KEY_RIGHT)
+	await wait_process_frames(2)
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.HARD)
+	assert_eq(screen.get_cursor(1), 7, "the cursor stays on the chosen card")
+
+
+func test_the_pad_chooses_its_own_cpus_difficulty() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_press_pad(JOY_BUTTON_A)
+	await wait_process_frames(2)
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.DIFFICULTY)
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	_press_pad(JOY_BUTTON_A)
+	await wait_process_frames(2)
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.EASY)
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.DONE)
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.CHARACTER, "P1 untouched")
 
 
 func test_ready_opens_the_stage_select() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.confirm()
-	assert_eq(Game.requested_scene, "", "nothing to confirm before locking in")
-	screen.choose(4)
+	assert_eq(Game.requested_scene, "", "nothing to confirm before choosing")
+	_choose_both(screen)
+	assert_eq(Game.requested_scene, "", "Ready waits for one more press")
 	screen.confirm()
+	assert_eq(Game.requested_scene, Game.STAGE_SELECT_PATH)
+	assert_true(Game.picks_made)
+
+
+func test_either_device_starts_from_ready() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_choose_both(screen)
+	_press_pad(JOY_BUTTON_A)
+	await wait_process_frames(2)
 	assert_eq(Game.requested_scene, Game.STAGE_SELECT_PATH)
 
 
 func test_clicking_the_ready_banner_confirms() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.choose(4)
+	_choose_both(screen)
 	screen.get_ready_banner().pressed.emit()
 	assert_eq(Game.requested_scene, Game.STAGE_SELECT_PATH)
 
 
-func test_back_unlocks() -> void:
+func test_back_undoes_one_choice_at_a_time() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_choose_both(screen, 4, 7)
+	screen.back()
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.DIFFICULTY, "the CPU it drove last")
+	assert_false(screen.get_ready_banner().visible)
+	assert_eq(Game.last_sfx, "menu_back")
+	screen.back()
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.CHARACTER)
+	assert_false(screen.is_locked_in(1))
+	assert_eq(screen.get_cursor(1), 7, "back on P2's card")
+	screen.back()
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.CHARACTER, "then its own player")
+	assert_false(screen.is_locked_in(0))
+	assert_eq(screen.get_cursor(0), 4, "back on P1's card")
+	screen.back()
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.CHARACTER, "nothing more to undo")
+
+
+func test_each_device_backs_out_its_own_player() -> void:
+	var screen: CharacterSelect = await _character_select()
+	Game.player_kinds[1] = "human"
+	screen.choose(4)
+	screen.choose(9, CharacterSelect.GAMEPAD)
+	assert_true(screen.is_ready())
+	screen.back(CharacterSelect.GAMEPAD)
+	assert_false(screen.is_locked_in(1))
+	assert_true(screen.is_locked_in(0), "P1 keeps its pick")
+
+
+func test_the_mouse_doesnt_move_a_done_cursor() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_choose_both(screen, 4, 7)
+	screen.get_tiles()[2].mouse_entered.emit()
+	screen.choose(2)
+	assert_eq(screen.get_cursor(0), 4)
+	assert_eq(screen.get_cursor(1), 7)
+	assert_eq(Game.character_id, "slot_05", "clicking a card changes nothing")
+	assert_eq(Game.p2_character_id, "slot_08")
+
+
+func test_switching_p1_to_a_cpu_adds_its_difficulty_step() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.toggle_kind(0)
+	assert_eq(Game.player_kinds[0], "cpu")
+	assert_eq(screen.get_panel(0).get_tag_text(), "CPU")
+	assert_eq(screen.get_badge(0).text, "CPU")
+	assert_true(screen.get_panel(0).is_difficulty_shown())
+	screen.choose(4)
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.DIFFICULTY)
+	screen.change_difficulty(-1)
+	assert_eq(Game.cpu_difficulties[0], CpuDifficulty.EASY)
+	screen.back()
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.CHARACTER)
+	screen.choose(4)
+	screen.toggle_kind(0)
+	assert_eq(Game.player_kinds[0], "human")
+	assert_eq(screen.get_panel(0).get_tag_text(), "P1")
+	assert_false(screen.get_panel(0).is_difficulty_shown())
+	assert_eq(screen.get_step(0), CharacterSelect.PlayerStep.DONE, "no difficulty for a human")
+
+
+func test_the_special_key_switches_the_keyboards_player() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_press_key(KEY_K)
+	await wait_process_frames(2)
+	assert_eq(Game.player_kinds, ["cpu", "cpu"] as Array[String])
+
+
+func test_triangle_switches_p2() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_press_pad(JOY_BUTTON_Y)
+	await wait_process_frames(2)
+	assert_eq(Game.player_kinds, ["human", "human"] as Array[String], "P2 switched, not P1")
+	assert_eq(screen.get_panel(1).get_tag_text(), "P2")
+	assert_eq(screen.get_badge(1).text, "P2")
+	assert_false(screen.get_panel(1).is_difficulty_shown())
+
+
+func test_a_human_p2_isnt_driven_by_the_keyboard() -> void:
+	var screen: CharacterSelect = await _character_select()
+	Game.player_kinds[1] = "human"
+	screen.choose(4)
+	assert_eq(screen.driven(CharacterSelect.KEYBOARD), 0)
+	screen.hover(9)
+	assert_eq(screen.get_cursor(1), 7)
+
+
+func test_switching_p2_to_human_on_its_difficulty_step_makes_it_done() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.choose(4)
-	screen.advance(400)
-	screen.unlock()
-	assert_false(screen.is_locked_in())
-	assert_false(screen.get_ready_banner().visible)
-	assert_true(screen.get_panel(1).get_preview().silhouette, "P2 is hidden again")
-	assert_eq(Game.last_sfx, "menu_back")
+	screen.choose(7)
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.DIFFICULTY)
+	screen.get_panel(1).tag_clicked.emit()
+	assert_eq(screen.get_step(1), CharacterSelect.PlayerStep.DONE)
+	assert_true(screen.is_ready())
+
+
+func test_clicking_a_difficulty_chip_moves_it_on() -> void:
+	var screen: CharacterSelect = await _character_select()
+	assert_true(screen.get_panel(1).is_difficulty_shown(), "P2's chip shows from the start")
+	assert_false(screen.get_panel(0).is_difficulty_shown(), "a human has none")
+	screen.get_panel(1).difficulty_clicked.emit()
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.HARD)
+	screen.get_panel(1).difficulty_clicked.emit()
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.EASY)
+
+
+func test_cpu_vs_cpu_from_the_keyboard() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.get_panel(0).tag_clicked.emit()
+	assert_eq(Game.player_kinds, ["cpu", "cpu"] as Array[String])
+	screen.choose(4)
 	screen.confirm()
-	assert_eq(Game.requested_scene, "")
+	screen.choose(7)
+	screen.confirm()
+	assert_true(screen.is_ready())
+	assert_eq(Game.player_tag(0), "CPU")
+
+
+func test_reopening_after_ready_highlights_the_last_choices() -> void:
+	var screen: CharacterSelect = await _character_select()
+	_choose_both(screen, 4, 7)
+	screen.confirm()
+	screen.queue_free()
+	var again: CharacterSelect = await _character_select()
+	assert_false(again.is_ready(), "not straight on Ready")
+	assert_false(again.get_ready_banner().visible)
+	for p in 2:
+		assert_eq(again.get_step(p), CharacterSelect.PlayerStep.CHARACTER, "P%d chooses again" % (p + 1))
+		assert_false(again.is_locked_in(p))
+	assert_eq(again.get_cursor(0), 4, "on the last choices")
+	assert_eq(again.get_cursor(1), 7)
+	assert_eq(again.get_panel(0).get_name_text(), "Michael Bech")
+	assert_eq(again.get_panel(1).get_name_text(), "Casper")
+	assert_eq(again.get_badge(0).position, again.tag_position(4, 0))
+	assert_eq(again.get_badge(1).position, again.tag_position(7, 1))
 
 
 func test_locking_in_plays_the_signature_move_then_idles() -> void:
@@ -466,51 +782,22 @@ func test_the_default_pose_is_the_neutral_special_slowed_down_holding_its_last_d
 	assert_eq(ticks[-1], base[-1] * SelectPose.DEFAULT_SLOWDOWN + SelectPose.DEFAULT_HOLD)
 
 
-func test_locking_in_announces_p1_then_reveals_p2() -> void:
-	var screen: CharacterSelect = await _character_select()
-	screen.choose(7)
-	assert_eq(Game.last_announcer, "slot_08")
-	var p2 := screen.get_panel(1)
-	assert_true(p2.get_preview().silhouette, "P2 waits for P1's announcement")
-	var wait := CharacterSelect.reveal_delay("slot_08")
-	assert_gt(wait, CharacterSelect.REVEAL_GAP, "the announcement's own length counts")
-	screen.advance(wait - 1)
-	assert_true(p2.get_preview().silhouette)
-	screen.advance(1)
-	assert_false(p2.get_preview().silhouette)
-	assert_eq(p2.get_preview().character_id, Game.p2_character_id)
-	assert_eq(p2.get_name_text(), Game.p2_character().display_name)
-	assert_eq(p2.get_preview().animation, SelectPose.of(Game.p2_character()).animation)
-	assert_eq(Game.last_announcer, Game.p2_character_id)
-
-
 func test_every_playable_character_has_an_announcement() -> void:
 	for character in Game.roster().characters:
 		if character.playable:
 			assert_true(ResourceLoader.exists(Game.announcer_path(character.id)), character.id)
 
 
-func test_arrows_do_nothing_while_locked_in() -> void:
+func test_arrows_do_nothing_on_ready() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.choose(7)
-	var right := InputEventAction.new()
-	right.action = "ui_right"
-	right.pressed = true
-	Input.parse_input_event(right)
+	_choose_both(screen, 4, 7)
+	_press_key(KEY_RIGHT)
+	_press_key(KEY_DOWN)
+	_press_pad(JOY_BUTTON_DPAD_RIGHT)
 	await wait_process_frames(2)
-	assert_true(screen.get_tiles()[7].has_focus(), "the highlight stays on the chosen tile")
-
-
-func test_choosing_gives_p2_a_different_character() -> void:
-	var screen: CharacterSelect = await _character_select()
-	var seen := {}
-	for i in 60:
-		screen.choose(i % 14)
-		var p2 := Game.p2_character()
-		assert_ne(p2.id, Game.character_id, "P2 never gets P1's character")
-		assert_true(p2.playable)
-		seen[p2.id] = true
-	assert_gt(seen.size(), 5, "P2's pick varies")
+	assert_eq(screen.get_cursor(0), 4)
+	assert_eq(screen.get_cursor(1), 7)
+	assert_eq(Game.cpu_difficulties[1], CpuDifficulty.MEDIUM)
 
 
 func test_choosing_a_locked_slot_does_nothing() -> void:
@@ -519,9 +806,24 @@ func test_choosing_a_locked_slot_does_nothing() -> void:
 	character.playable = false
 	screen.choose(3)
 	character.playable = true
-	assert_false(screen.is_locked_in())
+	assert_false(screen.is_locked_in(0))
 	assert_eq(Game.last_sfx, "menu_locked")
 	assert_eq(Game.requested_scene, "")
+
+
+func test_player_tags_and_badges_always_keep_the_pixel_font() -> void:
+	var screen: CharacterSelect = await _character_select()
+	screen.toggle_kind(0)
+	screen.toggle_kind(1)
+	var labels: Array[Label] = [screen.get_badge(0), screen.get_badge(1)]
+	for p in 2:
+		for label in screen.get_panel(p).find_children("*", "Label", true, false):
+			if (label as Label).text in ["P1", "P2", "CPU"]:
+				labels.append(label as Label)
+	assert_eq(labels.size(), 4, "both badges and both panel tags")
+	for label in labels:
+		assert_true(label.has_meta(InkFont.PIXEL_ONLY), label.text)
+		assert_false(label.has_theme_font_override("font"), label.text + " isn't in the brush font")
 
 
 # --- Random --------------------------------------------------------------------------------------
@@ -540,16 +842,15 @@ func test_roll_ticks_add_up_the_waits_and_the_settle() -> void:
 
 func test_random_bounces_then_locks_in_a_playable_character() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.get_tiles()[14].grab_focus()
 	screen.choose(14)
 	assert_eq(Game.last_sfx, "menu_confirm")
-	assert_true(screen.is_rolling())
-	assert_false(screen.is_locked_in(), "not locked in while rolling")
+	assert_true(screen.is_rolling(0))
+	assert_false(screen.is_locked_in(0), "not locked in while rolling")
 	var visited: Array[int] = []
 	var at := 14
 	for t in CharacterSelect.roll_ticks() - 1:
 		screen.advance(1)
-		var now := _focused_slot(screen)
+		var now := screen.get_cursor(0)
 		if now != at:
 			assert_false(Game.roster().is_locked(now), "only playable cards")
 			assert_ne(now, 14)
@@ -558,13 +859,12 @@ func test_random_bounces_then_locks_in_a_playable_character() -> void:
 			visited.append(now)
 			at = now
 	assert_eq(visited.size(), CharacterSelect.ROLL_JUMPS, "every jump goes to another card")
-	assert_false(screen.is_locked_in(), "resting on the last card")
+	assert_false(screen.is_locked_in(0), "resting on the last card")
 	screen.advance(1)
-	assert_false(screen.is_rolling())
-	assert_true(screen.is_locked_in())
+	assert_false(screen.is_rolling(0))
+	assert_true(screen.is_locked_in(0))
 	assert_eq(Game.character_id, Game.roster().character_in_slot(at).id, "the last card is the pick")
-	assert_true(screen.get_tiles()[at].has_focus())
-	assert_true(screen.get_ready_banner().visible)
+	assert_eq(screen.get_cursor(0), at)
 
 
 func test_random_picks_vary() -> void:
@@ -574,7 +874,7 @@ func test_random_picks_vary() -> void:
 		screen.choose(14)
 		screen.advance(CharacterSelect.roll_ticks())
 		seen[Game.character_id] = true
-		screen.unlock()
+		screen.back()
 	assert_gt(seen.size(), 3, "the pick varies")
 
 
@@ -582,73 +882,76 @@ func test_back_stops_the_roll() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.choose(14)
 	screen.advance(20)
-	screen.unlock()
-	assert_false(screen.is_rolling())
+	screen.back()
+	assert_false(screen.is_rolling(0))
 	assert_eq(Game.last_sfx, "menu_back")
-	assert_true(screen.get_tiles()[14].has_focus(), "back on the Random card")
+	assert_eq(screen.get_cursor(0), 14, "back on the Random card")
 	assert_eq(screen.get_name_text(), "Random")
 	screen.advance(CharacterSelect.roll_ticks())
-	assert_false(screen.is_locked_in(), "the roll doesn't carry on")
-	assert_true(screen.get_tiles()[14].has_focus())
+	assert_false(screen.is_locked_in(0), "the roll doesn't carry on")
+	assert_eq(screen.get_cursor(0), 14)
 
 
 func test_choosing_while_rolling_does_nothing() -> void:
 	var screen: CharacterSelect = await _character_select()
 	screen.choose(14)
 	screen.choose(4)
-	assert_true(screen.is_rolling())
-	assert_false(screen.is_locked_in())
+	assert_true(screen.is_rolling(0))
+	assert_false(screen.is_locked_in(0))
 
 
-func test_keys_do_nothing_while_rolling() -> void:
+func test_keys_do_nothing_while_rolling_but_the_pad_still_works() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.set_physics_process(false)  # only the arrow could move the highlight now
+	screen.set_physics_process(false)  # only the arrow could move the cursor now
 	screen.choose(14)
 	screen.advance(CharacterSelect.ROLL_FIRST_WAIT)
-	var at := _focused_slot(screen)
-	for action: StringName in [&"ui_right", &"ui_down", &"ui_accept"]:
-		var event := InputEventAction.new()
-		event.action = action
-		event.pressed = true
-		Input.parse_input_event(event)
-		await wait_process_frames(2)
-	assert_eq(_focused_slot(screen), at, "the highlight stays where the roll put it")
-	assert_true(screen.is_rolling())
-	assert_false(screen.is_locked_in())
+	var at := screen.get_cursor(0)
+	_press_key(KEY_RIGHT)
+	_press_key(KEY_ENTER)
+	_press_pad(JOY_BUTTON_DPAD_LEFT)
+	await wait_process_frames(2)
+	assert_eq(screen.get_cursor(0), at, "P1's cursor stays where the roll put it")
+	assert_true(screen.is_rolling(0))
+	assert_eq(screen.get_cursor(1), 6, "P2 moves on its own")
 
 
 func test_back_after_a_random_lock_in_returns_to_the_random_card() -> void:
 	var screen: CharacterSelect = await _character_select()
+	Game.player_kinds[1] = "human"
 	screen.choose(14)
 	screen.advance(CharacterSelect.roll_ticks())
-	assert_true(screen.is_locked_in())
-	screen.unlock()
-	assert_false(screen.is_locked_in())
-	assert_true(screen.get_tiles()[14].has_focus())
+	assert_true(screen.is_locked_in(0))
+	screen.back()
+	assert_false(screen.is_locked_in(0))
+	assert_eq(screen.get_cursor(0), 14)
 	assert_eq(screen.get_name_text(), "Random")
 
 
-func test_choosing_random_while_locked_in_rolls_again() -> void:
+func test_both_can_roll_and_never_get_each_others_character() -> void:
 	var screen: CharacterSelect = await _character_select()
-	screen.choose(4)
-	screen.choose(14)
-	assert_false(screen.is_locked_in())
-	assert_true(screen.is_rolling())
-	assert_false(screen.get_ready_banner().visible)
-	assert_true(screen.get_panel(1).get_preview().silhouette, "P2 hidden again")
-	screen.advance(CharacterSelect.roll_ticks())
-	assert_true(screen.is_locked_in())
-
-
-func _focused_slot(screen: CharacterSelect) -> int:
-	var tiles := screen.get_tiles()
-	for i in tiles.size():
-		if tiles[i].has_focus():
-			return i
-	return -1
+	Game.player_kinds[1] = "human"
+	for i in 6:
+		screen.choose(4)
+		screen.choose(14, CharacterSelect.GAMEPAD)
+		assert_true(screen.is_rolling(1))
+		for t in CharacterSelect.roll_ticks():
+			screen.advance(1)
+			assert_ne(screen.get_cursor(1), 4, "the roulette skips P1's card")
+		assert_true(screen.is_locked_in(1))
+		assert_ne(Game.p2_character_id, "slot_05")
+		assert_eq(screen.get_cursor(0), 4, "P1's cursor stays")
+		screen.back(CharacterSelect.GAMEPAD)
+		screen.back()
+	assert_false(screen.is_locked_in(0))
+	assert_false(screen.is_locked_in(1))
 
 
 # --- Stage select ----------------------------------------------------------------------------------
+
+
+## The tile the arrows move to from `tile` toward `side` (Godot's focus: the stage select).
+func _neighbor(tile: Control, side: Side) -> Control:
+	return tile.find_valid_focus_neighbor(side)
 
 
 func _stage_select() -> StageSelect:
@@ -715,6 +1018,10 @@ func test_nothing_else_works_while_the_stage_is_announced() -> void:
 	Input.parse_input_event(right)
 	await wait_process_frames(2)
 	assert_true(screen.get_tiles()[2].has_focus(), "the highlight stays on the chosen stage")
+	for tile in screen.get_tiles():
+		assert_eq(tile.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the mouse can't hover or click")
+	assert_eq(screen.get_name_text(), StageData.load_stage("slot_sunset").display_name,
+			"the chosen stage's name stays")
 
 
 func test_every_stage_has_an_announcement() -> void:

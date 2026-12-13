@@ -4,7 +4,12 @@ extends Control
 ## character's big cut-out portrait (splash art) with a rim in the player's color on a slanted
 ## stripe, the fighter big and animated in front of it, a tag ("P1", "CPU") and the name, big and
 ## slanted. The portrait slides in when the character changes and everything flashes on lock-in.
-## Counts its own ticks: the screen calls tick() once per physics step. Presentation only.
+## For a CPU, a difficulty chip sits next to the tag. Clicking the tag or the chip tells the screen
+## (tag_clicked, difficulty_clicked). Counts its own ticks: the screen calls tick() once per physics
+## step. Presentation only.
+
+signal tag_clicked
+signal difficulty_clicked
 
 const SIZE := Vector2(240, 152)
 const FLASH_COLOR := Color("#f4f4f4")
@@ -22,6 +27,10 @@ const STRIPE_X := 18.0
 const STRIPE_WIDTH := 84.0
 const STRIPE_LEAN := 40.0
 const TAG_AT := Vector2(4, 4)
+## The difficulty chip: this far inside the tag.
+const CHIP_GAP := 4.0
+const CHIP_COLOR := Color("#1a1c2c")
+const CHIP_ACTIVE_EDGE := Color("#f4f4f4")
 const TEXT_COLOR := Color("#f4f4f4")
 const NAME_COLOR := Color("#ffcd75")
 const NAME_OUTLINE := Color("#1a1c2c")
@@ -38,6 +47,9 @@ const MIN_NAME_SIZE := 12
 const INFO_CORNER := Vector2(2, 150)
 ## The "?" shown in place of a portrait not chosen yet.
 const MYSTERY_SIZE := 96
+## Off for now: the info plate (difficulty, mobility, power) is hidden; it was a lot to take in
+## (docs/specs/menus.md#character-select). Its values are still worked out.
+const SHOW_INFO := false
 const SPLASH_SHADER := preload("res://ui/splash_art.gdshader")
 
 var player_color: Color = SelectTile.HIGHLIGHT
@@ -46,6 +58,10 @@ var _splash := TextureRect.new()
 var _splash_material := ShaderMaterial.new()
 var _mystery := BrushText.new()
 var _tag := Label.new()
+var _chip := Label.new()
+var _chip_style := StyleBoxFlat.new()
+var _chip_name := ""
+var _chip_active := false
 var _preview := FighterPreview.new()
 var _name := BrushText.new()
 var _info := CharacterInfo.new()
@@ -111,12 +127,67 @@ func setup(tag: String, color: Color, facing: int) -> void:
 	badge.content_margin_top = 1
 	badge.content_margin_bottom = 1
 	_tag.add_theme_stylebox_override("normal", badge)
-	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tag.gui_input.connect(_on_click.bind(tag_clicked))
+	# Its text changes (CPU ↔ P1/P2): always the pixel font, which has digits.
+	_tag.set_meta(InkFont.PIXEL_ONLY, true)
+	_tag.text = tag
 	add_child(_tag)
-	_tag.reset_size()
-	_tag.position = TAG_AT if _side == 1 else Vector2(SIZE.x - TAG_AT.x - _tag.size.x, TAG_AT.y)
+
+	_chip.add_theme_font_size_override("font_size", 8)
+	_chip.add_theme_color_override("font_color", NAME_COLOR)
+	_chip_style.bg_color = CHIP_COLOR
+	_chip_style.skew = Vector2(0.3, 0)
+	_chip_style.border_color = color
+	_chip_style.set_border_width_all(1)
+	_chip_style.content_margin_left = 5
+	_chip_style.content_margin_right = 5
+	_chip_style.content_margin_top = 1
+	_chip_style.content_margin_bottom = 1
+	_chip.add_theme_stylebox_override("normal", _chip_style)
+	_chip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_chip.gui_input.connect(_on_click.bind(difficulty_clicked))
+	_chip.visible = false
+	_chip.text = "MEDIUM"  # letters only: the brush font, when present
+	add_child(_chip)
+	set_tag(tag)
 	_set_flash(0)
 	_place()
+
+
+func _on_click(event: InputEvent, clicked: Signal) -> void:
+	var button := event as InputEventMouseButton
+	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+		clicked.emit()
+		accept_event()
+
+
+## The tag's text ("P1" or "CPU"), at the panel's top outer corner, with the chip just inside it.
+func set_tag(text: String) -> void:
+	_tag.text = text
+	_tag.reset_size()
+	_tag.position = TAG_AT if _side == 1 else Vector2(SIZE.x - TAG_AT.x - _tag.size.x, TAG_AT.y)
+	_place_chip()
+
+
+## Shows the difficulty chip with `difficulty_name` (hidden: `shown` off), with arrows either side
+## and a white edge while it's being chosen (`active`).
+func show_difficulty(shown: bool, difficulty_name: String = "", active: bool = false) -> void:
+	_chip.visible = shown
+	_chip_name = difficulty_name.to_upper()
+	_chip_active = active
+	_chip.text = _chip_name
+	_chip_style.border_color = CHIP_ACTIVE_EDGE if active else player_color
+	_chip_style.bg_color = player_color.darkened(0.45) if active else CHIP_COLOR
+	_place_chip()
+
+
+func _place_chip() -> void:
+	_chip.reset_size()
+	var x := _tag.position.x + _tag.size.x + CHIP_GAP if _side == 1 else \
+			_tag.position.x - CHIP_GAP - _chip.size.x
+	_chip.position = Vector2(x, _tag.position.y)
+	queue_redraw()
 
 
 ## `point` on P1's side, or mirrored across the panel on P2's.
@@ -133,6 +204,7 @@ func show_character(character: CharacterData) -> void:
 	_preview.play_idle()
 	_set_name(CharacterSelect.name_for(character))
 	_info.show_character(character)
+	_info.visible = _info.visible and SHOW_INFO
 	var face: Texture2D = null
 	if character != null and character.portrait != null:
 		face = CharacterSelect.portrait_cutout(character.portrait)
@@ -229,6 +301,15 @@ func _draw() -> void:
 		draw_set_transform(feet, 0, Vector2(r.x / r.y, 1))
 		draw_circle(Vector2.ZERO, r.y, Color(player_color.lightened(0.3), 0.18))
 	draw_set_transform(Vector2.ZERO)
+	# While the difficulty is being chosen: arrows either side of its chip.
+	if is_difficulty_active():
+		var middle := _chip.position.y + _chip.size.y / 2.0
+		var left := _chip.position.x - 2.0
+		var right := _chip.position.x + _chip.size.x + 4.0
+		draw_colored_polygon(PackedVector2Array([Vector2(left, middle - 3),
+				Vector2(left, middle + 3), Vector2(left - 4, middle)]), CHIP_ACTIVE_EDGE)
+		draw_colored_polygon(PackedVector2Array([Vector2(right, middle - 3),
+				Vector2(right, middle + 3), Vector2(right + 4, middle)]), CHIP_ACTIVE_EDGE)
 
 
 func _set_flash(ticks: int) -> void:
@@ -255,6 +336,19 @@ func get_info() -> CharacterInfo:
 
 func get_tag_text() -> String:
 	return _tag.text
+
+
+func is_difficulty_shown() -> bool:
+	return _chip.visible
+
+
+func is_difficulty_active() -> bool:
+	return _chip.visible and _chip_active
+
+
+## The difficulty's name as shown, without the arrows ("" when hidden).
+func get_difficulty_text() -> String:
+	return _chip_name if _chip.visible else ""
 
 
 func get_splash() -> Texture2D:

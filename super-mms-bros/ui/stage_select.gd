@@ -130,7 +130,8 @@ func _add_fighters() -> void:
 			480.0 - FIGHTER_AT.x - picture.size.x, FIGHTER_AT.y)
 		add_child(picture)
 		var tag := Label.new()
-		tag.text = CharacterSelect.PANEL_TAGS[p]
+		tag.set_meta(InkFont.PIXEL_ONLY, true)  # like the select screen's tags
+		tag.text = Game.player_tag(p)
 		tag.add_theme_font_size_override("font_size", 8)
 		CharacterSelect.style_badge(tag, CharacterSelect.PANEL_COLORS[p])
 		(tag.get_theme_stylebox("normal") as StyleBoxFlat).set_border_width_all(0)
@@ -212,6 +213,9 @@ func choose(index: int) -> void:
 	Game.stage_id = StageData.ALL_IDS[index]
 	_sounds_on = false
 	_tiles[index].grab_focus()
+	# The highlight stays on the chosen stage: the mouse no longer moves it.
+	for tile in _tiles:
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Game.play_stage_announcer(Game.stage_id)
 	_start_in = start_delay(Game.stage_id)
 	_preview.flash()
@@ -228,6 +232,8 @@ func back() -> void:
 
 
 func _on_tile_focused(index: int) -> void:
+	if is_starting():
+		return
 	if _sounds_on:
 		Game.play_sfx("menu_move")
 	var stage := StageData.load_stage(StageData.ALL_IDS[index])

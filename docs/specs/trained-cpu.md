@@ -11,13 +11,13 @@ runs the network itself, in GDScript.
   only ([architecture](architecture.md) rules 4 and 5).
 - One model for every character. Training starts with Casper vs Casper (default move set, no
   abilities) and adds the other characters later.
-- Saved models at five strengths, levels 1 (weakest) to 5 (strongest). They are the future
-  difficulty levels. There is no difficulty select in the menus yet.
+- Saved models at five strengths, levels 1 (weakest) to 5 (strongest).
+- Three **difficulties** to pick in the menus (Easy, Medium, Hard): the same model, with
+  handicaps added for the easier ones (see [Difficulty](#difficulty)).
 - Training can be stopped at any moment (Ctrl+C) and resumed later without losing more than a few
   minutes of work.
 
-Not goals (for now): learning from human play, reaction-delay or "human-like" handicaps, menus
-for picking a level.
+Not goals (for now): learning from human play.
 
 ## How it fits together
 
@@ -128,6 +128,24 @@ For now every level is the same, the latest model (`uv run export.py --run all1 
 every character matters more than difficulty steps. Later, levels can be picked by strength: every saved checkpoint gets an Elo rating from
 matches against the pool (the untrained update-0 network is rated but never a level); level 5 is the strongest checkpoint, level 1 one that barely fights back,
 and 2–4 sit evenly in between by Elo.
+
+## Difficulty
+
+The menus offer **Easy**, **Medium** and **Hard** ([menus](menus.md#players-and-cpus)). Hard is
+the trained CPU as it is. Easy and Medium play the same model with **handicaps**, so they still
+play the game properly (recover, shield, attack), only worse. Each is a `CpuDifficulty` resource
+(`ai/difficulty/easy.tres`, `medium.tres`, `hard.tres`) that `AgentController` takes:
+
+| Field | What it does | Easy | Medium | Hard |
+|---|---|---|---|---|
+| `reaction_ticks` | it decides from what the match looked like this many ticks ago (the observations of the last ticks are kept; early in a match, the oldest one there is) | 18 | 9 | 0 |
+| `hesitate_chance` | at each decision (every 4 ticks), the chance it doesn't decide anew and keeps holding its last action | 0.35 | 0.15 | 0 |
+| `temperature` | the scores are divided by it before the softmax: above 1 its choices are less sure, so it picks its less likely actions more often | 1.6 | 1.25 | 1 |
+
+All the rolls use the Match's seeded RNG, so a match is still the same for the same seed and
+inputs. The numbers are for tuning by playtest. The difficulty is chosen per CPU player; `--difficulty=easy|medium|hard` sets
+both when starting from the command line. The model level (`--level=`) is separate:
+every difficulty plays level 5 unless `--level` says otherwise.
 
 ## Training runner (Godot side)
 

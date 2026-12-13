@@ -20,6 +20,10 @@ const MENU_TRACK := "menu"
 const ANNOUNCER_DIR := "res://assets/sfx/announcer/"
 ## ...and each stage's name: assets/sfx/announcer/stages/<stage id>.wav.
 const STAGE_ANNOUNCER_DIR := "res://assets/sfx/announcer/stages/"
+## The gameplay actions each player gets a copy of: p1_<action> (keyboard keys only) and
+## p2_<action> (gamepad only) (docs/specs/controls-and-display.md#two-players).
+const PLAYER_ACTIONS: Array[String] = ["move_left", "move_right", "up", "down", "jump", "attack",
+		"special", "shield"]
 ## Where the mute choices are saved (docs/specs/match-and-stage.md#pause).
 const SETTINGS_PATH := "user://settings.cfg"
 ## Menu action ← the game actions whose keys and buttons it also accepts.
@@ -30,8 +34,15 @@ const MENU_KEYS := {
 
 ## P1's character, by id.
 var character_id: String = DEFAULT_CHARACTER
-## P2's character, by id: picked at random when P1 chooses (docs/specs/menus.md).
+## P2's character, by id: chosen after P1's on the character select (docs/specs/menus.md).
 var p2_character_id: String = DEFAULT_P2_CHARACTER
+## Who plays each side: "human" or "cpu" (docs/specs/menus.md#players-and-cpus).
+var player_kinds: Array[String] = ["human", "cpu"]
+## Each player's difficulty when it's a CPU (CpuDifficulty.EASY / MEDIUM / HARD).
+var cpu_difficulties: Array[int] = [CpuDifficulty.MEDIUM, CpuDifficulty.MEDIUM]
+## True once both players' choices were confirmed (Ready): the character select then opens with
+## them shown, on Ready.
+var picks_made: bool = false
 ## The chosen stage's id; empty until one is chosen (the Match then uses the default).
 var stage_id: String = ""
 ## How the last match ended (docs/specs/match-and-stage.md#game); null before the first one.
@@ -98,7 +109,9 @@ func _ready() -> void:
 	_announcer.bus = &"SFX"
 	add_child(_announcer)
 	apply_character_option(OS.get_cmdline_user_args())
+	apply_cpu_options(OS.get_cmdline_user_args())
 	load_settings()
+	make_player_actions()
 	for menu_action: String in MENU_KEYS:
 		for game_action: String in MENU_KEYS[menu_action]:
 			for event in InputMap.action_get_events(game_action):
@@ -147,6 +160,50 @@ func apply_character_option(args: PackedStringArray) -> void:
 	var p2_id := character_from_args(args, "--p2char=")
 	if p2_id != "":
 		p2_character_id = p2_id
+
+
+## Makes p1_<action> with each PLAYER_ACTIONS action's keyboard keys and p2_<action> with its
+## gamepad buttons and stick directions, with the same dead zone (once).
+static func make_player_actions() -> void:
+	for action in PLAYER_ACTIONS:
+		for prefix in ["p1_", "p2_"]:
+			var copy: String = prefix + action
+			if InputMap.has_action(copy):
+				continue
+			InputMap.add_action(copy, InputMap.action_get_deadzone(action))
+			for event in InputMap.action_get_events(action):
+				var is_key := event is InputEventKey
+				if is_key == (prefix == "p1_"):
+					InputMap.action_add_event(copy, event)
+
+
+## `--difficulty=easy|medium|hard` sets both CPUs' difficulty; skipping the menus without it plays
+## them at Hard (docs/specs/trained-cpu.md#difficulty).
+func apply_cpu_options(args: PackedStringArray) -> void:
+	var level := CpuDifficulty.HARD if should_skip_menus(args) else -1
+	for arg in args:
+		if arg.begins_with("--difficulty="):
+			var named := CpuDifficulty.level_named(arg.trim_prefix("--difficulty="))
+			if named < 0:
+				push_warning("%s: no such difficulty (easy, medium or hard)" % arg)
+			else:
+				level = named
+	if level >= 0:
+		cpu_difficulties = [level, level] as Array[int]
+
+
+## Player `player`'s tag (docs/specs/menus.md#players-and-cpus): "CPU" for a CPU, else "P1"/"P2".
+func player_tag(player: int) -> String:
+	return "CPU" if player_kinds[player] == "cpu" else "P%d" % (player + 1)
+
+
+func is_cpu(player: int) -> bool:
+	return player_kinds[player] == "cpu"
+
+
+## Player `player`'s CPU difficulty.
+func difficulty(player: int) -> CpuDifficulty:
+	return CpuDifficulty.of(cpu_difficulties[player])
 
 
 ## The id of the playable character `--char=` (or `prefix`) names (its first name in any case, or
@@ -209,16 +266,6 @@ func p2_character() -> CharacterData:
 func _playable_or_default(id: String) -> CharacterData:
 	var chosen := roster().find(id)
 	return chosen if chosen != null and chosen.playable else roster().find(DEFAULT_CHARACTER)
-
-
-## Gives P2 a random playable character other than P1's. The menus' own random pick, not the
-## Match's seeded RNG: it happens before the match starts.
-func pick_p2_character() -> void:
-	var others: Array[String] = []
-	for candidate in roster().characters:
-		if candidate.playable and candidate.id != character_id:
-			others.append(candidate.id)
-	p2_character_id = others.pick_random() if not others.is_empty() else character_id
 
 
 ## Plays a menu sound effect (one of SOUNDS), from the start.

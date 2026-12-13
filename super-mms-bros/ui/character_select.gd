@@ -3,9 +3,22 @@ extends Control
 ## Pick your fighter (docs/specs/menus.md#character-select): the roster's slots as slanted cards in
 ## two rows along the bottom, under the two players' halves (big portrait, fighter, name) with a
 ## "VS" between them. Each tile shows the character's portrait (or the fighter's
-## head); locked ones can't be chosen. Choosing locks a character in (pose, announcer, P2 revealed);
-## Ready then goes on to the stage select. The Random card (the last slot, while empty) bounces the
-## highlight around the playable cards, then locks in where it stops.
+## head); locked ones can't be chosen. Each player has its own cursor, as in Smash Bros
+## (docs/specs/menus.md#choosing): the keyboard and mouse drive P1's, the gamepad P2's; once a
+## device's own player is done it drives a CPU that isn't. A player chooses its character, then (a
+## CPU) its difficulty; when both are done, Ready goes on to the stage select. The Random card (the
+## last slot, while empty) bounces a cursor around the playable cards, then locks in where it stops.
+## The cards don't use Godot's focus (one per window): the screen keeps the cursors itself.
+
+enum PlayerStep { CHARACTER, DIFFICULTY, DONE }
+## The devices: the keyboard (and mouse) and the gamepad.
+const KEYBOARD := 0
+const GAMEPAD := 1
+## Where P2's cursor starts: the top row's last card.
+const P2_START := 7
+## How far the stick must be pushed to move a cursor.
+const STICK_DEADZONE := 0.5
+
 
 const TILE := Vector2(54, 40)
 ## A card shows its portrait from this far down (portrait px), so the face is in the middle.
@@ -19,8 +32,7 @@ const SCREEN_WIDTH := 480.0
 ## The player panels' top-left corners (P1, P2) and colors.
 const PANEL_AT: Array[Vector2] = [Vector2(0, 28), Vector2(240, 28)]
 const PANEL_COLORS: Array[Color] = [Color("#b13e53"), Color("#3b5dc9")]
-const PANEL_TAGS: Array[String] = ["P1", "CPU"]
-## The Ready banner, shown once P1 has locked in: right across the screen over the cards, sliding
+## The Ready banner, shown once everything is chosen: right across the screen over the cards, sliding
 ## in from the left over READY_SLIDE_TICKS.
 const READY_RECT := Rect2(-12, 190, 504, 28)
 const READY_SLIDE_TICKS := 8
@@ -30,13 +42,12 @@ const READY_EDGE := Color("#ffcd75")
 const VS_CENTER := Vector2(240, 92)
 const VS_COLOR := Color("#ffcd75")
 const VS_OUTLINE := Color("#b13e53")
-## A badge's offset from its card's top-left corner.
+## A badge's offset from its card's top-left corner (P1's; P2's sits on the top-right one).
 const BADGE_OFFSET := Vector2(-2, -5)
 const READY_TEXT := "READY TO FIGHT"
-## Ticks between the end of P1's announcement and P2's reveal.
-const REVEAL_GAP := 10
-## The arrows do nothing while locked in.
-const MOVE_ACTIONS: Array[StringName] = [&"ui_left", &"ui_right", &"ui_up", &"ui_down"]
+## Menu direction actions and the way each moves a cursor.
+const MOVES := {&"ui_left": Vector2i.LEFT, &"ui_right": Vector2i.RIGHT, &"ui_up": Vector2i.UP,
+		&"ui_down": Vector2i.DOWN}
 const SILHOUETTE := Color("#29366f")
 ## On: every portrait tile shows a silhouette of the face instead (for unlocking characters later).
 const SILHOUETTE_PORTRAITS := false
@@ -67,7 +78,7 @@ static var _silhouettes := {}
 static var _cutouts := {}
 
 var _tiles: Array[SelectTile] = []
-## Off until the screen has opened, so the first highlight makes no sound.
+## Off until the screen has opened, so placing the cursors makes no sound.
 var _sounds_on := false
 var _panels: Array[PlayerPanel] = []
 ## Made in _ready() (not here): skipping the menus leaves _ready() early, and nodes made but never
@@ -75,20 +86,22 @@ var _panels: Array[PlayerPanel] = []
 var _ready_banner: Button
 var _ready_slide := 0
 var _vs: BrushText
-## The "CPU" badge on P2's card, once P2 is revealed.
-var _p2_tag: Label
-## The slot P1 has locked in (-1 = none yet).
-var _locked_slot := -1
-## Ticks until P2's character is revealed (0 = not waiting).
-var _reveal_in := 0
-## The Random roulette: running, how many jumps are done, ticks to the next jump (or to locking in,
-## after the last), and the slot the highlight is on.
-var _rolling := false
-var _roll_jump := 0
-var _roll_wait_left := 0
-var _roll_at := -1
-## True when the lock-in came from Random (Back then returns to the Random card).
-var _random_locked := false
+## The players' badges on the cards (P1's is the scene's Tag node).
+var _badges: Array[Label] = []
+## Per player: the slot its cursor is on, its step, and the slot it has locked in (-1 = none).
+var _cursor: Array[int] = [0, P2_START]
+var _step: Array[PlayerStep] = [PlayerStep.CHARACTER, PlayerStep.CHARACTER]
+var _locked_slot: Array[int] = [-1, -1]
+## Per player: true when its lock-in came from Random (Back then returns to the Random card).
+var _random_locked: Array[bool] = [false, false]
+## Per player, its Random roulette: running, jumps done, ticks to the next jump (or to locking in).
+var _rolling: Array[bool] = [false, false]
+var _roll_jump: Array[int] = [0, 0]
+var _roll_wait_left: Array[int] = [0, 0]
+## Per device: the player it drove last (Back on Ready undoes that one's last step).
+var _last_driven: Array[int] = [0, 1]
+## The gamepad stick's direction on each axis (-1, 0, 1): it moves the cursor once per push.
+var _stick: Array[int] = [0, 0]
 
 @onready var _cards := $Cards as Control
 @onready var _tag := $Tag as Label
@@ -139,34 +152,53 @@ func _ready() -> void:
 		var panel := PlayerPanel.new()
 		panel.position = PANEL_AT[p]
 		add_child(panel)
-		panel.setup(PANEL_TAGS[p], PANEL_COLORS[p], 1 if p == 0 else -1)
+		panel.setup(Game.player_tag(p), PANEL_COLORS[p], 1 if p == 0 else -1)
+		panel.tag_clicked.connect(toggle_kind.bind(p))
+		panel.difficulty_clicked.connect(cycle_difficulty.bind(p))
 		_panels.append(panel)
-	_panels[1].show_silhouette(CharacterData.DEFAULT_ID)
 	_make_ready_banner()
 	var roster := Game.roster()
-	var start := 0
 	for i in roster.slots:
 		var character := roster.character_in_slot(i)
 		var tile := make_random_tile() if i == roster.random_slot() else make_tile(character)
-		if not tile.locked and character != null and character.id == Game.character_id:
-			start = i
-		tile.focus_entered.connect(_on_tile_focused.bind(i))
+		(tile as SlantedTile).use_cursors()
+		tile.mouse_entered.connect(hover.bind(i))
 		tile.pressed.connect(choose.bind(i))
 		tile.position = card_position(i)
 		_cards.add_child(tile)
 		_tiles.append(tile)
-	link_rows(_tiles)
-	style_badge(_tag, PANEL_COLORS[0])
-	_p2_tag = Label.new()
-	_p2_tag.text = PANEL_TAGS[1]
-	_p2_tag.add_theme_font_size_override("font_size", 8)
-	style_badge(_p2_tag, PANEL_COLORS[1])
-	_p2_tag.visible = false
-	add_child(_p2_tag)
-	_tag.move_to_front()
+	_badges.append(_tag)
+	var p2_badge := Label.new()
+	p2_badge.text = "P2"
+	# Badges' text changes (CPU ↔ P1/P2): always the pixel font, which has digits.
+	p2_badge.set_meta(InkFont.PIXEL_ONLY, true)
+	p2_badge.add_theme_font_size_override("font_size", 8)
+	add_child(p2_badge)
+	_badges.append(p2_badge)
+	for p in 2:
+		style_badge(_badges[p], PANEL_COLORS[p])
+		_badges[p].move_to_front()
 	_ready_banner.move_to_front()
-	_tiles[start].grab_focus()
+	if Game.picks_made:
+		_restore_cursors()
+	for p in 2:
+		_show_under_cursor(p)
+	_refresh()
 	_sounds_on = true
+
+
+## Puts both cursors back on the last confirmed choices (docs/specs/menus.md#choosing), nothing
+## locked in. Left where they start when a choice is no longer on the roster.
+func _restore_cursors() -> void:
+	var ids: Array[String] = [Game.character_id, Game.p2_character_id]
+	var slots: Array[int] = []
+	for p in 2:
+		var slot := Game.roster().characters.find(Game.roster().find(ids[p]))
+		if slot < 0 or Game.roster().is_locked(slot):
+			return
+		slots.append(slot)
+	for p in 2:
+		_cursor[p] = slots[p]
 
 
 ## The tile for `character` (null = an empty slot): its portrait's face (or its silhouette, with
@@ -208,27 +240,31 @@ static func card_position(index: int) -> Vector2:
 	return Vector2(roundf((SCREEN_WIDTH - width) / 2.0) + column * STEP_X, ROW_TOPS[row])
 
 
-## Arrow-key neighbors for the cards: left/right wrap within each row; up and down both go to the
-## other row's nearest card (the rows are staggered half a card).
-static func link_rows(tiles: Array[SelectTile]) -> void:
-	var rows: Array = []
-	var at := 0
-	for count in ROW_COUNTS:
-		rows.append(tiles.slice(at, mini(at + count, tiles.size())))
-		at += count
-	for r in rows.size():
-		var row: Array = rows[r]
-		var other: Array = rows[(r + 1) % rows.size()]
-		for c in row.size():
-			var tile: SelectTile = row[c]
-			tile.focus_neighbor_left = tile.get_path_to(row[(c - 1 + row.size()) % row.size()])
-			tile.focus_neighbor_right = tile.get_path_to(row[(c + 1) % row.size()])
-			var nearest: SelectTile = other[0]
-			for candidate: SelectTile in other:
-				if absf(candidate.position.x - tile.position.x) < absf(nearest.position.x - tile.position.x) - 0.5:
-					nearest = candidate
-			tile.focus_neighbor_top = tile.get_path_to(nearest)
-			tile.focus_neighbor_bottom = tile.get_path_to(nearest)
+## The card the arrows move to from slot `index` in `direction`: left/right wrap within each row;
+## down from the top row and up from the bottom row go to the other row's nearest card (the rows
+## are staggered half a card; a tie goes to the left one); up from the top row and down from the
+## bottom row stay put.
+static func neighbor(index: int, direction: Vector2i) -> int:
+	var row := 0
+	var start := 0
+	while row < ROW_COUNTS.size() - 1 and index >= start + ROW_COUNTS[row]:
+		start += ROW_COUNTS[row]
+		row += 1
+	var count := ROW_COUNTS[row]
+	if direction.x != 0:
+		return start + wrapi(index - start + direction.x, 0, count)
+	var other := row + direction.y
+	if other < 0 or other >= ROW_COUNTS.size():
+		return index
+	var other_start := 0
+	for r in other:
+		other_start += ROW_COUNTS[r]
+	var x := card_position(index).x
+	var nearest := other_start
+	for i in range(other_start, other_start + ROW_COUNTS[other]):
+		if absf(card_position(i).x - x) < absf(card_position(nearest).x - x) - 0.5:
+			nearest = i
+	return nearest
 
 
 ## `label` as a small slanted badge on `color`.
@@ -415,12 +451,31 @@ func get_ready_banner() -> Button:
 	return _ready_banner
 
 
-func is_locked_in() -> bool:
-	return _locked_slot >= 0
+## True once `player` has locked in a character.
+func is_locked_in(player: int = 0) -> bool:
+	return _locked_slot[player] >= 0
 
 
-func is_rolling() -> bool:
-	return _rolling
+func get_step(player: int) -> PlayerStep:
+	return _step[player]
+
+
+## True once both players are done: the Ready banner is up.
+func is_ready() -> bool:
+	return _step[0] == PlayerStep.DONE and _step[1] == PlayerStep.DONE
+
+
+func get_cursor(player: int) -> int:
+	return _cursor[player]
+
+
+func get_badge(player: int) -> Label:
+	return _badges[player]
+
+
+## True while `player`'s roulette runs (-1: anyone's).
+func is_rolling(player: int = -1) -> bool:
+	return _rolling[0] or _rolling[1] if player < 0 else _rolling[player]
 
 
 ## The wait (ticks) before the Random roulette's jump `k` (0-based): quick at first, slowing down.
@@ -435,13 +490,6 @@ static func roll_ticks() -> int:
 	for k in ROLL_JUMPS:
 		total += roll_wait(k)
 	return total
-
-
-## Ticks to wait after locking in before P2 is revealed: P1's announcement, then REVEAL_GAP.
-static func reveal_delay(character_id: String) -> int:
-	var voice := Game.announcer_stream(character_id)
-	var length := ceili(voice.get_length() * Engine.physics_ticks_per_second) if voice else 0
-	return length + REVEAL_GAP
 
 
 ## A slanted bar right across the screen with the Ready text; clicking it is Ready.
@@ -476,119 +524,238 @@ func _make_ready_banner() -> void:
 	add_child(_ready_banner)
 
 
-## Picks slot `index`: an unlocked character locks in (P1 poses and is announced, P2 gets a random
-## other character, revealed after the announcement; the Ready banner shows). The Random card starts
-## the roulette. A locked slot does nothing; so does anything while the roulette runs.
-func choose(index: int) -> void:
-	if _rolling:
+## The player `device` drives: its own until that one is done, then a CPU that isn't done yet
+## (docs/specs/menus.md#choosing), else its own again.
+func driven(device: int) -> int:
+	var other := 1 - device
+	if _step[device] == PlayerStep.DONE and Game.is_cpu(other) and _step[other] != PlayerStep.DONE:
+		return other
+	return device
+
+
+## `device` moves its cursor in `direction` (on a difficulty step, left/right change the difficulty).
+func move(device: int, direction: Vector2i) -> void:
+	var p := driven(device)
+	if _rolling[p]:
 		return
+	_last_driven[device] = p
+	if _step[p] == PlayerStep.DIFFICULTY and direction.x != 0:
+		_set_difficulty(p, Game.cpu_difficulties[p] + direction.x)
+	elif _step[p] == PlayerStep.CHARACTER:
+		_point(p, neighbor(_cursor[p], direction))
+
+
+## The mouse is over slot `index`: the keyboard's cursor goes there, while that player chooses its
+## character.
+func hover(index: int) -> void:
+	var p := driven(KEYBOARD)
+	if _step[p] == PlayerStep.CHARACTER and not _rolling[p]:
+		_last_driven[KEYBOARD] = p
+		_point(p, index)
+
+
+## `device`'s choose button: on Ready, the stage select; else the step of the player it drives
+## (its character: the card under its cursor; its difficulty: confirmed).
+func accept(device: int) -> void:
+	if is_ready():
+		confirm()
+		return
+	var p := driven(device)
+	if _step[p] == PlayerStep.CHARACTER:
+		choose(_cursor[p], device)
+	else:
+		confirm(device)
+
+
+## Chooses slot `index` for the player `device` drives (a click or a test): an unlocked character
+## locks in (it poses and is announced; the cursor stays on it) and the player goes on to its
+## difficulty (a CPU) or is done. The Random card starts its roulette. A locked slot, or the other
+## player's character, plays the locked sound. Nothing happens off the character step or while
+## rolling.
+func choose(index: int, device: int = KEYBOARD) -> void:
+	var p := driven(device)
+	if _rolling[p] or _step[p] != PlayerStep.CHARACTER:
+		return
+	_last_driven[device] = p
 	var roster := Game.roster()
+	_point(p, index, false)
 	if index == roster.random_slot():
-		_start_roll()
+		_start_roll(p)
 		return
-	if roster.is_locked(index):
+	_lock_in(p, index)
+
+
+func _lock_in(p: int, index: int) -> void:
+	var roster := Game.roster()
+	if roster.is_locked(index) or _locked_slot[1 - p] == index:
 		Game.play_sfx("menu_locked")
 		return
 	var character := roster.character_in_slot(index)
 	Game.play_sfx("menu_confirm")
-	Game.character_id = character.id
-	Game.pick_p2_character()
-	_locked_slot = index
-	_random_locked = false
-	# Locked in first, so the highlight moving to the chosen tile changes nothing else.
-	_tiles[index].grab_focus()
-	_panels[0].lock_in(character)
-	_panels[1].show_silhouette(CharacterData.DEFAULT_ID)
+	if p == 0:
+		Game.character_id = character.id
+	else:
+		Game.p2_character_id = character.id
+	_locked_slot[p] = index
+	_random_locked[p] = false
+	_panels[p].lock_in(character)
 	Game.play_announcer(character.id)
-	_reveal_in = reveal_delay(character.id)
-	_ready_banner.visible = true
-	_ready_slide = READY_SLIDE_TICKS
-	_place_ready_banner()
-	_p2_tag.visible = false
+	_step[p] = PlayerStep.DIFFICULTY if Game.is_cpu(p) else PlayerStep.DONE
+	_refresh()
 
 
-## Ready: once locked in, on to the stage select.
-func confirm() -> void:
-	if not is_locked_in():
+## On Ready: on to the stage select. On the difficulty step of the player `device` drives: confirms
+## it (that player is done).
+func confirm(device: int = KEYBOARD) -> void:
+	if is_ready():
+		Game.play_sfx("menu_confirm")
+		Game.picks_made = true
+		Game.go_to(Game.STAGE_SELECT_PATH)
 		return
-	Game.play_sfx("menu_confirm")
-	Game.go_to(Game.STAGE_SELECT_PATH)
+	var p := driven(device)
+	if _step[p] == PlayerStep.DIFFICULTY:
+		_last_driven[device] = p
+		Game.play_sfx("menu_confirm")
+		_step[p] = PlayerStep.DONE
+		_refresh()
 
 
-## Back to choosing: P2 hidden again, the banner gone, the announcer quiet. While rolling: the
-## roulette stops and the highlight goes back to the Random card.
-func unlock() -> void:
-	if _rolling:
-		_rolling = false
-		_focus_quietly(Game.roster().random_slot())
+## `device`'s Back (docs/specs/menus.md#choosing): stops its player's roulette, or undoes that
+## player's last step; on a CPU's character step with nothing to undo, its own player's.
+func back(device: int = KEYBOARD) -> void:
+	var p := _last_driven[device] if is_ready() else driven(device)
+	if _rolling[p]:
+		_rolling[p] = false
+		_point(p, Game.roster().random_slot(), false)
 		Game.play_sfx("menu_back")
 		return
-	if not is_locked_in():
+	if _step[p] == PlayerStep.CHARACTER and p != device:
+		p = device
+	if _step[p] == PlayerStep.CHARACTER:
 		return
 	Game.play_sfx("menu_back")
-	# Still locked while the highlight goes back to the chosen tile: no move sound.
-	if _random_locked:
-		_tiles[Game.roster().random_slot()].grab_focus()
-		_panels[0].show_silhouette(CharacterData.DEFAULT_ID, RANDOM_NAME)
-	else:
-		_tiles[_locked_slot].grab_focus()
-		_panels[0].show_character(Game.roster().character_in_slot(_locked_slot))
-	_release()
-
-
-## Not locked in any more: P2 hidden again, the banner gone, the announcer quiet.
-func _release() -> void:
 	Game.stop_announcer()
-	_reveal_in = 0
-	_panels[1].show_silhouette(CharacterData.DEFAULT_ID)
-	_ready_banner.visible = false
-	_p2_tag.visible = false
-	_locked_slot = -1
-	_random_locked = false
-
-
-## Moves the highlight to slot `index` without the move sound.
-func _focus_quietly(index: int) -> void:
-	var sounds := _sounds_on
-	_sounds_on = false
-	_tiles[index].grab_focus()
-	_sounds_on = sounds
-
-
-## The Random card was chosen: (quietly unlocked if need be) the roulette starts from it.
-func _start_roll() -> void:
-	var random := Game.roster().random_slot()
-	if is_locked_in():
-		_focus_quietly(random)
-		_release()
-		_panels[0].show_silhouette(CharacterData.DEFAULT_ID, RANDOM_NAME)
-	Game.play_sfx("menu_confirm")
-	_rolling = true
-	_roll_jump = 0
-	_roll_wait_left = roll_wait(0)
-	_roll_at = random
-
-
-## One tick of the roulette: count down to the next jump (to another random playable card), or,
-## after the last, to locking in that card.
-func _roll_tick() -> void:
-	_roll_wait_left -= 1
-	if _roll_wait_left > 0:
-		return
-	if _roll_jump < ROLL_JUMPS:
-		var choices := Game.roster().playable_slots()
-		choices.erase(_roll_at)
-		_roll_at = choices.pick_random()
-		_tiles[_roll_at].grab_focus()
-		_roll_jump += 1
-		_roll_wait_left = roll_wait(_roll_jump) if _roll_jump < ROLL_JUMPS else ROLL_SETTLE
+	if _step[p] == PlayerStep.DONE and Game.is_cpu(p):
+		_step[p] = PlayerStep.DIFFICULTY
 	else:
-		_rolling = false
-		choose(_roll_at)
-		_random_locked = true
+		_unlock(p)
+	_last_driven[device] = p
+	_refresh()
 
 
-## The screen's own tick (60 a second): the panels' animations and P2's reveal.
+## `player` chooses its character again: its cursor back on its card (the Random card after a
+## random pick), its panel idling on it.
+func _unlock(player: int) -> void:
+	var slot := Game.roster().random_slot() if _random_locked[player] else _locked_slot[player]
+	_locked_slot[player] = -1
+	_random_locked[player] = false
+	_step[player] = PlayerStep.CHARACTER
+	_cursor[player] = slot
+	_show_under_cursor(player)
+
+
+## Left (-1) or right (1) on the difficulty step of the player `device` drives.
+func change_difficulty(direction: int, device: int = KEYBOARD) -> void:
+	if _step[driven(device)] == PlayerStep.DIFFICULTY:
+		move(device, Vector2i(direction, 0))
+
+
+## A click on `player`'s difficulty chip: the next harder one (Hard wraps to Easy).
+func cycle_difficulty(player: int) -> void:
+	if _rolling[player] or not Game.is_cpu(player):
+		return
+	_set_difficulty(player, Game.cpu_difficulties[player] + 1)
+
+
+func _set_difficulty(player: int, level: int) -> void:
+	Game.cpu_difficulties[player] = wrapi(level, 0, CpuDifficulty.COUNT)
+	Game.play_sfx("menu_move")
+	_refresh()
+
+
+## Switches `player` between human and CPU (docs/specs/menus.md#players-and-cpus). On its
+## difficulty step, becoming a human makes it done.
+func toggle_kind(player: int) -> void:
+	if _rolling[player]:
+		return
+	Game.player_kinds[player] = "human" if Game.is_cpu(player) else "cpu"
+	Game.play_sfx("menu_move")
+	if not Game.is_cpu(player) and _step[player] == PlayerStep.DIFFICULTY:
+		_step[player] = PlayerStep.DONE
+	_refresh()
+
+
+## Moves `player`'s cursor to slot `index` (with the move sound, if `sound` and it moved).
+func _point(player: int, index: int, sound: bool = true) -> void:
+	if index == _cursor[player]:
+		return
+	_cursor[player] = index
+	if sound and _sounds_on:
+		Game.play_sfx("menu_move")
+	_show_under_cursor(player)
+	_refresh()
+
+
+## `player`'s panel shows the card under its cursor.
+func _show_under_cursor(player: int) -> void:
+	var index := _cursor[player]
+	if index == Game.roster().random_slot():
+		_panels[player].show_silhouette(CharacterData.DEFAULT_ID, RANDOM_NAME)
+	else:
+		_panels[player].show_character(Game.roster().character_in_slot(index))
+
+
+## Everything shown as the players' state is now: the cursors on the cards, the badges, the tags,
+## the difficulty chips and the Ready banner.
+func _refresh() -> void:
+	for i in _tiles.size():
+		var colors: Array[Color] = []
+		for p in 2:
+			if _cursor[p] == i:
+				colors.append(PANEL_COLORS[p])
+		(_tiles[i] as SlantedTile).set_cursors(colors)
+	for p in 2:
+		_panels[p].set_tag(Game.player_tag(p))
+		_badges[p].text = Game.player_tag(p)
+		_place_badge(p, _cursor[p])
+		_panels[p].show_difficulty(Game.is_cpu(p), Game.difficulty(p).display_name,
+				_step[p] == PlayerStep.DIFFICULTY)
+	var ready := is_ready()
+	if ready and not _ready_banner.visible:
+		_ready_slide = READY_SLIDE_TICKS if _sounds_on else 0
+	_ready_banner.visible = ready
+	_place_ready_banner()
+
+
+## `player`'s Random roulette starts from the Random card.
+func _start_roll(player: int) -> void:
+	Game.play_sfx("menu_confirm")
+	_rolling[player] = true
+	_roll_jump[player] = 0
+	_roll_wait_left[player] = roll_wait(0)
+
+
+## One tick of `player`'s roulette: count down to the next jump (to another random playable card,
+## never one the other player has locked in), or, after the last, to locking in that card.
+func _roll_tick(player: int) -> void:
+	_roll_wait_left[player] -= 1
+	if _roll_wait_left[player] > 0:
+		return
+	if _roll_jump[player] < ROLL_JUMPS:
+		var choices := Game.roster().playable_slots()
+		choices.erase(_cursor[player])
+		choices.erase(_locked_slot[1 - player])
+		_point(player, choices.pick_random())
+		_roll_jump[player] += 1
+		_roll_wait_left[player] = roll_wait(_roll_jump[player]) if _roll_jump[player] < ROLL_JUMPS \
+				else ROLL_SETTLE
+	else:
+		_rolling[player] = false
+		_lock_in(player, _cursor[player])
+		_random_locked[player] = true
+
+
+## The screen's own tick (60 a second): the panels' animations and the roulettes.
 func _physics_process(_delta: float) -> void:
 	advance(1)
 
@@ -598,17 +765,12 @@ func advance(ticks: int) -> void:
 	for i in ticks:
 		for panel in _panels:
 			panel.tick()
-		if _rolling:
-			_roll_tick()
+		for p in 2:
+			if _rolling[p]:
+				_roll_tick(p)
 		if _ready_slide > 0:
 			_ready_slide -= 1
 			_place_ready_banner()
-		if _reveal_in > 0:
-			_reveal_in -= 1
-			if _reveal_in == 0:
-				_panels[1].lock_in(Game.p2_character())
-				Game.play_announcer(Game.p2_character_id)
-				_show_p2_tag()
 
 
 ## The banner slides in from the left, easing out.
@@ -617,50 +779,70 @@ func _place_ready_banner() -> void:
 	_ready_banner.position = READY_RECT.position - Vector2(READY_RECT.size.x * t * t, 0)
 
 
-## The "CPU" badge on P2's character's card (top-right corner).
-func _show_p2_tag() -> void:
-	var slot := Game.roster().characters.find(Game.p2_character())
-	if slot < 0 or slot >= _tiles.size():
-		return
-	_p2_tag.reset_size()
-	_p2_tag.position = card_position(slot) + Vector2(TILE.x - _p2_tag.size.x + 2, BADGE_OFFSET.y)
-	_p2_tag.visible = true
+## Puts `player`'s badge on slot `index`'s card: P1's on its top-left corner, P2's on its
+## top-right.
+func _place_badge(player: int, index: int) -> void:
+	_badges[player].reset_size()
+	_badges[player].position = tag_position(index, player)
 
 
-## Locked in, Ready / Back come here before the tiles see them, and the arrows do nothing. While
-## rolling, only Back works (keys and mouse alike stop here).
+## Keys and the mouse wheel: each device drives its own cursor (the keyboard P1's, the gamepad
+## P2's). The keyboard uses the menu actions (arrows / WASD, Enter / J / Space, Esc / L) and K;
+## the pad its d-pad and buttons and the stick, one card per push.
 func _input(event: InputEvent) -> void:
-	if _rolling:
-		if event.is_action_pressed("ui_cancel"):
-			unlock()
-		get_viewport().set_input_as_handled()
-		return
-	if not is_locked_in() or event is InputEventMouse:
-		return
-	if event.is_action_pressed("ui_accept"):
-		confirm()
-	elif event.is_action_pressed("ui_cancel"):
-		unlock()
-	elif not MOVE_ACTIONS.any(func(action: StringName) -> bool: return event.is_action(action)):
+	var device := _device_of(event)
+	if device < 0:
 		return
 	get_viewport().set_input_as_handled()
-
-
-func _on_tile_focused(index: int) -> void:
-	_tag.position = tag_position(index)
-	# Locked in, the mouse can still move the highlight (a click locks in that tile instead), but
-	# the panel keeps the chosen character.
-	if is_locked_in():
+	if event is InputEventJoypadMotion:
+		_stick_moved(event as InputEventJoypadMotion)
 		return
-	if _sounds_on:
-		Game.play_sfx("menu_move")
-	if index == Game.roster().random_slot():
-		_panels[0].show_silhouette(CharacterData.DEFAULT_ID, RANDOM_NAME)
+	var special := "special" if device == KEYBOARD else "p2_special"
+	if event.is_action_pressed("ui_cancel"):
+		back(device)
+	elif _rolling[driven(device)]:
+		return
+	elif event.is_action_pressed(special):
+		var p := driven(device)
+		if _step[p] == PlayerStep.CHARACTER:
+			toggle_kind(p)
+	elif event.is_action_pressed("ui_accept"):
+		accept(device)
 	else:
-		_panels[0].show_character(Game.roster().character_in_slot(index))
+		for action: StringName in MOVES:
+			if event.is_action_pressed(action, true):
+				move(device, MOVES[action])
+				return
 
 
-## Where the "P1" badge goes for slot `index`: on that card's top-left corner.
-func tag_position(index: int) -> Vector2:
-	return card_position(index) + BADGE_OFFSET
+## KEYBOARD for a key, GAMEPAD for a pad button or stick, -1 for anything else (the mouse).
+static func _device_of(event: InputEvent) -> int:
+	if event is InputEventKey:
+		return KEYBOARD
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		return GAMEPAD
+	return -1
+
+
+## The left stick moves P2's cursor one card each time it's pushed past STICK_DEADZONE.
+func _stick_moved(event: InputEventJoypadMotion) -> void:
+	if event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
+		return
+	var axis := 0 if event.axis == JOY_AXIS_LEFT_X else 1
+	var pushed := 0
+	if absf(event.axis_value) >= STICK_DEADZONE:
+		pushed = 1 if event.axis_value > 0 else -1
+	if pushed == _stick[axis]:
+		return
+	_stick[axis] = pushed
+	if pushed != 0 and not _rolling[driven(GAMEPAD)]:
+		move(GAMEPAD, Vector2i(pushed, 0) if axis == 0 else Vector2i(0, pushed))
+
+
+## Where `player`'s badge goes for slot `index`: P1's on that card's top-left corner, P2's on its
+## top-right.
+func tag_position(index: int, player: int = 0) -> Vector2:
+	if player == 0:
+		return card_position(index) + BADGE_OFFSET
+	return card_position(index) + Vector2(TILE.x - _badges[1].size.x + 2, BADGE_OFFSET.y)
 

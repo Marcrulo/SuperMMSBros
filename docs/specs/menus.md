@@ -18,7 +18,8 @@ Character select ──choose──▶ Stage select ──choose──▶ Match
   `--char=casper`) sets P1's character instead, with or without `--stage` (see
   [architecture](architecture.md#command-line-options)).
 - The choices live in the `Game` autoload (`game/game.gd`, always loaded): `character_id`,
-  `p2_character_id` and `stage_id`. The Match reads them when it starts (the `--stage` option wins over `stage_id`).
+  `p2_character_id`, `player_kinds` (`"human"` or `"cpu"` per player), `cpu_difficulties`
+  (`CpuDifficulty.EASY`/`MEDIUM`/`HARD` per player) and `stage_id`. The Match reads them when it starts (the `--stage` option wins over `stage_id`).
   `Game` also changes between the screens.
 
 ## Controls
@@ -34,8 +35,8 @@ Esc / B to go back). At startup `Game` also adds the game keys to them, so the s
 
 Moving left from the leftmost tile of a row wraps to the rightmost tile of the same row, and right
 from the rightmost wraps to the leftmost (on both screens). On the character select, up from the top
-row wraps to the bottom row of the same column and down from the bottom row to the top (the stage
-select is one row, so it has no up/down).
+row and down from the bottom row do nothing; up from the bottom row and down from the top row go to
+the other row's nearest card (the stage select is one row, so it has no up/down).
 
 **The mouse always works:** hovering a tile highlights it (as moving to it does), clicking it
 chooses it (as Enter does). The pause menu's choices and buttons work with the mouse too (see
@@ -78,9 +79,10 @@ chooses it (as Enter does). The pause menu's choices and buttons work with the m
   aren't converted to the game's pixel grid: every conversion tried (k-centroid shrinking, snapping
   to their 3.13 px art grid) deformed the eyes. Instead the select screen shows them near their
   native size (below).
-- Only P1 chooses. When P1 chooses, P2 (the dummy, later the CPU) gets a random other playable
-  character, so the two never play the same one. (The menus' own random pick, not the Match's
-  seeded RNG: it happens before the match.)
+- Both players' characters are chosen on the select screen, P1's first, then P2's (below). Nothing
+  is picked at random unless the Random card is chosen. The two never play the same character:
+  P2 can't choose P1's (a mirror match would look like one fighter twice, as there are no
+  alternate colors yet).
 
 ## Character select
 
@@ -114,9 +116,14 @@ Screen layout (480×270):
     Any locked slot can be highlighted but not chosen.
   - The **last slot**, while it's empty, is **Random** (`Roster.random_slot()`): the usual
     orange-to-plum card with a big gold "?", and it can be chosen (see *Random* below).
-  - The highlighted card glows, gets a white border and an inner line in the P1 color `#b13e53`,
-    and a small slanted "P1" badge sits on its top-left corner.
-  - **Arrows:** left and right wrap within a row; up and down both go to the nearest card in the
+  - **Two cursors**, one per player (see *Choosing*): the card under a player's cursor glows,
+    gets a white border and an inner line in that player's color (P1 `#b13e53`, P2 `#3b5dc9`);
+    under both cursors it has both lines (P1's outside, P2's inside).
+  - **Badges:** each player has a small slanted badge with its tag ("P1", "P2" or "CPU", in its
+    color): P1's on a card's top-left corner, P2's on the top-right. It sits on the player's
+    cursor, which stays on the chosen card once the player has chosen.
+  - **Arrows:** left and right wrap within a row; up from the top row and down from the bottom row
+    do nothing; down from the top row and up from the bottom row go to the nearest card in the
     other row (a tie goes to the left one).
   - **Silhouette portraits (off for now):** with `CharacterSelect.SILHOUETTE_PORTRAITS` on, every
     portrait card shows the person as a flat `#29366f` silhouette instead (for when characters are
@@ -134,58 +141,89 @@ Screen layout (480×270):
   - the **name** (`display_name`, shown in capitals) in the brush font, gold with a dark outline,
     30 px, tilted, above the portrait (centered at (98, 27), mirrored for P2); a name wider than
     150 px gets the biggest smaller size that fits (down to 12);
-  - an **info plate** over the portrait's shoulders (its bottom-left corner at (2, 150), on the
+  - an **info plate** (**hidden for now**, `PlayerPanel.SHOW_INFO` off: it was a lot to take in)
+    over the portrait's shoulders (its bottom-left corner at (2, 150), on the
     outer side; mirrored for P2), not tilted: a dark slanted plate with a line in the player's color along its bottom and two
     lines, the headings in gold in the brush fonts (as `BrushText`, so signs like ":" fall back
     to Permanent Marker): "DIFFICULTY:" followed by three stars (gold for each point, dim for the
     rest), and below it "MOBILITY" and "POWER" side by side, each followed by three slanted pips
     (white for each point, dim for the rest);
     hidden for an empty slot and a silhouette;
-  - a slanted **tag** in the player's color: "P1" on P1's panel; P2's "CPU" badge appears when P2
-    is revealed.
-  - **P1's panel** shows the highlighted character as the highlight moves (an empty slot: nothing,
-    named "Coming soon"; Random: the default character's silhouette with a big "?", named
-    "Random").
-  - **P2's panel** shows a flat silhouette of the default character idling and a big "?" for a
-    portrait, unnamed, until P2 is revealed.
+  - a slanted **tag** in the player's color at its top outer corner: "P1" for a human, "CPU" for
+    a CPU (see *Players and CPUs*);
+  - for a CPU, a **difficulty chip** next to the tag: a small slanted plate with "EASY",
+    "MEDIUM" or "HARD", with "<" and ">" around it while the difficulty is being chosen (it then
+    glows white-edged);
+  - While a player chooses, its panel shows the character under its cursor (an empty slot:
+    nothing, named "Coming soon"; Random: the default character's silhouette with a big "?",
+    named "Random").
 - **VS** in the middle between the panels (centered at (240, 92)), big and tilted, in Permanent
   Marker.
 - **Ready banner:** a full-width slanted bar (y 190…218) "READY TO FIGHT" on orange with a gold
-  edge, sliding in (8 ticks) once P1 has locked in.
+  edge, sliding in (8 ticks) once everything is chosen.
 
-### Choosing and locking in
+### Players and CPUs
 
-1. The first slot is highlighted when the screen opens (or the last chosen one, when coming back
-   from the stage select); nothing is locked in.
-2. **Choosing** an unlocked slot (Enter / J / Space, or clicking it) **locks it in**: it sets
-   `Game.character_id`, gives P2 a random other character (`Game.pick_p2_character()`), and
-   - P1's fighter does its **signature move** (below), then goes back to idle; its panel
-     **flashes** (portrait and tag white for 12 ticks);
-   - the **announcer** says its name (below);
-   - P2's panel reveals P2's character when P1's announcement has finished (its length in ticks,
-     plus 10), with the same pose, flash and announcement of its name.
-   - the Ready banner appears. The tile highlight stays on the chosen tile.
-3. While locked in: **Ready** (Enter / J / Space, or clicking the banner) opens the stage select;
-   **Back** (Esc / L) unlocks (P2's panel goes back to the silhouette, the banner hides, the
-   announcer stops). The arrow keys do nothing until then. Clicking another tile locks that one in
-   instead.
-   Choosing a locked slot plays the locked sound and does nothing.
+Each side is a **human** or a **CPU** (`Game.player_kinds`). P1 starts as a human and P2 as a CPU.
+Either can be switched, so a match can be human vs CPU, **human vs human** (P1 on the keyboard,
+P2 on a gamepad; see [controls](controls-and-display.md#two-players)) or **CPU vs CPU**.
+
+- **Switching:** clicking a player's tag, or pressing **special** on the device driving that
+  player's cursor while it chooses its character (K on the keyboard, Triangle on the pad), flips
+  it between human ("P1" / "P2") and CPU ("CPU"). The move sound plays.
+- **Difficulty:** each CPU has Easy, Medium or Hard (`Game.cpu_difficulties`, Medium to start
+  with; [trained CPU](trained-cpu.md#difficulty)). Clicking a difficulty chip moves it on to the
+  next one (Hard wraps round to Easy), at any time except while that player's roulette runs.
+
+### Choosing
+
+As in Smash Bros, each player has its **own cursor** and both choose at the same time:
+
+- **P1's cursor** is moved by the **keyboard** (arrows / WASD, Enter / J / Space, Esc / L) and
+  the **mouse**; **P2's** by the **gamepad** (d-pad or left stick, Cross / A, Circle / B). The
+  keyboard never moves P2's cursor and the pad never moves P1's, except to choose for a CPU
+  (below). The stick moves one card per push.
+- P1's cursor starts on the first card, P2's on the last card of the top row.
+- **A player's steps:** its **character** (the arrows move its cursor; choosing locks the card
+  in: the fighter does its **signature move** (below), its panel **flashes** (portrait and tag
+  white for 12 ticks), the **announcer** says its name (below)); then, for a CPU only, its
+  **difficulty** (its chip shows arrows: left and right change it, with the move sound; choosing
+  confirms it); then it's **done**.
+- **Choosing for a CPU:** once a device's own player is done, the device drives a CPU player that
+  isn't done yet (as when you pick up the CPU's token in Smash). So one person on the keyboard
+  chooses P1, then the CPU P2; or, with P1 switched to a CPU, both CPUs.
+- The two players never choose the same character: a card the other player has locked in plays
+  the locked sound; so does a locked slot.
+- **Ready:** once both players are done, the Ready banner slides in; choosing on either device
+  (or clicking the banner) opens the stage select.
+- **Back** (Esc / L on the keyboard, Circle / B on the pad) undoes the last step of the player the
+  device is driving (once all is done: the player it drove last): from done back to the difficulty
+  (a CPU) or to choosing the character (a human: the card is unlocked, its panel idles on it);
+  from the difficulty back to the character. On a CPU's character step that nothing is locked in
+  yet, it undoes the device's own player's last step instead. The announcer stops. With nothing
+  to undo it does nothing.
+- The mouse moves and chooses with the keyboard's cursor (hovering a card moves it, clicking
+  chooses), only while that player is choosing its character.
+- The screen opens with nothing chosen. Coming back to it after the stage select or a match, it
+  opens with both cursors on the players' last choices, shown in the panels as when hovered
+  (idling, no announcer), but nothing locked in: both players are choosing their character again
+  (no Ready banner) and choosing confirms as usual.
 
 ### Random
 
-Choosing the Random card plays the confirm sound and starts a **roulette**: the highlight (and the
-"P1" badge and P1's panel with it) **bounces** from one random playable card to another, never the
-same card twice in a row, with the move sound on each jump. The jumps start quick and slow down:
-`ROLL_JUMPS` (12) jumps, the wait before jump k going from `ROLL_FIRST_WAIT` (3 ticks) to
-`ROLL_LAST_WAIT` (16) along a k² curve. It rests on the last card for `ROLL_SETTLE` (24) ticks,
-then **locks that character in**, exactly as if it had been chosen (signature move, announcer, P2
-revealed, Ready banner). The pick is the menus' own random, like P2's.
+Choosing the Random card plays the confirm sound and starts a **roulette** for that player: its
+cursor (with its badge and panel) **bounces** from one random playable card to another (never one
+the other player has locked in), never the same card twice in a row, with the move sound on each
+jump. The jumps start quick and slow down: `ROLL_JUMPS` (12) jumps, the wait before jump k going
+from `ROLL_FIRST_WAIT` (3 ticks) to `ROLL_LAST_WAIT` (16) along a k² curve. It rests on the last
+card for `ROLL_SETTLE` (24) ticks, then **locks that character in**, exactly as if it had been
+chosen. The pick is the menus' own random (not the Match's seeded RNG: it happens before the
+match). Each player has its own roulette.
 
-- While rolling, Back (Esc / L) stops the roulette (back sound) and the highlight returns to the
-  Random card; every other key and the mouse do nothing.
-- Back after a random lock-in returns the highlight to the Random card (so Random can be rolled
-  again).
-- Choosing Random while locked in unlocks (quietly) and rolls.
+- While a player's roulette runs, Back on the device driving it stops it (back sound) and its
+  cursor returns to the Random card; that device's other keys do nothing.
+- Back to a character that was locked in by Random returns the cursor to the Random card (so
+  Random can be rolled again).
 
 Timing on this screen is counted in ticks (60 a second) by the screen's own physics step.
 
@@ -228,7 +266,7 @@ y 200).
   dark outline, 26 px, slightly tilted, over the top of the preview (centered at (244, 42)),
   shrinking to fit 300 px.
 - **Fighters:** P1's and P2's cut-out portraits (with rims in their colors) on each side of the
-  preview, with small borderless "P1" / "CPU" badges.
+  preview, with small borderless badges showing their tags ("P1" or "CPU").
 - **Thumbnails:** slanted cards (`SlantedTile`, 64×36) one per stage, in the order `mms`, `fc`,
   `slot_sunset`, `cafe_station`, `lindevej`, `cafe_slotsbio`, 70 px apart, centered (x 33…447),
   top at y 206. The highlighted one glows like a character card.
@@ -237,7 +275,8 @@ y 200).
   `Game.stage_id`, and the **announcer** says the stage's name at once (below); the screen stays
   until the name has been said (its length in ticks, plus 10), then the match starts. A stage
   without a recording starts at once (after the 10 ticks). While waiting, nothing else does
-  anything: the arrows, Back and choosing again are ignored. Back (before choosing) returns to the
+  anything: the arrows, Back and choosing again are ignored, and the mouse no longer moves the
+  highlight (it stays on the chosen stage). Back (before choosing) returns to the
   character select.
 
 ## Sound

@@ -91,7 +91,8 @@ func test_opening_a_screen_is_silent() -> void:
 func test_moving_the_highlight_ticks() -> void:
 	var screen: CharacterSelect = add_child_autofree(CHARACTER_SELECT.instantiate())
 	await wait_process_frames(1)
-	screen.get_tiles()[1].grab_focus()
+	Game.last_sfx = ""
+	screen.move(CharacterSelect.KEYBOARD, Vector2i.RIGHT)
 	assert_eq(Game.last_sfx, "menu_move")
 
 

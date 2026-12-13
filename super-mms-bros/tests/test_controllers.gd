@@ -4,7 +4,8 @@ extends GutTest
 
 func after_each() -> void:
 	for action: String in ["move_left", "move_right", "up", "jump", "down", "attack", "special", "shield"]:
-		Input.action_release(action)
+		for prefix in ["", "p1_", "p2_"]:
+			Input.action_release(prefix + action)
 
 
 func test_fighter_input_starts_empty() -> void:
@@ -140,3 +141,35 @@ func test_keyboard_both_sides_held_the_last_pressed_wins() -> void:
 	Input.action_release("move_left")
 	await get_tree().physics_frame
 	assert_eq(controller.get_input(null).move_x, 1.0, "back to right once left is let go")
+
+
+# --- Two players (docs/specs/controls-and-display.md#two-players) ---------------------------------
+
+
+func test_each_player_gets_its_own_copy_of_the_actions() -> void:
+	for action: String in Game.PLAYER_ACTIONS:
+		var p1 := InputMap.action_get_events("p1_" + action)
+		var p2 := InputMap.action_get_events("p2_" + action)
+		assert_false(p1.is_empty(), "p1_" + action)
+		assert_false(p2.is_empty(), "p2_" + action)
+		for event in p1:
+			assert_true(event is InputEventKey, "P1 is the keyboard: " + action)
+		for event in p2:
+			assert_true(event is InputEventJoypadButton or event is InputEventJoypadMotion,
+					"P2 is the gamepad: " + action)
+		assert_eq(InputMap.action_get_deadzone("p2_" + action), InputMap.action_get_deadzone(action))
+		assert_eq(p1.size() + p2.size(), InputMap.action_get_events(action).size(),
+				"every key and button is someone's")
+
+
+func test_a_prefixed_controller_reads_only_its_players_actions() -> void:
+	var p1 := KeyboardController.new("p1_")
+	var p2 := KeyboardController.new("p2_")
+	Input.action_press("p2_move_left")
+	Input.action_press("p2_shield")
+	assert_eq(p2.get_input(null).move_x, -1.0)
+	assert_true(p2.get_input(null).shield_held)
+	assert_eq(p1.get_input(null).move_x, 0.0, "P2's pad doesn't move P1")
+	assert_false(p1.get_input(null).shield_held)
+	Input.action_press("p1_move_right")
+	assert_eq(p1.get_input(null).move_x, 1.0)

@@ -9,6 +9,9 @@ const TITLE_SIZE := 24
 ## The brush letters are smaller than the pixel font's at the same size.
 const SCALE := 1.25
 
+## A label with this meta keeps the pixel font.
+const PIXEL_ONLY := &"pixel_font"
+
 static var _font: Font = null
 
 
@@ -28,8 +31,9 @@ static func can_draw(text: String) -> bool:
 
 ## Puts `label` (if `can_draw` its text) in the ink font, in capitals, its size × SCALE. A top-aligned label moves up by half the extra
 ## height, so it stays centred on the line it had in the pixel font.
+## A label with the `pixel_font` meta is always left in the pixel font (a tag whose text changes).
 static func apply_to(label: Label) -> void:
-	if not present() or not can_draw(label.text):
+	if not present() or not can_draw(label.text) or label.has_meta(PIXEL_ONLY):
 		return
 	var old_size := label.get_theme_font_size("font_size")
 	var new_size := roundi(old_size * SCALE)

@@ -93,15 +93,30 @@ func _ready() -> void:
 		hud.setup(self, _fighters)
 
 
-## A match the game started (not a test's): `--p1`/`--p2` choose the controllers (P1 human and
-## P2 the trained CPU by default; docs/specs/trained-cpu.md#levels-and-models). Otherwise P1
-## plays from the keyboard and P2 is the dummy.
+## A match the game started (not a test's): each side is what the menus chose (human or the
+## trained CPU at its difficulty; docs/specs/menus.md#players-and-cpus), unless `--p1`/`--p2` say
+## otherwise (docs/specs/trained-cpu.md#levels-and-models). Otherwise P1 plays from the keyboard
+## and P2 is the dummy.
 func _controller_for(player_index: int) -> Controller:
 	if not Game.options_match:
 		return KeyboardController.new() if player_index == 0 else ScriptedController.new()
-	var kind := _option("--p%d=" % (player_index + 1), "human" if player_index == 0 else "cpu")
+	var kind := _kind(player_index)
+	if kind == "human":
+		return KeyboardController.new(_controls_prefix(player_index))
 	var level := int(_option("--level=", str(AgentController.DEFAULT_LEVEL)))
-	return AgentController.for_option(kind, player_index, level, rng)
+	return AgentController.for_option(kind, player_index, level, rng, AgentController.MODELS_DIR,
+			Game.difficulty(player_index))
+
+
+## "human", "cpu" or "dummy": `--p1`/`--p2`, else the menus' choice.
+func _kind(player_index: int) -> String:
+	return _option("--p%d=" % (player_index + 1), Game.player_kinds[player_index])
+
+
+## Which controls a human player uses (docs/specs/controls-and-display.md#two-players): P1 the
+## keyboard, P2 the gamepad.
+func _controls_prefix(player_index: int) -> String:
+	return "p1_" if player_index == 0 else "p2_"
 
 
 func _option(prefix: String, default: String) -> String:
