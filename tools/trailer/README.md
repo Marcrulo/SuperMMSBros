@@ -70,36 +70,65 @@ worktree (with its own override.cfg). Delete the worktree + branch when the trai
 | 1 | 0–6.17 | veterans run in on black, Mario close-up + light ring | Casper/Michael/Nina/Gitte run in (big sprites), Casper portrait + ring | ✅ approved |
 | 2 | 6.17–13.0 | hero close-ups (ring → stage), group on stage, white flash | each veteran's portrait, ring → their stage (MMS, FC, Castle sunset, Cafe Station); four on MMS swinging; flash | ✅ approved |
 | 3 | 13.0–15.8 | logo | original logo + "MMS" sign slams on (tracked with OpenCV) | ✅ approved |
-| 4 | 15.8–22.4 | gameplay montage | real captures, see below | 🔨 in progress |
-| 5 | 22.4–33.4 | Smash Ball → Final Smashes (Mario Finale 22.4–27, Link Triforce 27–30.5, Kirby cook 30.5–33.4) | signature moves (ideas: Magnus Avatar State, Gitte, Mette potions) | todo |
-| 6 | 33.4–37 | dark arena, a threat appears, veterans react | ominous beat | todo |
-| 7 | 37–50 | NEWCOMER Meta Knight: red sky, airship, name card | **Mads** | todo |
-| 8 | 50–65 | NEWCOMER Pit (65: Samus charge shot, white flash) | **Stig** (angel form) | todo |
-| 9 | 65–75 | NEWCOMER Zero Suit Samus from smoke | **Sjippepigen** | todo |
-| 10 | 75–84 | NEWCOMER Wario on motorcycle, crashes into group | **Pia** | todo |
-| 11 | 84–94 | Wario close-up comedy → fart, everyone reacts | Pia close-up → belly flop | todo |
-| 12 | 94–99.7 | mushroom cloud, white, logo (97–99.6), black | explosion, white, logo again (reuse scene 3's sign on the final logo) | todo |
+| 4 | 15.8–22.4 | gameplay montage | captures + hand-built shots, see below | ✅ approved |
+| 5 | 22.4–33.4 | Smash Ball → Final Smashes (Mario Finale 22.4–27, Link Triforce 27–30.5, Kirby cook 30.5–33.4) | glowing orb; Casper's giant fire streams, Michael's giant hands, Gitte's pyramid — see below | ✅ approved |
+| 6 | 33.4–36.77 | dark arena, the Halberd looms, veterans look up (Link draws his sword) | **giant shadow of Mads** (user's pick) rises behind dark MMS, glasses glint; low angle: veterans under his huge head, Michael sends a giant hand up — `scene_06_shadow.py` | ✅ approved |
+| 7 | 36.77–48.87 | NEWCOMER Meta Knight: airship, rises over the deck, name card (top band), gameplay, cape spin | **Mads**: his giant shadow drifts over red-sky MMS; he climbs onto the top platform, glasses glint, lollipop out, card "Nykommer MADS"; leaps away; capture `4p_mms_mads` (15.5 s, 9.9 s) red-graded; red sky + a twinkle (Stig coming); close lollipop swing — `scene_07_mads.py` | ✅ rendered (no review) |
+| 8 | 48.87–65.7 | NEWCOMER Pit glides in, bow, card (bottom band), MK dash, blades, fight; Samus charge shot → white | **Stig**: angel form descends → flash → Stig praying close, card; Mads charges the camera; Stig draws his cross; capture `stig_mads`; Michael's little sun grows huge (the charge shot), Mads/Stig portraits, the sun fires → white — `scene_08_stig.py` | ✅ rendered (no review) |
+| 9 | 65.7–75.37 | NEWCOMER Zero Suit Samus walks out of smoke, aims, card (bottom), face-off with Pit, motorbike wheel close, they turn | **Sjippepigen** (the skipping-girl statue) walks out of smoke on dim Cafe Slotsbio, rises, swings her ropes, portrait + card; face-off with Stig; Pia's cargo bike wheel rolls past the lens (`common.bike`); they turn — `scene_09_sjippepigen.py` | ✅ rendered (no review) |
+| 10 | 75.37–83.87 | NEWCOMER Wario rides in on his motorbike, card (bottom), jumps, crashes into Pit + ZSS | **Pia** on her cargo bike (`rider()` = `common.bike` + her crouch drawing) along a dirt road by the castle lake; pedal/wheel close-ups; portrait + card; wheelie jump; crashes into Stig + Sjippepigen on the sunset stage — `scene_10_pia.py` | ✅ rendered (no review) |
+| 11 | 83.87–94.04 | Wario close-up comedy → fart, everyone reacts | group stares; Pia close (looks around, grins, her bike wrecked behind); her belly; group worried; she leaps and belly-flops → flash; wall of shocked portraits; horizon glow — `scene_11_belly_flop.py` | ✅ rendered (no review) |
+| 12 | 94.04–99.7 | mushroom cloud, white, logo (96.9–99.67), black | night castle, glowing mushroom cloud; white; the reference's final logo with scene 3's sign tracked on (key frame matched to scene 3's) — `scene_12_finale.py` | ✅ rendered (no review) |
 
 Name cards in the reference: black band at the bottom, small "Newcomer" above a big serif name.
 
-### Scene 4 plan (montage, 15.8–22.4)
+### Scene 4 (montage, 15.8–22.4) — `scene_04_montage.py`
 
-| Time | Reference | Ours |
+Reference cuts (scene s): 1.5, 2.73, 3.65, 4.5, 5.45.
+
+| Scene s | Reference | Ours |
 |------|-----------|------|
-| 15.8–17.3 | wide 4-fighter fight | `4p_mms` capture (Casper, Kim, Henrik, Trine), slight push-in |
-| 17.3–18.5 | castle establishing | `slot_sunset` plate, slow pan (no fighters) |
-| 18.5–19.4 | big hit, close | `sunset_magnus_henrik` 7.6–8.5 s: Magnus on the ledge, Henrik KO blast at 8.2 s (blast bottom-centre) |
-| 19.4–20.4 | two fighters trading | `cafe_trine_mette` ~37.2–38.2 s: KO burst at 37.7 s (bottom-left) |
-| 20.4–21.2 | dark castle action | `lindevej_fidusen_gitte` ~33.0–33.8 s: Fidusen vs Gitte on the main platform, KO blast at 34 s top-left |
-| 21.2–22.4 | Nintendog pops up in front of the camera | **Fidusen (monkey portrait) rises up close in front, tilting his head**, a blurred `4p_fc` fight behind |
+| 0–1.5 | wide 4-fighter fight | `4p_mms` 11.6 s (Casper, Kim, Henrik, Trine), push-in 1.3→1.7 (HUD cropped out) |
+| 1.5–2.73 | castle establishing | `slot_sunset` backdrop art, slow pan; Kim launched over the castle with a puff trail |
+| 2.73–3.65 | big hit, close | `sunset_magnus_henrik` 7.6 s: Henrik's KO blast on Magnus |
+| 3.65–4.5 | two fighters trading | **hand-built** on the Cafe Station plate: Trine's tilt hits Mette, Mette's kick launches Trine (sparks, shake) — the capture had no real exchange |
+| 4.5–5.45 | dark castle action | `lindevej_fidusen_gitte` 33.4 s, graded dark/cold + vignette: Gitte's chainsaw sends Fidusen flying (spark at the hit) |
+| 5.45–6.6 | Nintendog pops up | Fidusen's portrait (×5) pops up close, tilts his head; blurred `4p_fc` 6.0 s behind (Nina, Michael, Magnus, Mette) |
+
+### Scene 5 (Final Smashes, 22.4–33.4) — `scene_05_final_smash.py`
+
+Picked by the user: Casper = giant fire streams (Mario Finale), Michael = giant hands (Triforce
+Slash), Gitte = pyramid (Kirby cook). Casper is the victim of the last two, like Mario.
+Reference cuts (scene s): 0.87, 1.67, 2.4, 4.63, 5.63, 8.07, 9.0.
+
+| Scene s | Ours |
+|------|------|
+| 0–0.87 | our own glowing orb (rainbow sphere, white four-pointed star — not the Smash emblem) bobbing on MMS; Casper jumps and up-airs it; burst to white |
+| 0.87–1.67 | Casper portrait in the fire aura (`common.aura`), glowing eyes, red-graded MMS behind |
+| 1.67–2.4 | Casper charging, fire sparks drawn into his hands |
+| 2.4–4.63 | two wavy fire streams sweep right; Nina, Michael, Gitte blown away |
+| 4.63–5.63 | Michael portrait rises in, aura, on black |
+| 5.63–8.07 | starfield: giant hands (`slot_05/hand.png`) clap Casper 4×, then one slams him down (flash) |
+| 8.07–9.0 | Gitte portrait push-in, aura, glowing eyes |
+| 9.0–11.0 | red Cafe Station: Gitte (aura) raises the pyramid (`slot_02/pyramid.png`); only Casper's head pokes out of the top |
+
+Note: Casper's real side-special projectile is a small blue orb; the streams are fire as picked.
 
 Captures in `out/capture/` (50 s each, 30 fps, first ~4 s = countdown): `mms_casper_kim`,
 `sunset_magnus_henrik`, `cafe_trine_mette`, `lindevej_fidusen_gitte`, `fc_nina_michael`,
-and (4-player) `4p_mms`, `4p_fc` — re-record the 4p ones after the colour change.
+and (4-player, re-recorded with the red/blue/green/yellow colours) `4p_mms` (Casper, Kim, Henrik, Trine), `4p_fc` (Nina, Michael, Magnus, Mette).
 `footage(img, name, t0, lt, view0=(cx, cy, zoom), view1=..., dur=...)` crops/zooms them
 (zoom 2 = pixels doubled, stays crisp).
 
 ## Decisions and feedback so far
+
+- **From scene 7 on (2026-12-17) Claude works alone**: no waiting for approvals — render each scene,
+  check its stills, move on; at the end join everything into `out/trailer.mp4`, then commit
+  `tools/trailer/` on main and push. Keep context lean: small contact sheets, few image reads,
+  update this table after every scene so a fresh session can continue.
+- Name cards: **"Nykommer"** (Danish) above the name as shown on the character select
+  (Mads, Stig, Sjippepigen, Pia).
+- Pia rides in on a **bicycle** (scene 10), pedalling furiously, then crashes into the group.
 
 - User: "It doesn't all have to be gameplay footage" — mix hand-built shots and captures.
 - Portrait close-ups (the cutouts in `assets/fighters/portraits/cutouts/`) for hero shots; sprites
@@ -109,4 +138,12 @@ and (4-player) `4p_mms`, `4p_fc` — re-record the 4p ones after the colour chan
 - The audio is Nintendo's music: fine for the user's own use; YouTube would likely flag it.
 - The user can't be shown frames by Claude directly — report file paths
   (`tools/trailer/out/<scene>.mp4` and `_compare.mp4`) and ask how it looks.
-- Finally: concatenate all scene mp4s in order (ffmpeg concat) into `out/trailer.mp4`.
+- **Done 2026-12-17: `out/trailer.mp4`** (99.7 s, 2991 frames). Re-join after changing a scene:
+  `common.render(scene)` for it, then from `out/`:
+  `ls scene_*.mp4 | grep -v compare | sed "s/.*/file '&'/" > concat.txt && ffmpeg -y -f concat -safe 0 -i concat.txt -i "$REF" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -t 99.7 trailer.mp4`
+  (video concatenated, the reference audio laid over the whole: no seams). `render()` counts
+  frames on the absolute 30 fps grid, so scenes join without drift.
+- Scenes 7–12 were made without per-scene review (user's instruction); the user reviews the whole.
+- The `trailer-4p` worktree/branch is still there (kept in case footage needs re-recording) —
+  delete it (`git worktree remove ../SuperMMSBros-trailer4p && git branch -D trailer-4p`) once the
+  user is happy with the trailer.

@@ -1,0 +1,130 @@
+"""Scene 9 (0:65.7-0:75.37): NEWCOMER Sjippepigen (the Zero Suit Samus reveal).
+
+1. white from the sun's blast fades into smoke on a dim stage
+2. a figure walks out of the smoke: the skipping-girl statue, come alive
+3. close, from low: she rises, then swings all three jump ropes
+4. her portrait with the name card (bottom band)
+5. face-off: Stig and Sjippepigen, close
+6. a bicycle wheel rolls past right in front of the camera, kicking up dust (Pia is coming)
+7. Stig and Sjippepigen turn to look
+"""
+import math
+from functools import lru_cache
+
+from PIL import Image, ImageChops, ImageFilter
+
+from common import (BIKE_FRONT, BIKE_R, MAIN_TOP, StageCam, W, H, anim, bike, ease_in_out, ease_out, glow_dot,
+                    lerp, move_frame, name_card, paste_sprite, phase, portrait, scaled, sprite_frame, white)
+
+START, END = 65.7, 75.37
+
+# shot starts (reference cuts at 65.97, 68.17, 71.33, 72.67, 73.83, 74.7)
+T_SMOKE, T_RISE, T_CARD, T_FACE, T_WHEEL, T_TURN = 0.27, 2.47, 5.63, 6.97, 8.13, 9.0
+
+
+@lru_cache(maxsize=None)
+def _smoke_tex() -> Image.Image:
+    """A soft, tileable-ish grey cloud texture at quarter size."""
+    n = Image.effect_noise((W // 16, H // 8), 110).resize((W // 2, H // 4), Image.BICUBIC)
+    return n.filter(ImageFilter.GaussianBlur(10)).point(lambda v: max(0, min(255, (v - 90) * 2)))
+
+
+def smoke(img: Image.Image, lt: float, amount: float, color=(150, 140, 135)) -> None:
+    tex = _smoke_tex()
+    for i, (speed, alpha) in enumerate(((40, 0.7), (-25, 0.55))):
+        off = int(lt * speed) % tex.width
+        layer = ImageChops.offset(tex, off, i * 30).crop((0, 0, W // 4, H // 4)).resize((W, H), Image.BILINEAR)
+        cloud = Image.new("RGBA", (W, H), (*color, 0))
+        cloud.putalpha(layer.point(lambda v: int(v * alpha * amount)))
+        img.alpha_composite(cloud)
+
+
+def _dim_stage(img: Image.Image, cx=240, cy=165, zoom=2.4) -> StageCam:
+    cam = StageCam("cafe_slotsbio", cx, cy, zoom)
+    cam.back(img)
+    r, g, b, a = img.split()
+    img.paste(Image.merge("RGBA", (r.point(lambda v: int(v * 0.45)), g.point(lambda v: int(v * 0.42)),
+                                   b.point(lambda v: int(v * 0.45)), a)))
+    return cam
+
+
+def _walk(img: Image.Image, lt: float) -> None:
+    cam = _dim_stage(img)
+    # the statue walks toward the camera: a slow walk, growing, dark at first
+    p = phase(lt, 0, T_RISE - T_SMOKE)
+    k = round(lerp(6, 9, p))
+    spr = sprite_frame("sjippepigen", "run", lt, 6)
+    sx, sy = cam.to_screen(240, MAIN_TOP)
+    s = scaled(spr, k).copy()
+    dark = 0.25 + 0.4 * p
+    r, g, b, a = s.split()
+    s = Image.merge("RGBA", tuple(c.point(lambda v: int(v * dark)) for c in (r, g, b)) + (a,))
+    img.alpha_composite(s, (int(sx - s.width / 2), int(sy - s.height)))
+    cam.front(img)
+    smoke(img, lt, 1.0 - 0.35 * p)
+    white(img, 1 - phase(lt, -T_SMOKE, 0.25))
+
+
+def _rise(img: Image.Image, lt: float) -> None:
+    cam = _dim_stage(img, 240, 150, 3.0)
+    smoke(img, lt + 3, 0.5)
+    x, bottom = W * 0.5, H + 140
+    if lt < 1.4:
+        spr = sprite_frame("sjippepigen", "crouch" if lt < 0.5 else "idle", lt, 6)
+        paste_sprite(img, spr, 17, x - 80 * ease_out(phase(lt, 0, 1.4)), bottom + 120 * (1 - ease_out(phase(lt, 0, 0.8))))
+    else:
+        l2 = lt - 1.4
+        spr = sprite_frame("sjippepigen", "neutral_special", l2, 10)
+        paste_sprite(img, spr, 15, x, bottom)
+    smoke(img, lt + 7, 0.25)
+
+
+def _card(img: Image.Image, lt: float) -> None:
+    _dim_stage(img, 250, 140, 2.0)
+    smoke(img, lt + 9, 0.35)
+    p = portrait("sjippepigen")
+    z = 4.6 + 0.2 * lt
+    pim = p.resize((int(p.width * z), int(p.height * z)), Image.NEAREST)
+    img.alpha_composite(pim, (int(W * 0.58 - pim.width / 2), int(H - pim.height * 0.9)))
+    name_card(img, "Sjippepigen", phase(lt, 0.0, 0.08), top=False)
+
+
+def _faceoff(img: Image.Image, lt: float, turn: bool = False) -> None:
+    _dim_stage(img, 240, 150, 3.2 + 0.1 * lt)
+    smoke(img, lt + 11, 0.3)
+    k = 14
+    stig = sprite_frame("stig", "idle", lt, 6)
+    sj = sprite_frame("sjippepigen", "idle", lt + 0.2, 6)
+    paste_sprite(img, stig, k, W * 0.27, H + 30)
+    paste_sprite(img, sj, k, W * 0.72, H + 30, flip=not turn)
+
+
+def _wheel(img: Image.Image, lt: float) -> None:
+    _dim_stage(img, 240, 175, 3.6)
+    # the bike rolls past from right to left, right in front of the camera: we see the front wheel and box
+    k = 42
+    spin = -lt * 14
+    b = scaled_bike(spin, k)
+    x = lerp(W * 0.6, -W * 0.2, phase(lt, 0, T_TURN - T_WHEEL)) - (b.width - BIKE_FRONT[0] * k)
+    y = H + 40 - (BIKE_FRONT[1] + BIKE_R) * k
+    img.alpha_composite(b, (int(x), int(y)))
+    smoke(img, lt * 3, 0.6, (190, 160, 120))     # dust
+
+
+def scaled_bike(spin: float, k: int) -> Image.Image:
+    return bike(spin).transpose(Image.FLIP_LEFT_RIGHT).resize((bike(0).width * k, bike(0).height * k), Image.NEAREST)
+
+
+def draw(t: float, img: Image.Image) -> None:
+    if t < T_RISE:
+        _walk(img, t - T_SMOKE)
+    elif t < T_CARD:
+        _rise(img, t - T_RISE)
+    elif t < T_FACE:
+        _card(img, t - T_CARD)
+    elif t < T_WHEEL:
+        _faceoff(img, t - T_FACE)
+    elif t < T_TURN:
+        _wheel(img, t - T_WHEEL)
+    else:
+        _faceoff(img, t - T_FACE, turn=True)

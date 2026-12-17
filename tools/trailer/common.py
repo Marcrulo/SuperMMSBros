@@ -162,9 +162,9 @@ def render(scene, compare: bool = True, only: tuple[float, float] | None = None)
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
            "-ss", f"{scene.START:.3f}", "-t", f"{dur:.3f}", "-i", str(REF),
            "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", str(path)]
+           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(path)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    n = round(dur * FPS)
+    n = round(scene.END * FPS) - round(scene.START * FPS)   # absolute frame grid: scenes join without drift
     for i in range(n):
         t = i / FPS
         img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
@@ -342,3 +342,117 @@ def footage(img: Image.Image, name: str, t0: float, lt: float, view0=(960, 540, 
     if blur:
         out = out.filter(ImageFilter.GaussianBlur(blur))
     img.paste(out.convert("RGBA"))
+
+
+# ---------- Final Smash aura ----------
+
+def aura(img: Image.Image, layer: Image.Image, t: float, strength: float = 1.0) -> None:
+    """A flickering fire glow around everything drawn on `layer` (a W x H RGBA layer), added onto img,
+    then the layer itself on top. Worked out at quarter size for speed."""
+    from PIL import ImageChops
+    if strength <= 0:
+        img.alpha_composite(layer)
+        return
+    small = layer.getchannel("A").resize((W // 4, H // 4), Image.BILINEAR)
+    grow = small.filter(ImageFilter.MaxFilter(7))
+    outer = grow.filter(ImageFilter.GaussianBlur(13 + 2 * math.sin(t * 23)))
+    inner = grow.filter(ImageFilter.GaussianBlur(3 + math.sin(t * 31 + 1)))
+    # flicker: a moving vertical-ish noise mask makes flame tongues
+    tongues = Image.effect_noise((W // 16, H // 16), 90).resize((W // 4, H // 4), Image.BICUBIC)
+    tongues = ImageChops.offset(tongues, 0, int(-t * 120) % (H // 4))
+    outer = ImageChops.multiply(outer, tongues.point(lambda v: min(255, 80 + v)))
+    k = strength
+    red = Image.merge("RGBA", (outer.point(lambda v: int(min(255, v * 4 * k))), outer.point(lambda v: int(min(255, v * 1.6 * k))),
+                               outer.point(lambda v: int(v * 0.25 * k)), outer.point(lambda v: int(min(255, v * 4.5 * k)))))
+    yel = Image.merge("RGBA", (inner.point(lambda v: int(min(255, v * 3 * k))), inner.point(lambda v: int(min(255, v * 2.3 * k))),
+                               inner.point(lambda v: int(v * 0.9 * k)), inner.point(lambda v: int(min(255, v * 3 * k)))))
+    red.alpha_composite(yel)
+    add_light(img, red.resize((W, H), Image.BILINEAR))
+    img.alpha_composite(layer)
+
+
+def glow_dot(img: Image.Image, x: float, y: float, r: float, color=(255, 230, 120), amount: float = 1.0) -> None:
+    """A soft additive spot of light (glowing eyes, sparks)."""
+    if amount <= 0:
+        return
+    pad = int(r * 3)
+    spot = Image.new("RGBA", (pad * 2, pad * 2), (0, 0, 0, 0))
+    ImageDraw.Draw(spot).ellipse([pad - r, pad - r, pad + r, pad + r], fill=(*color, int(255 * clamp(amount))))
+    spot = glow(spot, r * 0.8, 2.0)
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    layer.alpha_composite(spot, (int(x - pad), int(y - pad)))
+    add_light(img, layer)
+
+
+# ---------- newcomer name card ----------
+
+def name_card(img: Image.Image, name: str, amount: float = 1.0, top: bool = True, band_h: int = 300) -> None:
+    """The reference's name card: a black band (top or bottom) with a small underlined "Nykommer" and
+    the name big in a condensed bold serif. `amount` 0..1 slides/fades it in."""
+    if amount <= 0:
+        return
+    band = Image.new("RGBA", (W, band_h), (0, 0, 0, 235))
+    d = ImageDraw.Draw(band)
+    small = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", 52)
+    big = ImageFont.truetype("/usr/share/fonts/truetype/noto/NotoSerifDisplay-Bold.ttf", 230)
+    # the name, squeezed to 72 % width (the reference's condensed look)
+    text = name.upper()
+    tb = d.textbbox((0, 0), text, font=big)
+    tw, th = tb[2] - tb[0], tb[3] - tb[1]
+    tl = Image.new("RGBA", (tw + 20, th + 20), (0, 0, 0, 0))
+    ImageDraw.Draw(tl).text((10 - tb[0], 10 - tb[1]), text, font=big, fill=(255, 255, 255, 255))
+    tl = tl.resize((int(tl.width * 0.72), tl.height), Image.LANCZOS)
+    x = 120
+    band.alpha_composite(tl, (x, band_h - tl.height - 22))
+    sb = d.textbbox((0, 0), "Nykommer", font=small)
+    sx, sy = x + 70, band_h - tl.height - 22 - (sb[3] - sb[1]) - 18
+    d.text((sx - sb[0], sy - sb[1]), "Nykommer", font=small, fill=(255, 255, 255, 255))
+    d.line([(sx - 20, sy + (sb[3] - sb[1]) + 10), (sx + (sb[2] - sb[0]) + 20, sy + (sb[3] - sb[1]) + 10)],
+           fill=(255, 255, 255, 255), width=3)
+    a = clamp(amount)
+    if a < 1:
+        band.putalpha(band.getchannel("A").point(lambda v: int(v * a)))
+    img.alpha_composite(band, (0, 0 if top else H - band_h))
+
+
+# ---------- Pia's cargo bike (pixel art, drawn here) ----------
+
+BIKE_W, BIKE_H = 76, 46
+BIKE_REAR, BIKE_FRONT, BIKE_R = (15, 33), (61, 35), 11     # wheel hubs and radius (bike pixels)
+BIKE_SEAT = (24, 13)                                          # where the rider sits
+
+
+def bike(spin: float) -> Image.Image:
+    """A Danish cargo bike (a wooden box in front), side view facing right, wheels turned by `spin` radians.
+    One bike pixel = one sprite pixel: scale it like a fighter."""
+    im = Image.new("RGBA", (BIKE_W, BIKE_H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    frame, dark, tyre, wood, wood_d, metal = ((38, 92, 70, 255), (24, 30, 28, 255), (30, 30, 34, 255),
+                                              (176, 120, 62, 255), (120, 78, 40, 255), (196, 200, 206, 255))
+    for (hx, hy), r in ((BIKE_REAR, BIKE_R), (BIKE_FRONT, BIKE_R - 2)):
+        d.ellipse([hx - r, hy - r, hx + r, hy + r], outline=tyre, width=2)
+        for i in range(6):
+            a = spin + i * math.pi / 3
+            d.line([(hx, hy), (hx + (r - 2) * math.cos(a), hy + (r - 2) * math.sin(a))], fill=metal, width=1)
+        d.rectangle([hx - 1, hy - 1, hx + 1, hy + 1], fill=dark)
+    # frame: rear hub -> crank -> seat post, top tube to the head tube, long tube to the front hub
+    crank = (28, 32)
+    d.line([BIKE_REAR, crank], fill=frame, width=2)
+    d.line([BIKE_REAR, (24, 16)], fill=frame, width=2)
+    d.line([crank, (24, 16)], fill=frame, width=2)
+    d.line([(24, 18), (40, 16)], fill=frame, width=2)
+    d.line([crank, (44, 34)], fill=frame, width=2)
+    d.line([(44, 34), BIKE_FRONT], fill=frame, width=2)
+    d.line([(40, 16), (42, 6)], fill=frame, width=2)            # steerer up to the handlebar
+    d.line([(38, 6), (45, 6)], fill=dark, width=2)               # handlebar
+    d.rectangle([20, 12, 28, 14], fill=dark)                     # saddle
+    # the crank and pedals, turning
+    for s in (0, math.pi):
+        a = spin * 0.6 + s
+        px, py = crank[0] + 4 * math.cos(a), crank[1] + 4 * math.sin(a)
+        d.line([crank, (px, py)], fill=metal, width=1)
+        d.rectangle([px - 1.5, py - 0.5, px + 1.5, py + 0.5], fill=dark)
+    # the wooden box over the front wheel
+    d.polygon([(46, 14), (74, 14), (72, 30), (48, 30)], fill=wood, outline=wood_d)
+    d.line([(47, 22), (73, 22)], fill=wood_d, width=1)
+    return im
