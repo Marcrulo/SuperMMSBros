@@ -6,3 +6,4 @@
 - [Merge worktrees fully](merge-worktrees-fully.md) — merging worktrees includes committing their uncommitted work; then --import + test in the MAIN checkout
 - [Feel focus: Casper](feel-focus-casper.md) — current focus: movement/attack feel, tested as Casper via --char=casper
 - [Import after sprites](import-after-sprites.md) — run --import after regenerating sprite PNGs, before playtest or frame captures
+- [Trailer project](trailer-project.md) — Brawl-style trailer in tools/trailer/, scene by scene; README.md there is the handoff
