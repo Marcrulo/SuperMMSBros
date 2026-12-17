@@ -4,7 +4,7 @@ extends Node2D
 ## Spawn points are the Marker2D children P1Spawn, P2Spawn, ...
 
 ## Which way each player faces at spawn, by player index: 1 = right, -1 = left.
-@export var spawn_facings: Array[int] = [1, -1]
+@export var spawn_facings: Array[int] = [1, -1, 1, -1]
 ## A fighter whose center leaves this rectangle is knocked out (docs/specs/match-and-stage.md).
 ## It leaves room off every side for recovering.
 @export var blast_zone: Rect2 = Rect2(-72, -160, 624, 464)

@@ -80,6 +80,18 @@ func _ready() -> void:
 		fighter.player_index = _fighters.size()
 		# Each player plays their character from the menus (docs/specs/menus.md).
 		var character := Game.character() if fighter.player_index == 0 else Game.p2_character()
+		if fighter.player_index >= 2:   # trailer-4p: --p3char= / --p4char=
+			character = Game._playable_or_default(Game.character_from_args(OS.get_cmdline_user_args(),
+					"--p%dchar=" % (fighter.player_index + 1)))
+		# trailer-4p: no duplicate picks - a taken character gives way to the next free one
+		var taken: Array[String] = []
+		for other in _fighters:
+			taken.append(other.character_id)
+		if character.id in taken:
+			for candidate in Game.roster().characters:
+				if candidate.playable and not candidate.id in taken:
+					character = candidate
+					break
 		fighter.character_id = character.id
 		fighter.stats = character.fighter_stats()
 		_fighters.append(fighter)
@@ -105,12 +117,12 @@ func _controller_for(player_index: int) -> Controller:
 		return KeyboardController.new(_controls_prefix(player_index))
 	var level := int(_option("--level=", str(AgentController.DEFAULT_LEVEL)))
 	return AgentController.for_option(kind, player_index, level, rng, AgentController.MODELS_DIR,
-			Game.difficulty(player_index))
+			Game.difficulty(mini(player_index, 1)))
 
 
 ## "human", "cpu" or "dummy": `--p1`/`--p2`, else the menus' choice.
 func _kind(player_index: int) -> String:
-	return _option("--p%d=" % (player_index + 1), Game.player_kinds[player_index])
+	return _option("--p%d=" % (player_index + 1), Game.player_kinds[mini(player_index, 1)] if player_index < 2 else "cpu")
 
 
 ## Which controls a human player uses (docs/specs/controls-and-display.md#two-players): P1 the

@@ -92,3 +92,9 @@ position = Vector2(168, 192)
 
 [node name="P2Spawn" type="Marker2D" parent="."]
 position = Vector2(312, 192)
+
+[node name="P3Spawn" type="Marker2D" parent="."]
+position = Vector2(122, 192)
+
+[node name="P4Spawn" type="Marker2D" parent="."]
+position = Vector2(358, 192)

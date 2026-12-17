@@ -36,7 +36,13 @@ static func build(state: MatchSnapshot, self_index: int) -> PackedFloat32Array:
 	var center := state.main_platform.get_center()
 	var half := maxf(state.main_platform.size.x * 0.5, 1.0)
 	var me := state.fighters[self_index]
-	var other := state.fighters[1 - self_index] if state.fighters.size() > 1 else me
+	var other := me   # trailer-4p: the closest_other opponent still in the match
+	var closest_other := INF
+	for i in state.fighters.size():
+		var f: FighterSnapshot = state.fighters[i]
+		if i != self_index and f.stocks > 0 and f.position.distance_to(me.position) < closest_other:
+			closest_other = f.position.distance_to(me.position)
+			other = f
 	var at := 0
 	at = _write_fighter(obs, at, me, center, half)
 	at = _write_fighter(obs, at, other, center, half)

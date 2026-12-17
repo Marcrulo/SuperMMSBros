@@ -4,7 +4,7 @@ extends CanvasLayer
 ## pixels, so the camera's zoom doesn't move or scale it. Only reads the match; never changes it.
 
 const CARD_SCENE := preload("res://ui/player_card.tscn")
-const PLAYER_COLORS: Array[Color] = [Color("#b13e53"), Color("#3b5dc9")]
+const PLAYER_COLORS: Array[Color] = [Color("#b13e53"), Color("#3b5dc9"), Color("#38b764"), Color("#ffcd75")]
 const SCREEN := Vector2(480, 270)
 const CARD_SIZE := Vector2(96, 30)
 const CARD_GAP := 16.0
@@ -71,7 +71,9 @@ func setup(match_node: Match, fighters: Array[Fighter]) -> void:
 		var card := CARD_SCENE.instantiate() as PlayerCard
 		add_child(card)
 		var i := fighter.player_index
-		var left := SCREEN.x / 2.0 - CARD_GAP / 2.0 - CARD_SIZE.x if i == 0 else SCREEN.x / 2.0 + CARD_GAP / 2.0
+		var n := fighters.size()   # trailer-4p: any number of cards, centred in a row
+		var row := n * CARD_SIZE.x + (n - 1) * CARD_GAP
+		var left := SCREEN.x / 2.0 - row / 2.0 + i * (CARD_SIZE.x + CARD_GAP)
 		card.position = Vector2(left, y)
 		card.setup(fighter, "P%d" % (i + 1), PLAYER_COLORS[mini(i, PLAYER_COLORS.size() - 1)])
 		cards.append(card)

@@ -21,6 +21,10 @@ script = ExtResource("1_match")
 
 [node name="P2" parent="Fighters" instance=ExtResource("3_fighter")]
 
+[node name="P3" parent="Fighters" instance=ExtResource("3_fighter")]
+
+[node name="P4" parent="Fighters" instance=ExtResource("3_fighter")]
+
 [node name="Projectiles" type="Node2D" parent="."]
 
 [node name="KoEffects" type="Node2D" parent="."]
