@@ -69,15 +69,15 @@ worktree (with its own override.cfg). Delete the worktree + branch when the trai
 |---|------|-----------|------|--------|
 | 1 | 0–6.17 | veterans run in on black, Mario close-up + light ring | Casper/Michael/Nina/Gitte run in (big sprites), Casper portrait + ring | ✅ approved |
 | 2 | 6.17–13.0 | hero close-ups (ring → stage), group on stage, white flash | each veteran's portrait, ring → their stage (MMS, FC, Castle sunset, Cafe Station); four on MMS swinging; flash | ✅ approved |
-| 3 | 13.0–15.8 | logo | original logo + "MMS" sign slams on (tracked with OpenCV) | ✅ approved |
+| 3 | 13.0–15.8 | logo | original logo + "MMS" sign slams on (tracked with OpenCV), with a smack (game's `hit_heavy` + `land`, `SFX`) | ✅ approved |
 | 4 | 15.8–22.4 | gameplay montage | captures + hand-built shots, see below | ✅ approved |
-| 5 | 22.4–33.4 | Smash Ball → Final Smashes (Mario Finale 22.4–27, Link Triforce 27–30.5, Kirby cook 30.5–33.4) | glowing orb; Casper's giant fire streams, Michael's giant hands, Gitte's pyramid — see below | ✅ approved |
+| 5 | 22.4–33.4 | Smash Ball → Final Smashes (Mario Finale 22.4–27, Link Triforce 27–30.5, Kirby cook 30.5–33.4) | glowing orb; Casper's giant fire streams, Michael's giant hands (rain down fingers-first on Casper + Nina, then one huge slap), Gitte's pyramid — see below | ✅ approved |
 | 6 | 33.4–36.77 | dark arena, the Halberd looms, veterans look up (Link draws his sword) | **giant shadow of Mads** (user's pick) rises behind dark MMS, glasses glint; low angle: veterans under his huge head, Michael sends a giant hand up — `scene_06_shadow.py` | ✅ approved |
-| 7 | 36.77–48.87 | NEWCOMER Meta Knight: airship, rises over the deck, name card (top band), gameplay, cape spin | **Mads**: his giant shadow drifts over red-sky MMS; he climbs onto the top platform, glasses glint, lollipop out, card "Nykommer MADS"; leaps away; capture `4p_mms_mads` (15.5 s, 9.9 s) red-graded; red sky + a twinkle (Stig coming); close lollipop swing — `scene_07_mads.py` | ✅ rendered (no review) |
-| 8 | 48.87–65.7 | NEWCOMER Pit glides in, bow, card (bottom band), MK dash, blades, fight; Samus charge shot → white | **Stig**: angel form descends → flash → Stig praying close, card; Mads charges the camera; Stig draws his cross; capture `stig_mads`; Michael's little sun grows huge (the charge shot), Mads/Stig portraits, the sun fires → white — `scene_08_stig.py` | ✅ rendered (no review) |
-| 9 | 65.7–75.37 | NEWCOMER Zero Suit Samus walks out of smoke, aims, card (bottom), face-off with Pit, motorbike wheel close, they turn | **Sjippepigen** (the skipping-girl statue) walks out of smoke on dim Cafe Slotsbio, rises, swings her ropes, portrait + card; face-off with Stig; Pia's cargo bike wheel rolls past the lens (`common.bike`); they turn — `scene_09_sjippepigen.py` | ✅ rendered (no review) |
+| 7 | 36.77–48.87 | NEWCOMER Meta Knight: airship, rises over the deck, name card (top band), gameplay, cape spin | **Mads**: his giant shadow drifts over red-sky MMS; he climbs onto the top platform, glasses glint, lollipop out, card "Nykommer MADS"; leaps away; capture `4p_mms_mads2`, three cuts where Mads lands hits (picked from the game's hit log), red-graded; red sky + a twinkle that's an orb of light shot down at him; close: he dodges (see-through), wide: it bursts on the deck — `scene_07_mads.py` | ✅ rendered (no review) |
+| 8 | 48.87–65.7 | NEWCOMER Pit glides in, bow, card (bottom band), MK dash, blades, fight; Samus charge shot → white | **Stig**: angel form descends → flash → Stig praying close, loosing orbs of holy light like Pit's arrows (also under the card); Mads runs along the deck, jumps an orb skimming at him, flies at the camera; Stig draws his cross; capture `stig_mads`; Michael's little sun grows huge (the charge shot), Mads/Stig portraits, the sun fires → white — `scene_08_stig.py` | ✅ rendered (no review) |
+| 9 | 65.7–75.37 | NEWCOMER Zero Suit Samus walks out of smoke, aims, card (bottom), face-off with Pit, motorbike wheel close, they turn | **Sjippepigen** (the skipping-girl statue) skips out of smoke on dim Cafe Slotsbio with her jump rope (`with_rope()`, the game's rope shape), rises and skips faster, portrait + card; face-off with Stig; Pia's cargo bike wheel rolls past the lens (`common.bike`); they turn — `scene_09_sjippepigen.py` | ✅ rendered (no review) |
 | 10 | 75.37–83.87 | NEWCOMER Wario rides in on his motorbike, card (bottom), jumps, crashes into Pit + ZSS | **Pia** on her cargo bike (`rider()` = `common.bike` + her crouch drawing) along a dirt road by the castle lake; pedal/wheel close-ups; portrait + card; wheelie jump; crashes into Stig + Sjippepigen on the sunset stage — `scene_10_pia.py` | ✅ rendered (no review) |
-| 11 | 83.87–94.04 | Wario close-up comedy → fart, everyone reacts | group stares; Pia close (looks around, grins, her bike wrecked behind); her belly; group worried; she leaps and belly-flops → flash; wall of shocked portraits; horizon glow — `scene_11_belly_flop.py` | ✅ rendered (no review) |
+| 11 | 83.87–94.04 | Wario close-up comedy → fart, everyone reacts | group stares; Pia close (looks around, grins, her bike wrecked behind); her belly swells up like Wario's (`inflate()` warp) and she stays round for the leap; group worried; she leaps and belly-flops → flash; wall of shocked portraits in uneven slanted panels (like the reference); horizon glow — `scene_11_belly_flop.py` | ✅ rendered (no review) |
 | 12 | 94.04–99.7 | mushroom cloud, white, logo (96.9–99.67), black | night castle, glowing mushroom cloud; white; the reference's final logo with scene 3's sign tracked on (key frame matched to scene 3's) — `scene_12_finale.py` | ✅ rendered (no review) |
 
 Name cards in the reference: black band at the bottom, small "Newcomer" above a big serif name.
@@ -139,10 +139,13 @@ and (4-player, re-recorded with the red/blue/green/yellow colours) `4p_mms` (Cas
 - The user can't be shown frames by Claude directly — report file paths
   (`tools/trailer/out/<scene>.mp4` and `_compare.mp4`) and ask how it looks.
 - **Done 2026-12-17: `out/trailer.mp4`** (99.7 s, 2991 frames). Re-join after changing a scene:
-  `common.render(scene)` for it, then from `out/`:
-  `ls scene_*.mp4 | grep -v compare | sed "s/.*/file '&'/" > concat.txt && ffmpeg -y -f concat -safe 0 -i concat.txt -i "$REF" -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -t 99.7 trailer.mp4`
-  (video concatenated, the reference audio laid over the whole: no seams). `render()` counts
+  `common.render(scene)` for it, then `python3 join.py` → `out/trailer.mp4` and
+  `out/trailer_compare.mp4` (ours | the reference). The video is concatenated, the reference audio
+  laid over the whole with every scene's `SFX` mixed in (no seams). `render()` counts
   frames on the absolute 30 fps grid, so scenes join without drift.
+- Name cards sit on a **frozen frame** (as in the reference), in every reveal.
+- Footage of a character *winning*: the throwaway `trailer-4p` worktree prints `HIT <s> <attacker> -> <victim>`
+  (character ids, s = movie seconds) for every hit; record with `| grep ^HIT` and pick windows from it.
 - Scenes 7–12 were made without per-scene review (user's instruction); the user reviews the whole.
 - The `trailer-4p` worktree/branch is still there (kept in case footage needs re-recording) —
   delete it (`git worktree remove ../SuperMMSBros-trailer4p && git branch -D trailer-4p`) once the

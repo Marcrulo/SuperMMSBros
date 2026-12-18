@@ -3,7 +3,8 @@
 Each scene is a module `scene_NN_<name>.py` with START, END (seconds in the reference audio) and a
 `draw(t, img)` function that paints frame time `t` (seconds from the scene start) onto a 1920x1080
 RGBA image. `render(module)` writes out/<scene>.mp4 with the matching slice of the reference audio,
-and out/<scene>_compare.mp4 with the reference video beside it.
+and out/<scene>_compare.mp4 with the reference video beside it. A scene may list sound effects
+to lay over the music: SFX = [(scene seconds, file under assets/sfx, gain dB), ...].
 """
 from __future__ import annotations
 
@@ -153,15 +154,32 @@ def add_light(img: Image.Image, light: Image.Image) -> None:
 
 # ---------- rendering ----------
 
+def sfx_mix(events: list[tuple[float, str, float]], music: str, first_input: int) -> tuple[list[str], str]:
+    """Sound effects over the reference music: events are (seconds into the music, file under
+    assets/sfx, gain in dB). Returns the extra ffmpeg inputs and a filter_complex ending in [aout]."""
+    args, chains, labels = [], [], [music]
+    for i, (at, f, gain) in enumerate(events):
+        args += ["-i", str(ASSETS / "sfx" / f)]
+        ms = max(0, round(at * 1000))
+        chains.append(f"[{first_input + i}:a]aformat=sample_rates=48000:channel_layouts=stereo,"
+                      f"volume={gain}dB,adelay={ms}|{ms}[s{i}]")
+        labels.append(f"[s{i}]")
+    chains.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=first,"
+                  f"alimiter=limit=0.95[aout]")
+    return args, ";".join(chains)
+
+
 def render(scene, compare: bool = True, only: tuple[float, float] | None = None) -> Path:
     OUT.mkdir(exist_ok=True)
     name = scene.__name__.split(".")[-1]
     dur = scene.END - scene.START
     path = OUT / f"{name}.mp4"
+    extra, mix = sfx_mix(getattr(scene, "SFX", []), "[1:a]", 2)
     cmd = ["ffmpeg", "-v", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-           "-ss", f"{scene.START:.3f}", "-t", f"{dur:.3f}", "-i", str(REF),
-           "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
+           "-ss", f"{scene.START:.3f}", "-t", f"{dur:.3f}", "-i", str(REF), *extra,
+           "-filter_complex", mix,
+           "-map", "0:v", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(path)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     n = round(scene.END * FPS) - round(scene.START * FPS)   # absolute frame grid: scenes join without drift
@@ -395,17 +413,19 @@ def name_card(img: Image.Image, name: str, amount: float = 1.0, top: bool = True
     d = ImageDraw.Draw(band)
     small = ImageFont.truetype("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", 52)
     big = ImageFont.truetype("/usr/share/fonts/truetype/noto/NotoSerifDisplay-Bold.ttf", 230)
-    # the name, squeezed to 72 % width (the reference's condensed look)
+    # the name, squeezed to 72 % width (the reference's condensed look), placed by its baseline so a
+    # letter hanging below the line (the J of SJIPPEPIGEN) can't push it up and off the band
     text = name.upper()
-    tb = d.textbbox((0, 0), text, font=big)
-    tw, th = tb[2] - tb[0], tb[3] - tb[1]
-    tl = Image.new("RGBA", (tw + 20, th + 20), (0, 0, 0, 0))
-    ImageDraw.Draw(tl).text((10 - tb[0], 10 - tb[1]), text, font=big, fill=(255, 255, 255, 255))
+    ascent, descent = big.getmetrics()
+    tw = int(d.textlength(text, font=big)) + 20
+    tl = Image.new("RGBA", (tw, ascent + descent + 20), (0, 0, 0, 0))
+    ImageDraw.Draw(tl).text((10, 10 + ascent), text, font=big, fill=(255, 255, 255, 255), anchor="ls")
     tl = tl.resize((int(tl.width * 0.72), tl.height), Image.LANCZOS)
-    x = 120
-    band.alpha_composite(tl, (x, band_h - tl.height - 22))
+    x, baseline = 120, band_h - 52
+    band.alpha_composite(tl, (x, baseline - 10 - ascent))
+    cap_top = baseline + big.getbbox("H", anchor="ls")[1]
     sb = d.textbbox((0, 0), "Nykommer", font=small)
-    sx, sy = x + 70, band_h - tl.height - 22 - (sb[3] - sb[1]) - 18
+    sx, sy = x + 70, cap_top - (sb[3] - sb[1]) - 26
     d.text((sx - sb[0], sy - sb[1]), "Nykommer", font=small, fill=(255, 255, 255, 255))
     d.line([(sx - 20, sy + (sb[3] - sb[1]) + 10), (sx + (sb[2] - sb[0]) + 20, sy + (sb[3] - sb[1]) + 10)],
            fill=(255, 255, 255, 255), width=3)

@@ -4,9 +4,9 @@
 2. close on the top platform: the tip of his lollipop sign rises behind the edge
 3. Mads climbs up onto the platform, glasses glint, swings the lollipop out - name card at the top
 4. he leaps away up out of the frame; the platform is left empty
-5. gameplay under the red sky (capture 4p_mms_mads: Mads, Casper, Michael, Nina)
-6. empty red sky; a light twinkles (Stig is coming, scene 8)
-7. close: Mads swings the lollipop across the camera
+5. gameplay under the red sky (capture 4p_mms_mads2: Mads, Casper, Michael, Nina) - Mads landing hits
+6. empty red sky; a light twinkles - an orb of holy light, shot down at the deck (Stig is coming)
+7. close: Mads dodges it (see-through); wide: it bursts on the deck beside him (Pit's arrow, MK's dodge)
 """
 import math
 
@@ -17,12 +17,14 @@ from common import (MAIN_TOP, TOP_TOP, StageCam, W, H, background, clamp, ease_i
                     sprite_frame, white)
 from scene_05_final_smash import red_sky
 from scene_06_shadow import FIGHT, _shadow, shadow_mads
+from scene_08_stig import _light_orb, light_burst
 
 START, END = 36.77, 48.87
 
 # shot starts (reference cuts at 38.07, 38.77, 41.4, 42.54, 47.14, 48.07)
 T_DECK, T_RISE, T_LEAP, T_PLAY, T_SKY, T_SPIN = 1.3, 2.0, 4.63, 5.77, 10.37, 11.3
-T_CARD = 3.4                    # the name card shows 3.4-4.5
+DODGE_WIDE = 0.45                # the dodge: close until here, then wide on the deck
+T_CARD, CARD_END = 3.4, 4.5     # the name card shows 3.4-4.5, on a frozen frame
 
 
 def _airship(img: Image.Image, lt: float) -> None:
@@ -74,7 +76,6 @@ def _mads_on_deck(img: Image.Image, lt: float) -> None:
         if 0.5 < lt2 < 0.8:
             gx, gy = cam.to_screen(x + 2, y - 33)
             glow_dot(img, gx, gy, 60, (255, 250, 230), math.sin(phase(lt2, 0.5, 0.8) * math.pi))
-        name_card(img, "Mads", phase(lt, T_CARD, T_CARD + 0.08) - phase(lt, 4.45, 4.55))
     else:
         lt2 = lt - T_LEAP
         if lt2 < 0.7:
@@ -90,35 +91,65 @@ def _sky(img: Image.Image, lt: float) -> None:
     y = int(lerp(380, 430, lt))
     img.paste(bg.crop((1500, y, 1500 + W, y + H)))
     red_sky(img)
-    twinkle = phase(lt, 0.3, 0.7)
+    twinkle = phase(lt, 0.3, 0.6) * (1 - phase(lt, 0.62, 0.7))
     glow_dot(img, W * 0.55, H * 0.42, 10 + 50 * twinkle, (255, 250, 255), twinkle)
+    # ...and it's an orb of light, shot straight down at the deck (at the camera)
+    if lt >= 0.6:
+        q = phase(lt, 0.6, T_SPIN - T_SKY)
+        _light_orb(img, lerp(W * 0.55, W * 0.2, q * q), lerp(H * 0.42, H * 1.1, q * q), 20 + 260 * q * q, lt, 1.0)
 
 
-def _spin(img: Image.Image, lt: float) -> None:
-    cam = StageCam("mms", 240, 80, 1.3)
-    cam.back(img)
-    red_sky(img)
-    spr = move_frame("mads", "side_tilt", lt, slow=2.2)
-    paste_sprite(img, spr, 17, W * 0.45 + 120 * lt, H + 180)
+def _dodge(img: Image.Image, lt: float) -> None:
+    """Mads close: the orb comes down at him and he dodges (goes see-through); then wide, it bursts
+    on the deck beside him."""
+    if lt < DODGE_WIDE:
+        cam = StageCam("mms", 240, 80, 1.3)
+        cam.back(img)
+        red_sky(img)
+        ghost = 1 - 0.65 * math.sin(math.pi * phase(lt, 0.12, 0.42))
+        spr = sprite_frame("mads", "spot_dodge", 0) if 0.1 < lt < 0.44 else sprite_frame("mads", "idle", lt, 6)
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        paste_sprite(layer, spr, 17, W * 0.45, H + 180)
+        if ghost < 1:
+            layer.putalpha(layer.getchannel("A").point(lambda v: int(v * ghost)))
+            glow_dot(img, W * 0.45, H * 0.55, 420, (170, 200, 255), 0.5 * (1 - ghost))
+        img.alpha_composite(layer)
+        q = phase(lt, 0.08, 0.36)                   # the orb streaks past through where he was
+        if 0 < q < 1:
+            _light_orb(img, lerp(W * 1.1, W * -0.1, q), lerp(-100, H * 0.75, q), 150, lt, 1.0)
+    else:
+        cam = StageCam("mms", 250, 150, 2.4)
+        cam.back(img)
+        red_sky(img)
+        cam.fighter(img, sprite_frame("mads", "idle", lt, 6), 262, MAIN_TOP, -1)
+        cam.front(img)
+        bx, by = cam.to_screen(236, MAIN_TOP)
+        light_burst(img, bx, by - 20, phase(lt, DODGE_WIDE, END - START - T_SPIN + 0.05))
 
 
 def draw(t: float, img: Image.Image) -> None:
     if t < T_DECK:
         _airship(img, t)
     elif t < T_PLAY:
-        _mads_on_deck(img, t)
+        _mads_on_deck(img, T_CARD if T_CARD <= t < CARD_END else t)
+        name_card(img, "Mads", phase(t, T_CARD, T_CARD + 0.08) - phase(t, CARD_END - 0.05, CARD_END + 0.05))
     elif t < T_SKY:
         lt = t - T_PLAY
-        if lt < 2.3:
-            footage(img, "4p_mms_mads", FOOT_A, lt, (960, 440, 1.3), (960, 460, 1.5), dur=2.3)
-        else:
-            footage(img, "4p_mms_mads", FOOT_B, lt - 2.3, (FOOT_B_X, 540, 1.6), (FOOT_B_X - 60, 500, 1.85), dur=2.3)
+        t0 = 0.0
+        for start, dur, v0, v1 in FOOT:
+            if lt < t0 + dur or (start, dur) == FOOT[-1][:2]:
+                footage(img, "4p_mms_mads2", start, lt - t0, v0, v1, dur=dur)
+                break
+            t0 += dur
         red_sky(img)
     elif t < T_SPIN:
         _sky(img, t - T_SKY)
     else:
-        _spin(img, t - T_SPIN)
+        _dodge(img, t - T_SPIN)
 
 
-# capture windows (seconds in 4p_mms_mads), picked from its contact sheet
-FOOT_A, FOOT_B, FOOT_B_X = 15.5, 9.9, 1120
+# capture cuts (start s in 4p_mms_mads2, length, view from, view to): windows where Mads lands hits
+# and nobody hits him, found from the game's hit log (8.33/8.90/9.13, 11.00/11.13, 28.07/28.77)
+FOOT = [(8.05, 1.55, (720, 390, 1.5), (700, 400, 1.6)),
+        (10.5, 1.05, (660, 430, 1.25), (660, 430, 1.3)),
+        (27.95, 2.0, (640, 415, 1.3), (660, 420, 1.35))]

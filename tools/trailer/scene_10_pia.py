@@ -85,13 +85,13 @@ def _ride(img: Image.Image, lt: float) -> None:
     smoke(img, lt * 8, 0.3, (210, 180, 130))
 
 
-def _card(img: Image.Image, lt: float) -> None:
+def _card(img: Image.Image, lt: float, card: float) -> None:
     _landscape(img, 600 + 400 * lt, 1.5)
     p = portrait("pia")
     z = 5.0 + 0.2 * lt
     pim = p.resize((int(p.width * z), int(p.height * z)), Image.NEAREST)
     img.alpha_composite(pim, (int(W * 0.6 - pim.width / 2), int(H - pim.height * 0.88)))
-    name_card(img, "Pia", phase(lt, 0, 0.08), top=False)
+    name_card(img, "Pia", card, top=False)
 
 
 def _grin(img: Image.Image, lt: float) -> None:
@@ -153,7 +153,7 @@ def draw(t: float, img: Image.Image) -> None:
     elif t < T_CARD:
         _ride(img, t - T_RIDE)
     elif t < T_GRIN:
-        _card(img, t - T_CARD)
+        _card(img, 0.0, phase(t, T_CARD, T_CARD + 0.08))        # a frozen frame under the card
     elif t < T_PIPE:
         _grin(img, t - T_GRIN)
     elif t < T_CRASH:

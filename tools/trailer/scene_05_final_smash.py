@@ -5,7 +5,7 @@
 3. under a blood-red sky he gathers fire in his hands
 4. two giant spiralling fire streams sweep the stage: Michael, Gitte and Nina are blown away
 5. Michael close-up with the aura, rising
-6. Michael's giant hands clap Casper between them again and again, then slam him down
+6. Michael's giant hands rain down on Casper and Nina, then one huge hand slaps the stage
 7. Gitte close-up, eyes glowing
 8. a sandstone pyramid rises out of the ground with Casper stuck in it, only his head out
 """
@@ -226,61 +226,91 @@ def _hand(frame: int) -> Image.Image:
     return sheet.crop((frame * fw, 0, (frame + 1) * fw, sheet.height))
 
 
-CLAPS = [0.5, 0.95, 1.3, 1.6]      # shot seconds the hands meet
+# hands raining down: (shot second it lands, world x, size); then one giant slap
+RAIN = [(0.1 + i * 0.1, 175 + (i * 0.618 % 1) * 190, 8 + (i * 5) % 3) for i in range(18)]
 SLAM = 2.05
 
 
-def _starfield(img: Image.Image, lt: float) -> None:
-    img.paste((8, 6, 18, 255), (0, 0, W, H))
-    d = ImageDraw.Draw(img)
-    for i in range(120):
-        x = (i * 397 + lt * 40 * (1 + i % 3)) % W
-        y = (i * 211) % H
-        r = 1 + i % 3
-        d.ellipse([x - r, y - r, x + r, y + r], fill=(180, 190, 255, 255))
+def _shake(img: Image.Image, amount: float, lt: float) -> None:
+    if amount < 1:
+        return
+    dx, dy = int(amount * math.sin(lt * 97)), int(amount * math.cos(lt * 71))
+    shifted = img.copy()
+    img.paste((0, 0, 0, 255), (0, 0, W, H))
+    img.paste(shifted, (dx, dy))
 
 
 def _hands(img: Image.Image, lt: float) -> None:
-    _starfield(img, lt)
-    k = 9
-    cx, cy = W / 2 + 40, H / 2 + 20
-    # Casper, helpless in the middle (and shot down after the slam)
-    drop = max(0.0, lt - SLAM)
-    c_spr = sprite_frame("casper", "hurt", lt, 12)
-    paste_sprite(img, c_spr, k, cx, cy + 200 + 3000 * drop * drop + 900 * drop)
-    # Michael at the left, summoning
-    m_spr = move_frame("michael", "neutral_special", 0.2)
+    cam = _mms_red(img, lt, 250, 140, 1.9)
+    k = cam.k
+    floor = cam.to_screen(0, MAIN_TOP)[1]
+    # Michael summons from the left edge
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    paste_sprite(layer, m_spr, 8, 260, H - 120)
+    paste_sprite(layer, move_frame("michael", "neutral_special", 0.2), k, cam.to_screen(158, 0)[0], floor)
     aura(img, layer, lt, 0.6)
-    # the hands: the clap gap shrinks to nothing at each clap and opens up between
-    if lt < SLAM - 0.25:
-        gap = 900 * (1 - ease_out(phase(lt, 0, CLAPS[0])))
-        for i, c in enumerate(CLAPS):
-            if lt >= c:
-                nxt = CLAPS[i + 1] if i + 1 < len(CLAPS) else c + 0.4
-                p = phase(lt, c, nxt)
-                gap = 260 * math.sin(p * math.pi)
-        hand = _hand(1)
-        hk = 8
-        up = scaled(hand, hk).rotate(90, expand=True)          # fingers up, palm to the right
-        lx = cx - gap - up.width
-        img.alpha_composite(up, (int(lx), int(cy - up.height / 2 + 20)))
-        img.alpha_composite(up.transpose(Image.FLIP_LEFT_RIGHT), (int(cx + gap), int(cy - up.height / 2 + 20)))
-        for c in CLAPS:
-            if c <= lt < c + 0.12:
-                glow_dot(img, cx, cy, 140, (255, 255, 230), 1 - (lt - c) / 0.12)
-                white(img, 0.25 * (1 - (lt - c) / 0.12))
-    else:
-        # one hand rises up above, then slams down flat
-        rise = phase(lt, SLAM - 0.25, SLAM)
-        hand = scaled(_hand(1), 9)
-        hy = lerp(-hand.height, cy - 520, ease_out(rise)) if lt < SLAM else lerp(cy - 520, H + 200, phase(lt, SLAM, SLAM + 0.12))
-        img.alpha_composite(hand, (int(cx - hand.width / 2), int(hy)))
-        if lt >= SLAM:
-            f = 1 - phase(lt, SLAM, SLAM + 0.3)
-            glow_dot(img, cx, cy + 60, 260, (255, 250, 220), f)
-            white(img, 0.6 * f)
+    # Casper and Nina, knocked up by every hand that lands near them (and smashed down by the slap)
+    for char, wx in (("casper", 250), ("nina", 305)):
+        bump = 0.0
+        for at, x, _ in RAIN:
+            if abs(x - wx) < 45 and 0 <= lt - at < 0.3:
+                q = (lt - at) / 0.3
+                bump = max(bump, 4 * q * (1 - q) * 220)
+        drop = max(0.0, lt - SLAM)
+        paste_sprite(img, sprite_frame(char, "hurt", lt + wx, 12), k, cam.to_screen(wx, 0)[0],
+                     floor - bump + 4000 * drop * drop, flip=char == "nina")
+    # the rain: each hand dives fingers first, hits, then is pulled back up and fades
+    shadows = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shadows)
+    hands = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(hands)
+    fx = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    shake = 0.0
+    for at, x, hk in RAIN:
+        if not at - 0.3 <= lt <= at + 0.3:
+            continue
+        sx = cam.to_screen(x, 0)[0]
+        tilt = ((at * 7.3) % 1 - 0.5) * 36
+        h = scaled(_hand(int(at * 10) % 2), int(hk)).rotate(-90 + tilt, Image.NEAREST, expand=True)   # fingers down
+        warn = phase(lt, at - 0.3, at)
+        sd.ellipse([sx - 90 * warn, floor - 14 * warn, sx + 90 * warn, floor + 14 * warn], fill=(0, 0, 0, int(140 * warn)))
+        if lt < at:
+            q = phase(lt, at - 0.14, at)
+            tip = lerp(-40, floor + 10, q * q)
+            alpha = 1.0
+        else:
+            q = phase(lt, at + 0.12, at + 0.3)
+            tip = floor + 10 - 1600 * q * q        # snatched back up
+            alpha = 1.0
+            f = 1 - phase(lt, at, at + 0.15)
+            shake = max(shake, 16 * f)
+            if f > 0:
+                glow_dot(fx, sx, floor, 160, (255, 250, 220), f)
+        if tip < -40:
+            continue
+        if alpha < 1:
+            h.putalpha(h.getchannel("A").point(lambda v: int(v * alpha)))
+        top = tip - h.height
+        hands.alpha_composite(h, (int(sx - h.width / 2), int(top)))
+        if lt < at:   # speed lines above a falling hand
+            for j in (-1, 0, 1):
+                lx = sx + j * h.width * 0.3
+                hd.line([lx, top - 260, lx, top - 30], fill=(255, 255, 255, 120), width=6)
+    img.alpha_composite(shadows)
+    img.alpha_composite(hands)
+    add_light(img, fx)
+    # the last one: a giant flat hand comes down over everything
+    if lt >= SLAM - 0.45:
+        big = scaled(_hand(0), 26)
+        q = phase(lt, SLAM - 0.45, SLAM)
+        img.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(150 * q))))
+        by = lerp(-big.height, floor - big.height + 60, q ** 3)
+        img.alpha_composite(big, (int(cam.to_screen(265, 0)[0] - big.width * 0.55), int(by)))
+    if lt >= SLAM:
+        f = 1 - phase(lt, SLAM, SLAM + 0.35)
+        glow_dot(img, W / 2, floor, 600, (255, 250, 220), f)
+        white(img, 0.7 * f)
+        shake = max(shake, 45 * f)
+    _shake(img, shake, lt)
 
 
 # ---------- 8. the pyramid ----------

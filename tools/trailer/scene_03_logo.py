@@ -16,6 +16,7 @@ KEY = 60                       # the frame the sign's place is measured on (15.0
 SIGN_CENTER = (590, 568)       # where the board's centre sits on the KEY frame (over "SMASH")
 SIGN_ANGLE = -3.0              # degrees; the logo's baseline rises to the right
 SLAM_AT, HIT_AT = 0.80, 0.95   # scene seconds: the sign flies in, and hits
+SFX = [(HIT_AT, "fight/hit_heavy.wav", 4.0), (HIT_AT, "fight/land.wav", 2.0)]   # the sign's smack
 
 BOARD_W, BOARD_H = 960, 280
 PAD = 60
