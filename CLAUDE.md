@@ -41,6 +41,10 @@ godot --path super-mms-bros -- --stage=fc --p2=dummy   # P2 the do-nothing dummy
 godot --headless --path super-mms-bros -- --stage=fc --p1=cpu --autoquit --speed=10 --max-ticks=36000   # headless end-to-end
 ```
 
+Release (README.md; local, since the builds include assets that aren't in git): `tools/release/release.sh 0.2.0`
+on a clean `main`: tests, exports Linux/Windows/Web (`super-mms-bros/export_presets.cfg`, into `build/`),
+GitHub Release with the zips, web build force-pushed to `gh-pages` (GitHub Pages).
+
 Don't run `--import` while the editor is open: two Godot processes writing `.godot/` at once can
 corrupt `.godot/uid_cache.bin` (symptom: `Unrecognized UID` / the game can't find its main scene).
 Fix: close the editor, delete that file, run `--import`.

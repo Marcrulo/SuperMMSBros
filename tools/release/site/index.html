@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super MMS Bros</title>
+<link rel="icon" href="game.icon.png">
+<style>
+	@font-face { font-family: "Press Start 2P"; src: url("PressStart2P-Regular.ttf"); }
+	:root { --bg: #1a1c2c; --panel: #262a42; --line: #3b4066; --text: #e8e6f0; --dim: #9a9cb8; --gold: #f4c542; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; }
+	main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 64px; }
+	h1, h2, .btn { font-family: "Press Start 2P", monospace; font-weight: normal; }
+	h1 { color: var(--gold); font-size: clamp(20px, 4vw, 34px); margin: 0 0 6px; text-shadow: 3px 3px 0 #000; }
+	h2 { color: var(--gold); font-size: 14px; margin: 48px 0 16px; }
+	.sub { color: var(--dim); margin: 0 0 24px; }
+	#stage { position: relative; aspect-ratio: 16 / 9; background: #000; border: 3px solid var(--line); }
+	#stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+	#play { position: absolute; inset: 0; display: grid; place-items: center; cursor: pointer;
+		background: radial-gradient(circle, #2c3156 0%, #000 75%); border: 0; color: var(--gold);
+		font: 22px "Press Start 2P", monospace; text-shadow: 3px 3px 0 #000; }
+	#play small { display: block; margin-top: 14px; font: 13px system-ui, sans-serif; color: var(--dim); text-shadow: none; }
+	.bar { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+	.btn { display: inline-block; padding: 12px 16px; font-size: 11px; color: var(--bg); background: var(--gold);
+		border: 0; text-decoration: none; cursor: pointer; box-shadow: 3px 3px 0 #000; }
+	.btn.alt { background: var(--panel); color: var(--text); outline: 2px solid var(--line); }
+	table { border-collapse: collapse; }
+	td { padding: 4px 18px 4px 0; vertical-align: top; }
+	td:first-child { color: var(--gold); white-space: nowrap; }
+	kbd { background: var(--panel); border: 1px solid var(--line); border-bottom-width: 3px; padding: 1px 6px; font-size: 13px; }
+	.credits { color: var(--dim); font-size: 14px; }
+	.credits h3 { color: var(--text); font-size: 15px; margin: 22px 0 4px; }
+	.credits ul { margin: 0; padding-left: 20px; }
+	a { color: var(--gold); }
+	footer { margin-top: 48px; color: var(--dim); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Super MMS Bros</h1>
+	<p class="sub">A small pixel-art platform fighter. Knock your opponent off the stage. Version {{VERSION}}.</p>
+
+	<div id="stage">
+		<button id="play" type="button">PLAY<small>Loads about 70 MB · plays best in Chrome or Firefox on a computer</small></button>
+	</div>
+	<div class="bar">
+		<button class="btn" id="fullscreen" type="button">Fullscreen</button>
+		<a class="btn alt" href="https://github.com/{{REPO}}/releases/latest">Download for Windows / Linux</a>
+		<a class="btn alt" href="https://github.com/{{REPO}}">Source code</a>
+	</div>
+
+	<h2>Controls</h2>
+	<table>
+		<tr><td>Move / aim</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · left stick / d-pad</td></tr>
+		<tr><td>Jump</td><td><kbd>Space</kbd> · A / Cross</td></tr>
+		<tr><td>Attack</td><td><kbd>J</kbd> · X / Square</td></tr>
+		<tr><td>Special</td><td><kbd>K</kbd> · Y / Triangle</td></tr>
+		<tr><td>Shield</td><td><kbd>L</kbd> · B / Circle, shoulder buttons</td></tr>
+		<tr><td>Pause</td><td><kbd>Esc</kbd> · Start</td></tr>
+	</table>
+
+	<h2>Contributions</h2>
+	<div class="credits">
+		<p>A non-commercial fan project. Game design, code and the generated pixel art were made for this game.</p>
+
+		<h3>Made with</h3>
+		<ul>
+			<li><a href="https://godotengine.org">Godot Engine</a> (MIT license)</li>
+		</ul>
+
+		<h3>Music</h3>
+		<ul>
+			<li>Stage, menu and results music: songs by their original artists, used in a non-commercial fan project. All rights belong to their owners.</li>
+		</ul>
+
+		<h3>Fonts</h3>
+		<ul>
+			<li>"Press Start 2P" by CodeMan38 (SIL Open Font License)</li>
+			<li>"Permanent Marker" by Font Diner (Apache License 2.0)</li>
+			<li>"Ink Yugo" by ArtiXLabs (demo version, personal use)</li>
+		</ul>
+
+		<h3>Sound effects</h3>
+		<ul>
+			<li>"navigation" by Andy Rhode, rhodesmas.com (<a href="http://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), trimmed and normalized</li>
+			<li>Fight sounds (all <a href="http://creativecommons.org/publicdomain/zero/1.0/">CC0</a>) from <a href="https://opengameart.org">OpenGameArt</a>:
+				qubodup ("37 hits/punches"), StarNinjas ("10 Impact/Shield Blocks"), artisticdude ("Swishes Sound Pack"),
+				pyranostudios ("Air whoosh"), Kenney ("50 RPG sound effects", "Sci-Fi Sounds"),
+				rubberduck ("75 CC0 breaking / falling / hit sfx", "80 CC0 RPG SFX")</li>
+			<li>Announcer voice: recorded for this game with fish.audio text-to-speech</li>
+			<li>Menu back / locked sounds: made for this game; menu confirm sound: source unknown</li>
+		</ul>
+	</div>
+
+	<footer>Super MMS Bros {{VERSION}} · <a href="https://github.com/{{REPO}}">github.com/{{REPO}}</a></footer>
+</main>
+<script>
+	const stage = document.getElementById("stage");
+	let frame = null;
+	function start() {
+		if (frame) return frame;
+		frame = document.createElement("iframe");
+		frame.src = "game.html";
+		frame.allow = "fullscreen; autoplay; gamepad";
+		document.getElementById("play").remove();
+		stage.appendChild(frame);
+		frame.addEventListener("load", () => frame.focus());
+		return frame;
+	}
+	document.getElementById("play").addEventListener("click", start);
+	document.getElementById("fullscreen").addEventListener("click", () => {
+		start();
+		stage.requestFullscreen?.();
+		frame.focus();
+	});
+</script>
+</body>
+</html>
