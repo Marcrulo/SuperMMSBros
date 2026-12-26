@@ -12,9 +12,8 @@
 	body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; }
 	main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 64px; }
 	h1, h2, .btn { font-family: "Press Start 2P", monospace; font-weight: normal; }
-	h1 { color: var(--gold); font-size: clamp(20px, 4vw, 34px); margin: 0 0 6px; text-shadow: 3px 3px 0 #000; }
+	h1 { color: var(--gold); font-size: clamp(20px, 4vw, 34px); margin: 0 0 20px; text-shadow: 3px 3px 0 #000; }
 	h2 { color: var(--gold); font-size: 14px; margin: 48px 0 16px; }
-	.sub { color: var(--dim); margin: 0 0 24px; }
 	#stage { position: relative; aspect-ratio: 16 / 9; background: #000; border: 3px solid var(--line); }
 	#stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 	#play { position: absolute; inset: 0; display: grid; place-items: center; cursor: pointer;
@@ -39,7 +38,6 @@
 <body>
 <main>
 	<h1>Super MMS Bros</h1>
-	<p class="sub">A small pixel-art platform fighter. Knock your opponent off the stage. Version {{VERSION}}.</p>
 
 	<div id="stage">
 		<button id="play" type="button">PLAY<small>Loads about 70 MB · plays best in Chrome or Firefox on a computer</small></button>
@@ -52,12 +50,12 @@
 
 	<h2>Controls</h2>
 	<table>
-		<tr><td>Move / aim</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · left stick / d-pad</td></tr>
-		<tr><td>Jump</td><td><kbd>Space</kbd> · A / Cross</td></tr>
-		<tr><td>Attack</td><td><kbd>J</kbd> · X / Square</td></tr>
-		<tr><td>Special</td><td><kbd>K</kbd> · Y / Triangle</td></tr>
-		<tr><td>Shield</td><td><kbd>L</kbd> · B / Circle, shoulder buttons</td></tr>
-		<tr><td>Pause</td><td><kbd>Esc</kbd> · Start</td></tr>
+		<tr><td>Move / aim</td><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td></tr>
+		<tr><td>Jump</td><td><kbd>Space</kbd></td></tr>
+		<tr><td>Attack</td><td><kbd>J</kbd></td></tr>
+		<tr><td>Special</td><td><kbd>K</kbd></td></tr>
+		<tr><td>Shield</td><td><kbd>L</kbd></td></tr>
+		<tr><td>Pause</td><td><kbd>Esc</kbd></td></tr>
 	</table>
 
 	<h2>Contributions</h2>
