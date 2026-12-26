@@ -85,9 +85,9 @@ step "GitHub Pages"
 	git push -qf "$(git -C "$ROOT" remote get-url origin)" gh-pages
 	rm -rf .git
 )
-if ! gh api "repos/$REPO/pages" >/dev/null 2>&1; then
-	gh api -X POST "repos/$REPO/pages" -f "source[branch]=gh-pages" -f "source[path]=/" >/dev/null
-fi
+# Point Pages at gh-pages: create the site, or (it exists already) update its source.
+gh api -X POST "repos/$REPO/pages" -f "source[branch]=gh-pages" -f "source[path]=/" >/dev/null 2>&1 ||
+	gh api -X PUT "repos/$REPO/pages" -f "source[branch]=gh-pages" -f "source[path]=/" >/dev/null
 
 step "Done"
 echo "Release: https://github.com/$REPO/releases/tag/$TAG"
