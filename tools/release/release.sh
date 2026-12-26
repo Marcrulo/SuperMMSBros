@@ -33,7 +33,7 @@ for f in assets/music/menu.ogg assets/fonts/ink_yugo.otf assets/sfx/menu_confirm
 		assets/fighters/slot_06/menacing.png; do
 	[[ -e "$GAME/$f" ]] || die "$GAME/$f is missing (it's not in git; copy it in first)"
 done
-[[ -d "$HOME/.local/share/godot/export_templates/$(godot --version | cut -d. -f1-3)" ]] ||
+[[ -d "$HOME/.local/share/godot/export_templates/$(godot --version | cut -d. -f1-4)" ]] ||
 	die "Godot export templates not installed (Editor > Manage Export Templates)"
 
 step "Version $VERSION"
